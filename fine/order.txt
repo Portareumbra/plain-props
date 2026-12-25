@@ -1,2 +1,2 @@
 # size of the maps and of the finest geometry in metres; a push that changes this file starts the machines
---px 2048 --step 0.0009
+--px 2048 --step 0.0010

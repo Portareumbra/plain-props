@@ -1,6 +1,8 @@
 """fine.py - pieces made with full care: a high model of several million triangles, baked onto a game model.
 python tools/fine.py bake <piece> <colour|roughness|normal|occlusion> --out DIR [--px 2048] [--step 0.001]     one map; each may run on its own machine
 python tools/fine.py join <piece> --out DIR                                          game model, two far forms and the maps into <piece>.glb and <piece>_far.glb
+python tools/fine.py high <piece> --out DIR [--step 0.001]                           the high model with its materials as <piece>.blend, to look at quickly without baking
+Wear has a cause: class Life below, one line for each sentence of the life sheet fine/<piece>.md.
 The wood is scanned (fine/sources.json, all CC0). Each board gets its own place on the scan, its own dents, chips and cracks; those are real geometry.
 Metres. A part has its own axes: X along the grain, Z outwards."""
 import sys, os, json, math, runpy, time
@@ -29,9 +31,84 @@ def look(a, uv):
     h, w = a.shape; x = (uv[:, 0] % 1)*w-.5; y = (uv[:, 1] % 1)*h-.5; i = np.floor(x).astype(int); j = np.floor(y).astype(int); s = (x-i).astype(np.float32); t = (y-j).astype(np.float32); g = lambda j, i: a[j % h, i % w]
     return (g(j, i)*(1-s)+g(j, i+1)*s)*(1-t)+(g(j+1, i)*(1-s)+g(j+1, i+1)*s)*t
 
+# ---- life: what happened to the piece, in metres in the piece's own space, so that a mark runs on from board to board
+POLISH, GRIME, BLEACH, RAW, DARK, WEAR = range(6)
+def seg(q, a, b):
+    """distance to the line a-b, place on it 0 to 1 (not clipped)"""
+    d = b-a; t = ((q-a)@d)/max(d@d, 1e-12); return np.linalg.norm(q-a-np.clip(t, 0, 1)[:, None]*d, axis=1), t
+class Life:
+    """each word adds one event; apply() gives six channels and the depth that was lost"""
+    def __init__(s, seed=1): s.E, s.R, s.seed = [], np.random.default_rng(seed), seed
+    def add(s, ch, f, depth=0.0, rag=.35):
+        """anything: f(points, normals) gives 0 to 1; rag = how torn its border is"""
+        k = s.seed*17+len(s.E)
+        def e(w, n, C, D):
+            m = np.asarray(f(w, n), np.float32)
+            if not m.any(): return
+            m = np.clip(m*(1+rag*noise(w, 28, k)+rag*.8*noise(w, 95, k+1)), 0, 1); C[:, ch] = np.maximum(C[:, ch], m); D -= depth*m
+        s.E.append(e); return s
+    def rub(s, line, r, amount=1.0, depth=0.0, face=None):
+        """hands, rope or cloth along a line: darker, shining, a little lower"""
+        L = np.asarray(line, float); fc = None if face is None else np.asarray(face, float)
+        def f(w, n):
+            d = np.min([seg(w, L[i], L[i+1])[0] for i in range(len(L)-1)], axis=0); m = amount*np.exp(-(d/r)**2); return m if fc is None else m*np.clip((n @ fc)*2, 0, 1)
+        s.add(POLISH, f, depth, .25); return s
+    def scratch(s, a, b, w=.0008, depth=.0003, face=None, bow=.0, ch=RAW, amount=.9):
+        """one scratch from a to b, thin at its ends, skipping where the wood is low"""
+        a, b = np.asarray(a, float), np.asarray(b, float); fc = None if face is None else np.asarray(face, float); L = np.linalg.norm(b-a); k = int(s.R.integers(1e6)); side = np.cross(b-a, fc if fc is not None else (0, 0, 1.)); side /= np.linalg.norm(side)+1e-12
+        def e(W, n, C, D):
+            c = (np.abs(W-(a+b)/2) < np.abs(b-a)/2+abs(bow)+.012).all(1) if fc is None else (np.abs((W-(a+b)/2)-((W-(a+b)/2)@fc)[:, None]*fc) < np.abs(b-a)/2+abs(bow)+.004).all(1) & (n@fc > .45)
+            i = np.nonzero(c)[0]
+            if not len(i): return
+            q = W[i]; t = ((q-a)@(b-a))/L**2; q = q-(bow*(1-(2*t-1)**2))[:, None]*side
+            if fc is not None: q = q-((q-a)@fc)[:, None]*fc
+            d, t = seg(q, a, b); m = np.exp(-(d/w)**2)*np.clip(np.minimum(t, 1-t)*9, 0, 1)**.6*np.clip(.75+1.1*noise(q, 60, k), 0, 1)*amount; C[i, ch] = np.maximum(C[i, ch], m); D[i] -= depth*m
+        s.E.append(e); return s
+    def drag(s, c, along, across, face, n, length, w=(.0006, .0013), depth=(.0001, .0005), fan=.12, ch=RAW):
+        """n scratches of one movement: middle c, all nearly parallel to `along`, spread over `across` (a vector, half width)"""
+        along = np.asarray(along, float)/np.linalg.norm(along); across = np.asarray(across, float); u = across/np.linalg.norm(across)
+        for _ in range(n):
+            m = np.asarray(c, float)+across*s.R.uniform(-1, 1)+along*s.R.normal(0, .3)*length; d = along+u*s.R.normal(0, fan); d /= np.linalg.norm(d); h = d*length*float(s.R.uniform(.12, .55)); s.scratch(m-h, m+h, float(s.R.uniform(*w)), float(s.R.uniform(*depth)), face, float(s.R.normal(0, .035)*np.linalg.norm(h)), ch, float(s.R.uniform(.35, 1)))
+        return s
+    def split(s, a, b, w=.0016, depth=.006, face=None):
+        """the wood has opened: widest at a, closed at b, following the grain with a small wander; also over the edge"""
+        a, b = np.asarray(a, float), np.asarray(b, float); k = int(s.R.integers(1e6)); fc = np.asarray(face if face is not None else (0, 0, 1.), float); d = (b-a)/np.linalg.norm(b-a); side = np.cross(d, fc); side /= np.linalg.norm(side); L = np.linalg.norm(b-a)
+        def e(W, n, C, D):
+            t = ((W-a)@d)/L; i = np.nonzero((t > -.2) & (t < 1) & (np.abs((W-a)@side) < .02) & (np.abs((W-a)@fc) < .06) & ((n@fc > .3) | (n@d < -.5)))[0]
+            if not len(i): return
+            t = np.clip(t[i], 0, 1); q = np.stack([t*L, t*0, t*0], 1); x = (W[i]-a)@side-.0035*(noise(q, 16, k)-noise(q[:1]*0, 16, k))-.0010*noise(q, 70, k+1); g = np.sqrt(1-t); m = np.exp(-(x/(w*(.25+.75*g)))**2)*np.clip(g*2, 0, 1); C[i, 6] = np.maximum(C[i, 6], m); D[i] -= depth*m*g; lip = np.exp(-(x/(w*4))**2)*g; C[i, WEAR] = np.maximum(C[i, WEAR], .35*lip)
+        s.E.append(e); return s
+    def runs(s, z, length, amount=.8, per=70, ch=GRIME, where=None):
+        """what the rain takes along: thin tongues downwards from the height z on upright faces"""
+        k = int(s.R.integers(1e6))
+        def f(w, n):
+            q = w.copy(); q[:, 2] = w[:, 2]*.035; a = np.clip(noise(q, per, k)*1.5+.35, 0, 1); l = length*(.25+.9*np.clip(noise(q*[1, 1, 0], per*.4, k+1)+.5, 0, 1)); t = (z-w[:, 2])/l; m = amount*a*np.where(t > 0, np.exp(-t*1.6), 0)*(np.abs(n[:, 2]) < .6); return m if where is None else m*where(w, n)
+        return s.add(ch, f, 0, .3)
+    def ground(s, h, amount=.9):
+        """mud and splashes from standing on the ground, thinning out up to the height h"""
+        k = int(s.R.integers(1e6)); return s.add(GRIME, lambda w, n: amount*np.clip(1.25-w[:, 2]/(h*(1+.6*noise(w, 9, k)+.35*noise(w, 40, k+1))), 0, 1)**1.3, 0, .5)
+    def sun(s, d, amount=.8, shade=None):
+        """faces towards d have gone silver"""
+        d = np.asarray(d, float)/np.linalg.norm(d); k = int(s.R.integers(1e6)); return s.add(BLEACH, lambda w, n: amount*np.clip(n@d*1.5-.25, 0, 1)*np.clip(.8+.7*noise(w, 5, k), 0, 1)*(1 if shade is None else shade(w, n)), 0, .3)
+    def ring(s, c, r, face=(0, 0, 1.), amount=.7):
+        """something wet stood here: a dark rim, fainter inside, one side missing"""
+        c = np.asarray(c, float); fc = np.asarray(face, float); k = int(s.R.integers(1e6))
+        def f(w, n): q = w-c; h = q@fc; d = np.linalg.norm(q-h[:, None]*fc, axis=1)+.0025*noise(w, 30, k); return amount*np.maximum(np.exp(-((d-r)/.0030)**2)*np.clip(.6+1.5*noise(w, 11, k+1), 0, 1), .22*(d < r))*(n@fc > .5)*(np.abs(h) < .03)
+        return s.add(DARK, f, 0, .3)
+    def spill(s, line, r, amount=.8):
+        """oil or wine that ran along a line and soaked in"""
+        L = np.asarray(line, float); k = int(s.R.integers(1e6)); return s.add(DARK, lambda w, n: amount*np.clip((r-np.min([seg(w, L[i], L[i+1])[0] for i in range(len(L)-1)], axis=0)-.45*r*noise(w, 35, k))/(r*.35), 0, 1), 0, .2)
+    def knock(s, c, r, depth):
+        """a blow: a bruise with crushed, paler wood"""
+        c = np.asarray(c, float); s.add(WEAR, lambda w, n: np.exp(-(np.linalg.norm(w-c, axis=1)/r)**2), depth, .5); return s
+    def apply(s, w, n):
+        C = np.zeros((len(w), 7), np.float32); D = np.zeros(len(w), np.float32)
+        for e in s.E: e(w, n, C, D)
+        return C, D
+
 # ---- parts
 class Part:
-    def __init__(s, kind, size, warp, seed, wood='wood_planks', strip=None, mat='side', cap='end', shape=None, edge=.003, tone=(1, 0), nails=(), cracks=2, dents=6, segs=5, around=16, rough=1.0, cross=1, rings=1, wander=.0018):
+    def __init__(s, kind, size, warp, seed, wood='wood_planks', strip=None, mat='side', cap='end', shape=None, edge=.003, tone=(1, 0), nails=(), cracks=2, dents=6, segs=5, around=16, rough=1.0, cross=1, rings=1, wander=.0018, form=None, tool=None, tight=False, splits=(), life=None, weather=1.0, back=1.0, fine=1.0):
         s.__dict__.update(locals()); s.R = np.random.default_rng(seed*7919+13); s.extra = []
         w, L = STRIPS[wood]; k = strip if strip is not None else int(s.R.integers(len(L)-1)); s.vc = 1-(L[k]+L[k+1])/2; s.vw = (L[k+1]-L[k])*w-.014; s.scanw = w; ln = size[0] if kind == 'box' else size[1] if mat == 'side' else size[0]; s.u0 = float(s.R.uniform(.03, max(.031, .97-size[0]/w))); s.fl = (1, -1)[int(s.R.integers(2))]; s.eo = s.R.uniform(-.09, .09, 2)
         W = size[1] if kind == 'box' else .1
@@ -95,13 +172,27 @@ class Part:
                     r0 = s.size[1]; l = l/s.size[0]*r0*2.2; t = np.clip(1-(r0-e*p[:, 1])/l, 0, 1); line = y0*14*r0+.004*noise(np.stack([p[:, 1], p[:, 1]*0, p[:, 1]*0], 1), 12, sd+9); k = np.exp(-((p[:, 2]-line)/(w*1.5*(.35+1.1*t)))**2)*np.sqrt(t); D -= dep*1.3*k; cav = np.maximum(cav, k)
             for x, y, z in s.nails:
                 d = np.hypot(p[:, 0]-x, p[:, 1]-y); on = p[:, 2]*z > 0; D -= .0011*np.exp(-(d/.0075)**2)*on; dn = np.array(s.down); al = (p[:, 0]-x)*dn[0]+(p[:, 1]-y)*dn[1]; ac = (p[:, 0]-x)*-dn[1]+(p[:, 1]-y)*dn[0]; stain = np.maximum(stain, on*np.maximum(np.exp(-(d/.010)**2), .75*np.exp(-(ac/.0045)**2)*np.exp(-np.maximum(al, 0)/.030)*(al > 0)))
+            if s.tool == 'adze' and s.kind == 'box':      # shallow scoops, one beside the other, each stroke a little off
+                row = np.floor(p[:, 1]/.034+.5+.25*noise(p, (4, 0, 0), sd+30)); x = p[:, 0]/.046+.37*row+.35*noise(p, (9, 0, 0), sd+31); D -= .0011*s.weather*(1-(2*(x-np.floor(x))-1)**2)*(1-np.clip(2*np.abs(p[:, 1]/.034-row), 0, 1)**2*.6)*flat*(np.abs(N[:, 2]) > .7)*np.clip(.6+noise(p, 11, sd+32), 0, 1)
+            if s.tool == 'knife' and s.kind == 'cyl':     # long flats of the drawknife, each stroke ends in a small step
+                th = np.arctan2(p[:, 2], p[:, 1]); a = np.floor(th/2/math.pi*9); x = p[:, 0]/.11+a*.41+.3*noise(np.stack([p[:, 0], a*.31, a*0], 1), (7, 1, 1), sd+31); D -= .0009*(x-np.floor(x))*(sec == 'side')
+            for x0, y0, x1, w, dep in s.splits:           # from an end or a nail along the grain, right through the board
+                t = np.clip((p[:, 0]-x0)/(x1-x0), 0, 1); on = (p[:, 0]-x0)*np.sign(x1-x0) > -.02; q = np.stack([p[:, 0], p[:, 0]*0, p[:, 0]*0], 1); line = y0+.0028*noise(q, 17, sd+40)+.0009*noise(q, 80, sd+41); k = np.exp(-((p[:, 1]-line)/(w*(.3+.8*np.sqrt(1-t))))**2)*np.clip(3*(1-t), 0, 1)*on*(np.abs(N[:, 1]) < .7); D -= dep*k*np.sqrt(1-t); cav = np.maximum(cav, k)
+            if s.tight: D *= np.clip(np.abs(N[:, 2])*2-.6, 0, 1)
             o = o+N*D[:, None]
         if high and s.mat == 'iron': o = o+N*(.0005*noise(p, 70, sd)+.00025*noise(p, 240, sd+1)+.0006*noise(p, 25, sd+2))[:, None]
-        return o, suv, np.stack([edge, cav, stain], 1).astype(np.float32)
+        raw = np.zeros(n, np.float32)
+        if s.form is not None: f = s.form(o.astype(np.float64)); raw = np.clip(np.linalg.norm(f-o, axis=1)/.006-.5, 0, 1); o = f
+        C = np.zeros((n, 7), np.float32)
+        if high and s.life is not None:
+            w0 = s.warp(o.astype(np.float64)); wn = s.warp((o+N*1e-3).astype(np.float64))-w0; wn /= np.maximum(np.linalg.norm(wn, axis=1, keepdims=True), 1e-9); C, D = s.life.apply(w0, wn)
+            if s.tight: D *= np.clip(np.abs(N[:, 2])*2-.6, 0, 1)
+            o = o+N*D[:, None]; cav = np.maximum(cav, C[:, 6])
+        C[:, WEAR] = np.maximum(C[:, WEAR], .7*raw); loc = (p[:, [1, 2, 0]] if s.mat == 'plank' else p)+np.array([s.seed*.731 % 7, s.seed*.377 % 5, s.seed*.173 % 3]); return o, suv, np.concatenate([np.stack([edge, cav, stain], 1), C[:, :6], loc], 1).astype(np.float32)
     down = (0, -1)
     def mesh(s, step, high, name):
         V, F, U, X, S, M, K, isl = [], [], [], [], [], [], [], []; n = 0
-        for sec, p, uv, sz, tag in cut(s.grids(step, high), high):
+        for sec, p, uv, sz, tag in cut(s.grids(step, high), high, s.back if s.kind == 'box' else 1):
             a, b = p.shape[:2]; b0 = p.reshape(-1, 3); o, suv, at = s.surf(sec, b0, high); w = s.warp(o.astype(np.float64)); i = np.arange(a*b).reshape(a, b); f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)
             e1 = w[f[:, 2]]-w[f[:, 0]]; e2 = w[f[:, 3]]-w[f[:, 1]]; fn = np.cross(e1, e2); c = np.linalg.norm(fn, axis=1) > 1e-14; out = w[f].mean(1)-s.warp(s.core(b0[f].mean(1)).astype(np.float64))
             if (fn*out).sum() < 0: f = f[:, ::-1]
@@ -113,13 +204,19 @@ class Part:
         q[:, 1:] *= .5; q[:, 0] = np.clip(q[:, 0], -s.size[0]*.3, s.size[0]*.3); return q
 
 LONG = .42
-def cut(G, high):
+ATTR = ('mark', 'life', 'life2', 'loc')
+def cut(G, high, back=1):
     """long faces of the game model in pieces, or they would dictate the scale of the whole map"""
     for sec, p, uv, sz in G:
+        b = ''
+        if back != 1 and not high and sec == 'side':        # the face nobody looks at gets its own, smaller place on the map
+            W, T = sz[1]/2-abs(p[0, 0, 2]), abs(p[0, 0, 2])*2 if np.ptp(p[..., 2]) < 1e-9 else np.ptp(p[..., 2]); W = sz[1]/2-T; uv = uv.copy()
+            if np.ptp(p[..., 2]) < 1e-9 and p[0, 0, 2] < 0: uv[..., 1] -= W+T; sz = (sz[0], W); b = 'b'
+            else: uv[..., 1] -= W*(uv[..., 1].min() > W+T+1e-6); sz = (sz[0], W+2*T)
         m = 1 if high or sec != 'side' else math.ceil(max(sz)/LONG); w = int(sz[1] > sz[0]); ax = int(np.ptp(uv[0, :, w]) > np.ptp(uv[:, 0, w])); n = p.shape[ax]-1; m = min(m, n)
-        if m == 1: yield sec, p, uv, sz, ''; continue
+        if m == 1: yield sec, p, uv, sz, b; continue
         for i in range(m):
-            sl = [slice(None)]*2; sl[ax] = slice(i*n//m, (i+1)*n//m+1); q = uv[tuple(sl)].copy(); lo = q[..., w].min(); q[..., w] -= lo; z = list(sz); z[w] = float(np.ptp(q[..., w])); yield sec, p[tuple(sl)], q, tuple(z), '_%d' % (round(float(lo)*1e3))
+            sl = [slice(None)]*2; sl[ax] = slice(i*n//m, (i+1)*n//m+1); q = uv[tuple(sl)].copy(); lo = q[..., w].min(); q[..., w] -= lo; z = list(sz); z[w] = float(np.ptp(q[..., w])); yield sec, p[tuple(sl)], q, tuple(z), b+'_%d' % (round(float(lo)*1e3))
 def make(name, V, F, U, X, S, M, K, tone):
     """mesh with soft normals over the borders of its sections"""
     P = V[F]; fn = np.cross(P[:, 2]-P[:, 0], P[:, 3]-P[:, 1]); _, k = np.unique(K, axis=0, return_inverse=True); k = k.ravel(); N = np.zeros((k.max()+1, 3))
@@ -129,12 +226,13 @@ def make(name, V, F, U, X, S, M, K, tone):
     dead = np.array([(F[:, i] == F[:, (i+1) % 4]) | (np.abs(P[:, i]-P[:, (i+1) % 4]).max(1) < 1e-9) for i in range(4)]).T      # quads that close to a point
     keep = np.ones(F.shape, bool); keep[dead] = False; ok = keep.sum(1) >= 3; F, keep, M = F[ok], keep[ok], M[ok]; cnt = keep.sum(1); L = F[keep]
     me = bpy.data.meshes.new(name); me.vertices.add(len(V)); me.vertices.foreach_set('co', V.astype(np.float32).ravel()); me.loops.add(len(L)); me.loops.foreach_set('vertex_index', L.astype(np.int32)); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start', np.concatenate([[0], np.cumsum(cnt)[:-1]]).astype(np.int32)); me.polygons.foreach_set('material_index', M.astype(np.int32)); me.update(calc_edges=True)
-    uv = me.uv_layers.new(name='UVMap'); uv.data.foreach_set('uv', U[L].astype(np.float32).ravel()); a = me.attributes.new('suv', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', np.c_[X, np.zeros(len(X))].astype(np.float32).ravel()); a = me.attributes.new('mark', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', S.astype(np.float32).ravel())
+    uv = me.uv_layers.new(name='UVMap'); uv.data.foreach_set('uv', U[L].astype(np.float32).ravel()); a = me.attributes.new('suv', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', np.c_[X, np.zeros(len(X))].astype(np.float32).ravel()); [me.attributes.new(q, 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', S[:, i*3:i*3+3].astype(np.float32).ravel()) for i, q in enumerate(ATTR)]
     me.polygons.foreach_set('use_smooth', np.ones(len(F), bool)); me.normals_split_custom_set_from_vertices(N.astype(np.float32)); o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); o['tone'] = float(tone[0]); o['grey'] = float(tone[1]); return o
 
 class Rope:
     """three laid strands along a line; the game model is one tube"""
-    def __init__(s, line, r, seed, tone=1.0, pitch=None): s.line, s.r, s.seed, s.tone, s.pitch, s.extra = np.array(line, float), r, seed, (tone, 0), pitch or r*7.5, []
+    def __init__(s, line, r, seed, tone=1.0, pitch=None): s.line, s.r, s.seed, s.tone, s.pitch, s.extra, s.life = np.array(line, float), r, seed, (tone, 0), pitch or r*7.5, [], None
+    def marks(s, w, high): C = s.life.apply(w, w*0)[0] if high and s.life is not None else np.zeros((len(w), 7)); return np.concatenate([np.zeros((len(w), 3)), C[:, :6], w], 1)
     def path(s, step):
         P = s.line; d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; n = max(4, int(d[-1]/step)); t = np.linspace(0, d[-1], n+1); Q = np.stack([np.interp(t, d, P[:, i]) for i in range(3)], 1)
         for _ in range(int(.004/step)*2 if step < .003 else 0): Q[1:-1] = (Q[:-2]+2*Q[1:-1]+Q[2:])/4
@@ -156,12 +254,12 @@ class Rope:
             g = 1 if high else max(1, math.ceil(L/LONG)); isl.pop()
             for q in range(g):
                 a0, a1 = q*(k-1)//g, (q+1)*(k-1)//g; v = slice(a0*(m+1), (a1+1)*(m+1)); W1 = W[v]; u1 = uv[v].copy(); u1[:, 0] -= t[a0]; isl.append(('side%d' % q, n, n+len(W1), (float(t[a1]-t[a0]), 2*math.pi*s.r)))
-                V.append(W1); F.append(f[a0*m:a1*m]-a0*(m+1)+n); U.append(u1); X.append(u1); S.append(np.zeros((len(W1), 3))); K.append(key[v]); n += len(W1)
+                V.append(W1); F.append(f[a0*m:a1*m]-a0*(m+1)+n); U.append(u1); X.append(u1); S.append(s.marks(W1, high)); K.append(key[v]); n += len(W1)
             i = i-i.min()
             for end, idx in ((0, None), (1, None)):              # closed ends
                 g = pt[0 if end == 0 else -1]; mid = g[:-1].mean(0); W2 = np.vstack([g[:-1], mid]); ff = np.array([(q, (q+1) % m, m, m) for q in range(m)]); nn = np.cross(W2[ff[0, 1]]-W2[ff[0, 0]], mid-W2[ff[0, 0]]); dr = Q[0]-Q[1] if end == 0 else Q[-1]-Q[-2]
                 if nn.dot(dr) < 0: ff = ff[:, [1, 0, 2, 3]]
-                an = np.linspace(0, 2*math.pi, m, endpoint=False); uu = np.vstack([np.stack([s.r+s.r*np.cos(an), s.r+s.r*np.sin(an)], 1), [[s.r, s.r]]]); isl.append(('cap%d' % end, n, n+m+1, (2*s.r, 2*s.r))); V.append(W2); F.append(ff+n); U.append(uu); X.append(uu); S.append(np.zeros((m+1, 3))); K.append(np.stack([np.full(m+1, 9+end+j*3), np.arange(m+1), np.zeros(m+1, int)], 1)); n += m+1
+                an = np.linspace(0, 2*math.pi, m, endpoint=False); uu = np.vstack([np.stack([s.r+s.r*np.cos(an), s.r+s.r*np.sin(an)], 1), [[s.r, s.r]]]); isl.append(('cap%d' % end, n, n+m+1, (2*s.r, 2*s.r))); V.append(W2); F.append(ff+n); U.append(uu); X.append(uu); S.append(s.marks(W2, high)); K.append(np.stack([np.full(m+1, 9+end+j*3), np.arange(m+1), np.zeros(m+1, int)], 1)); n += m+1
         F = np.concatenate(F); return make(name, np.concatenate(V), F, np.concatenate(U), np.concatenate(X), np.concatenate(S), np.full(len(F), 3), np.concatenate(K), s.tone), isl
 
 # ---- helpers for the pieces
@@ -194,6 +292,8 @@ class G:
         else: sock.default_value = v if not isinstance(v, tuple) or len(v) != 3 or sock.type == 'VECTOR' else (*v, 1)
     def m(s, op, a, b=0.0, c=0.0, clamp=False): x = s.n('ShaderNodeMath', operation=op, use_clamp=clamp); s.put(x.inputs[0], a); s.put(x.inputs[1], b); s.put(x.inputs[2], c); return x.outputs[0]
     def mix(s, f, a, b, kind='MIX'): x = s.n('ShaderNodeMix', data_type='RGBA', blend_type=kind); s.put(x.inputs[0], f); s.put(x.inputs[6], a); s.put(x.inputs[7], b); return x.outputs[2]
+    def vec(s, v, k): x = s.n('ShaderNodeVectorMath', operation='MULTIPLY'); s.l(v, x.inputs[0]); x.inputs[1].default_value = k; return x.outputs[0]
+    def hsv(s, c, sat, val): x = s.n('ShaderNodeHueSaturation'); s.put(x.inputs['Color'], c); s.put(x.inputs['Saturation'], sat); s.put(x.inputs['Value'], val); return x.outputs[0]
     def ramp(s, v, a, b, c=0.0, d=1.0): x = s.n('ShaderNodeMapRange', interpolation_type='SMOOTHSTEP'); [s.put(x.inputs[i], q) for i, q in enumerate((v, a, b, c, d))]; return x.outputs[0]
     def noise(s, scale, detail=6, vec=None, rough=.6): x = s.n('ShaderNodeTexNoise'); x.inputs['Scale'].default_value = scale; x.inputs['Detail'].default_value = detail; x.inputs['Roughness'].default_value = rough; s.l(vec or s.pos, x.inputs['Vector']); return x.outputs[0]
     def img(s, d, f, vec, data=False): x = s.n('ShaderNodeTexImage'); x.image = bpy.data.images.load(os.path.join(SCANS, d, f), check_existing=True); x.interpolation = 'Cubic'; x.image.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; s.l(vec, x.inputs[0]); return x.outputs[0]
@@ -201,20 +301,30 @@ def materials(wood, foot, samples):
     out = []
     for kind in ('side', 'end', 'iron', 'rope'):
         m, t = nodes(kind); g = G(t); geo = g.n('ShaderNodeNewGeometry'); g.pos = geo.outputs['Position']; suv = g.n('ShaderNodeAttribute', attribute_name='suv').outputs['Vector']; mk = g.n('ShaderNodeSeparateXYZ'); g.l(g.n('ShaderNodeAttribute', attribute_name='mark').outputs['Vector'], mk.inputs[0]); edge, cav, stain = mk.outputs
-        tone = g.n('ShaderNodeAttribute', attribute_type='OBJECT', attribute_name='tone').outputs['Fac']; grey = g.n('ShaderNodeAttribute', attribute_type='OBJECT', attribute_name='grey').outputs['Fac']; z = g.n('ShaderNodeSeparateXYZ'); g.l(g.pos, z.inputs[0]); z = z.outputs[2]
-        ao = g.n('ShaderNodeAmbientOcclusion', samples=16, only_local=False); ao.inputs['Distance'].default_value = .030; joint = g.ramp(ao.outputs['AO'], .85, .25); blot = g.noise(7, 5); fine = g.noise(90, 6); big = g.noise(2.6, 3)
+        tone = g.n('ShaderNodeAttribute', attribute_type='OBJECT', attribute_name='tone').outputs['Fac']; life = g.n('ShaderNodeSeparateXYZ'); g.l(g.n('ShaderNodeAttribute', attribute_name='life').outputs['Vector'], life.inputs[0]); polish, grime, bleach = life.outputs; life = g.n('ShaderNodeSeparateXYZ'); g.l(g.n('ShaderNodeAttribute', attribute_name='life2').outputs['Vector'], life.inputs[0]); raw, dark, wear = life.outputs; loc = g.n('ShaderNodeAttribute', attribute_name='loc').outputs['Vector']; grey = g.n('ShaderNodeAttribute', attribute_type='OBJECT', attribute_name='grey').outputs['Fac']; z = g.n('ShaderNodeSeparateXYZ'); g.l(g.pos, z.inputs[0]); z = z.outputs[2]
+        ao = g.n('ShaderNodeAmbientOcclusion', samples=16, only_local=False); ao.inputs['Distance'].default_value = .040; joint = g.ramp(ao.outputs['AO'], .85, .25); blot = g.noise(7, 5); fine = g.noise(90, 6); big = g.noise(2.6, 3)
         if kind in ('side', 'end'):
             if kind == 'side': c = g.img(wood, 'diff.jpg', suv); ro = g.img(wood, 'rough.jpg', suv, True); hi = g.img(wood, 'disp.png', suv, True)
             else: c = g.mix(1.0, g.img('TreeEnd004', 'TreeEnd004_2K-JPG_Color.jpg', suv), (.38, .29, .21), 'MULTIPLY'); ro = .85; hi = g.img('TreeEnd004', 'TreeEnd004_2K-JPG_Displacement.jpg', suv, True)
-            ga = g.n('ShaderNodeGamma'); ga.inputs[1].default_value = 1.35; g.l(g.mix(1.0, c, (1.75, 1.75, 1.75), 'MULTIPLY'), ga.inputs[0]); c = ga.outputs[0]; hs = g.n('ShaderNodeHueSaturation'); g.l(c, hs.inputs['Color']); g.l(g.m('SUBTRACT', 1.05, grey), hs.inputs['Saturation']); g.l(tone, hs.inputs['Value']); c = hs.outputs[0]
-            c = g.mix(1.0, c, g.mix(g.ramp(blot, .35, .68), (.62, .60, .58), (1.12, 1.10, 1.06)), 'MULTIPLY')
-            worn = g.m('MULTIPLY', g.ramp(edge, .35, .95), g.ramp(fine, .36, .60)); c = g.mix(g.m('MULTIPLY', worn, .55), c, g.mix(1.0, c, (2.0, 1.85, 1.65), 'MULTIPLY'))
-            dirt = g.m('MULTIPLY', joint, g.ramp(blot, .25, .6, .55, .95)); c = g.mix(dirt, c, (.020, .015, .010)); c = g.mix(g.m('MULTIPLY', cav, .85), c, (.012, .009, .006)); c = g.mix(g.m('MULTIPLY', stain, .72), c, (.040, .017, .009))
-            up = g.n('ShaderNodeSeparateXYZ'); g.l(geo.outputs['Normal'], up.inputs[0]); dust = g.m('MULTIPLY', g.ramp(up.outputs[2], .6, .98), g.ramp(big, .40, .66, 0, .22)); c = g.mix(dust, c, (.30, .25, .19))
-            wet = g.ramp(g.m('ADD', z, g.m('MULTIPLY', g.m('SUBTRACT', big, .5), foot*2.2)), foot*1.25, foot*.45) if foot else 0.0
-            c = g.mix(g.m('MULTIPLY', wet, .9) if foot else 0.0, c, g.mix(1.0, c, (.36, .33, .30), 'MULTIPLY')); r = g.m('ADD', g.m('MULTIPLY', ro, .55), .36, clamp=True); r = g.m('SUBTRACT', r, g.m('MULTIPLY', worn, .16)); r = g.m('SUBTRACT', r, g.m('MULTIPLY', wet, .34) if foot else 0.0, clamp=True); r = g.m('MAXIMUM', r, g.m('MULTIPLY', dirt, .92)); d = .0007 if kind == 'side' else .0004
-        elif kind == 'iron': f = g.ramp(g.noise(60, 8), .42, .66); c = g.mix(f, (.030, .027, .026), (.135, .052, .020)); c = g.mix(g.m('MULTIPLY', g.ramp(edge, .4, 1), .5), c, (.075, .068, .064)); c = g.mix(g.m('MULTIPLY', joint, .7), c, (.025, .013, .008)); r = g.ramp(f, 0, 1, .52, .90); hi = g.noise(420, 6); d = .0003
-        else: f = g.noise(700, 4); c = g.mix(g.ramp(f, .3, .7), (.20, .135, .070), (.44, .33, .19)); c = g.mix(1.0, c, g.mix(g.ramp(blot, .35, .65), (.68, .64, .58), (1.05, 1.03, 1.0)), 'MULTIPLY'); c = g.mix(g.ramp(ao.outputs['AO'], .8, .3, 0, .8), c, (.035, .022, .012)); r = .93; hi = f; d = .0005
+            ga = g.n('ShaderNodeGamma'); ga.inputs[1].default_value = 1.35; g.l(g.mix(1.0, c, (1.75, 1.75, 1.75), 'MULTIPLY'), ga.inputs[0]); c = g.hsv(ga.outputs[0], g.m('SUBTRACT', 1.05, grey), tone)
+            # the scan is soft from near by: pores, year lines and slow changes of the wood itself, drawn along the grain
+            if kind == 'side': pore = g.ramp(g.noise(1, 3, g.vec(loc, (22, 420, 420)), .7), .54, .68); year = g.noise(1, 4, g.vec(loc, (4, 95, 95))); slow = g.noise(1, 3, g.vec(loc, (2.3, 15, 15)))
+            else: pore = g.ramp(g.noise(520, 2, loc), .56, .70); year = g.noise(60, 4, loc); slow = g.noise(14, 3, loc)
+            c = g.mix(1.0, c, g.mix(g.ramp(year, .30, .70), (.70, .66, .62), (1.20, 1.19, 1.17)), 'MULTIPLY'); c = g.mix(1.0, c, g.mix(g.ramp(slow, .32, .68), (.74, .71, .72), (1.26, 1.16, 1.02)), 'MULTIPLY'); c = g.mix(g.m('MULTIPLY', pore, .62), c, g.mix(1.0, c, (.30, .25, .21), 'MULTIPLY'))
+            r = g.m('ADD', g.m('ADD', g.m('MULTIPLY', ro, .40), .27), g.m('MULTIPLY', pore, .14)); K = lambda f, col, rr, k=1.0: (g.mix(g.m('MULTIPLY', f, k), c, col), g.m('ADD', g.m('MULTIPLY', r, g.m('SUBTRACT', 1, g.m('MULTIPLY', f, k))), g.m('MULTIPLY', g.m('MULTIPLY', f, k), rr)))
+            c, r = K(bleach, g.hsv(c, .42, 1.75), .80, .85)
+            c, r = K(polish, g.mix(1.0, c, (.86, .73, .58), 'MULTIPLY'), .26, .92)
+            worn = g.m('MAXIMUM', g.m('MULTIPLY', g.ramp(edge, .30, .90), g.ramp(fine, .34, .58, .25, 1)), wear); c, r = K(worn, g.mix(.35, g.mix(1.0, c, (2.1, 1.95, 1.75), 'MULTIPLY'), (.36, .235, .135)), .58, .62)
+            c, r = K(raw, g.mix(.5, g.mix(1.0, c, (2.6, 2.3, 2.0), 'MULTIPLY'), (.44, .30, .175)), .82, .80)
+            c, r = K(dark, g.mix(1.0, c, (.30, .25, .22), 'MULTIPLY'), .46, .9)
+            band = g.m('MULTIPLY', g.ramp(ao.outputs['AO'], .97, .62), g.ramp(blot, .25, .62, .35, 1)); c, r = K(band, (.105, .078, .052), .92, .62)
+            c, r = K(g.m('MULTIPLY', grime, g.ramp(fine, .25, .6, .7, 1)), g.mix(g.ramp(blot, .4, .6), (.045, .033, .023), (.115, .088, .060)), .94, .80)
+            c, r = K(g.m('MULTIPLY', joint, g.ramp(blot, .25, .6, .6, .95)), (.018, .013, .009), .95); c, r = K(stain, (.035, .017, .010), .80, .75); c, r = K(cav, (.010, .007, .005), .95, .92)
+            up = g.n('ShaderNodeSeparateXYZ'); g.l(geo.outputs['Normal'], up.inputs[0]); c, r = K(g.m('MULTIPLY', g.ramp(up.outputs[2], .6, .98), g.ramp(big, .40, .66, 0, 1)), (.30, .25, .19), .9, .12)
+            if foot: wet = g.ramp(g.m('ADD', z, g.m('MULTIPLY', g.m('SUBTRACT', big, .5), foot*2.2)), foot*1.25, foot*.45); c, r = K(wet, g.mix(1.0, c, (.36, .33, .30), 'MULTIPLY'), .42, .85)
+            d = .0009 if kind == 'side' else .0005; hi = g.m('SUBTRACT', g.m('MULTIPLY', hi, .8), g.m('MULTIPLY', pore, .45))
+        elif kind == 'iron': f = g.ramp(g.noise(60, 8), .42, .66); c = g.mix(f, (.030, .027, .026), (.135, .052, .020)); c = g.mix(g.m('MULTIPLY', g.ramp(edge, .4, 1), .5), c, (.075, .068, .064)); c = g.mix(g.m('MULTIPLY', joint, .7), c, (.025, .013, .008)); r = g.ramp(f, 0, 1, .50, .90); rub = g.m('MAXIMUM', polish, g.m('MULTIPLY', raw, .8)); c = g.mix(g.m('MULTIPLY', rub, .75), c, (.115, .105, .098)); r = g.m('SUBTRACT', r, g.m('MULTIPLY', rub, .28)); c = g.mix(g.m('MULTIPLY', grime, .7), c, (.075, .050, .032)); r = g.m('MAXIMUM', r, g.m('MULTIPLY', grime, .92)); hi = g.noise(420, 6); d = .0003
+        else: f = g.noise(700, 4); c = g.mix(g.ramp(f, .3, .7), (.20, .135, .070), (.44, .33, .19)); c = g.mix(1.0, c, g.mix(g.ramp(blot, .35, .65), (.68, .64, .58), (1.05, 1.03, 1.0)), 'MULTIPLY'); c = g.mix(g.ramp(ao.outputs['AO'], .8, .3, 0, .8), c, (.035, .022, .012)); c = g.mix(g.m('MULTIPLY', polish, .8), c, g.mix(1.0, c, (.42, .34, .27), 'MULTIPLY')); c = g.mix(g.m('MULTIPLY', grime, .75), c, (.060, .045, .031)); c = g.mix(g.m('MULTIPLY', bleach, .6), c, (.42, .37, .29)); r = g.m('SUBTRACT', .93, g.m('MULTIPLY', polish, .38)); hi = f; d = .0005
         bu = g.n('ShaderNodeBump'); bu.inputs['Distance'].default_value = d; bu.inputs['Strength'].default_value = .8; g.l(hi, bu.inputs['Height']); pb = g.n('ShaderNodeBsdfPrincipled'); g.put(pb.inputs['Base Color'], c); g.put(pb.inputs['Roughness'], r); g.l(bu.outputs[0], pb.inputs['Normal']); em = g.n('ShaderNodeEmission'); o = g.n('ShaderNodeOutputMaterial'); m['x'] = 1
         out.append((m, g, dict(colour=c, roughness=r), pb, em, o))
     return out
@@ -236,19 +346,18 @@ def pack(isl, px, gap=9):
         c = (a+b)/2; a, b = (c, b) if any(tryit(c, o) for o in O) else (a, c)
     return next(q for q in (tryit(a, o) for o in O) if q), a
 def low(parts, px):
-    O, I = [], []
+    O, I, W = [], [], {}
     for i, q in enumerate(parts):
         o, isl = q.mesh(1, False, f'game_{i:02d}'); O.append(o); g = {}
         for sec, a, b, sz in isl: g.setdefault((sec, sz), []).append((a, b))
-        I += [(o, k[1], v) for k, v in g.items()]
+        for k, v in g.items(): m = getattr(q, 'fine', 1)*(q.back if k[0].startswith('sideb') else 1); W[len(I)] = m; I.append((o, tuple(x*m for x in k[1]), v))
     N = [x.mesh(1, False, f'nail_{i:02d}_{j}') for i, q in enumerate(parts) for j, x in enumerate(q.extra)]; first = len(I)
     for o, isl in N[:1]: I += [(o, (s[0]*1.6, s[1]*1.6), [(a, b)]) for sec, a, b, s in isl]
     P, k = pack([s for _, s, _ in I], px)
     for o, isl in N[1:]: I += [(o, (s[0]*1.6, s[1]*1.6), [(a, b)]) for sec, a, b, s in isl]; P += P[first:first+len(isl)]
-    nails = {id(o) for o, _ in N}
-    for (o, s, R_), (x, y, tu) in zip(I, P):
+    for j, ((o, s, R_), (x, y, tu)) in enumerate(zip(I, P)):
         me = o.data; n = len(me.loops); uv = np.empty(n*2, np.float32); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); vi = np.empty(n, np.int32); me.loops.foreach_get('vertex_index', vi)
-        for a, b in R_: w = (vi >= a) & (vi < b); q = uv[w]*(1.6 if id(o) in nails else 1); q = np.stack([s[1]-q[:, 1], q[:, 0]], 1) if tu else q; uv[w] = (q*k+(x, y))/px+10
+        for a, b in R_: w = (vi >= a) & (vi < b); q = uv[w]*W.get(j, 1.6); q = np.stack([s[1]-q[:, 1], q[:, 0]], 1) if tu else q; uv[w] = (q*k+(x, y))/px+10
         me.uv_layers[0].data.foreach_set('uv', uv.ravel())
     O += [o for o, _ in N]
     for o in O: me = o.data; uv = np.empty(len(me.loops)*2, np.float32); me.uv_layers[0].data.foreach_get('uv', uv); me.uv_layers[0].data.foreach_set('uv', uv-10); me.update()
@@ -258,8 +367,8 @@ if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:]; opt = lambda n, d: a[a.index(n)+1] if n in a else d
     do, name = a[0], a[1]; OUT = os.path.abspath(opt('--out', 'results')); px = int(opt('--px', 2048)); step = float(opt('--step', .001)); os.makedirs(OUT, exist_ok=True); t0 = time.time()
     sys.modules['fine'] = sys.modules['__main__']; bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; piece = runpy.run_path(os.path.join(R, 'fine', name+'.py')); parts = piece['parts'](); L, k = low(parts, px)
-    if do == 'bake':
-        what = a[2]; mats = materials(piece['WOOD'], piece['FOOT'], 1); H = []; tri = 0
+    if do in ('bake', 'high'):
+        what = a[2] if do == 'bake' else 'look'; mats = materials(piece['WOOD'], piece['FOOT'], 1); H = []; tri = 0
         for i, q in enumerate(parts):
             H.append([x.mesh(step if n == 0 else .0004, True, f'high_{i:02d}_{n}')[0] for n, x in enumerate([q]+q.extra)])
             for o in H[-1]: [o.data.materials.append(m[0]) for m in mats]; tri += sum(len(p.vertices)-2 for p in o.data.polygons) if len(o.data.polygons) < 5000 else 2*len(o.data.polygons)
@@ -267,7 +376,8 @@ if __name__ == '__main__':
         for m, g, ch, pb, em, o in mats:
             if what in ch: g.put(em.inputs[0], (ch[what],)*3+(1,) if isinstance(ch[what], float) else ch[what]); g.l(em.outputs[0], o.inputs[0])
             else: g.l(pb.outputs[0], o.inputs[0])
-        sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = {'colour': 48, 'roughness': 24, 'normal': 24, 'occlusion': 160}[what]; sc.cycles.use_denoising = False; sc.cycles.seed = 1; w = bpy.data.worlds.new('w'); sc.world = w; w.light_settings.distance = .25
+        if do == 'high': [bpy.data.objects.remove(o) for o in L]; bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/{name}.blend'); print(f'SAVED {time.time()-t0:.0f} s'); sys.exit(0)
+        sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = {'colour': 16, 'roughness': 12, 'normal': 24, 'occlusion': 160}[what]; sc.cycles.use_denoising = False; sc.cycles.seed = 1; w = bpy.data.worlds.new('w'); sc.world = w; w.light_settings.distance = .25
         if os.environ.get('PROPS_THREADS'): sc.render.threads_mode = 'FIXED'; sc.render.threads = int(os.environ['PROPS_THREADS'])
         im = bpy.data.images.new(what, px, px, float_buffer=False); im.colorspace_settings.name = 'sRGB' if what == 'colour' else 'Non-Color'; gm, t = nodes('game'); x = t.nodes.new('ShaderNodeTexImage'); x.image = im; t.nodes.active = x
         for o in L: o.data.materials.append(gm); o.data.polygons.foreach_set('material_index', np.zeros(len(o.data.polygons), np.int32)); o.hide_render = True
@@ -281,7 +391,7 @@ if __name__ == '__main__':
     else:
         for o in sc.objects: o.select_set(True)
         bpy.context.view_layer.objects.active = L[0]; bpy.ops.object.join(); o = bpy.context.object; o.name = o.data.name = name
-        for n in ('suv', 'mark'): o.data.attributes.remove(o.data.attributes[n])
+        for n in ('suv', *ATTR): o.data.attributes.remove(o.data.attributes[n])
         m, t = nodes('M_'+name); g = G(t); out = g.n('ShaderNodeOutputMaterial'); pb = g.n('ShaderNodeBsdfPrincipled'); g.l(pb.outputs[0], out.inputs[0]); A = {}
         for q in ('colour', 'roughness', 'normal', 'occlusion'): A[q] = bpy.data.images.load(f'{OUT}/{name}_{q}.png')
         r, c = [np.empty(px*px*4, np.float32) for _ in range(2)]
