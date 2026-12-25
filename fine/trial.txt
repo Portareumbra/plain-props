@@ -1,4 +1,4 @@
-pieces: broom waterjar welljar needle distaff spindle beater knife mallet cup dish torch loaf amphora lamp mortar shovel fork yoke trough trap chest post cot ladle weights floats tablet sieve pot block_new door_new
+pieces: stool_dark stool_tall stool_low_old stool_small_new stool_wide_dark_old bench_long_dark bench_low_old bench_small bench_long_new crate_dark crate_long_old crate_low_new crate_small_dark bucket_dark bucket_tall_new bucket_wide_old bucket_small table_long_dark table_small_new table_low_old table_wide shelf_long shelf_tall_dark shelf_small_old ladder_tall_dark ladder_small_new ladder_wide_old fence_dark fence_tall_old fence_low_new fence_long block_small_old block_wide_dark_old hive_dark hive_small hive_tall_old barrow_dark barrow_small_old cart_dark cart_small stall_dark stall_long shutter_dark shutter_small shutter_tall shutter_wide_old rack_dark rack_tall rack_low_old
 crate 0 c:32,28,0.8,0,0.8 d:62,20,1,0.4,0.62
 bucket 0 c:-20,24,0.5,0,0.62 d:-35,12,0.40,0.05,0.42
 stool 0.44 c:20,42,0.55,0.35,1 d:30,8,0.62,0.1,0.62
