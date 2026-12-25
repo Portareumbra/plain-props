@@ -9,7 +9,7 @@ import sys, os, json, math, runpy, time
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(R, 'tools'))
 import numpy as np, bpy
 SCANS = os.environ.get('PROPS_SCANS') or os.path.join(R, 'scans')
-BARK, BARKW = 'bark_willow_02', 2.15
+BARK, BARKW, CLAY = 'bark_willow_02', 2.15, 'clay_floor_001'
 STRIPS = {'wood_planks': (1.5, [.0007, .1362, .25, .3716, .4734, .5762, .6968, .7979, .8997, 1.0007]), 'weathered_brown_planks': (1.8, [.0391, .1162, .1919, .2698, .3469, .4231, .4998, .5769, .6543, .7305, .8071, .8853, .9641])}
 
 # ---- noise and scans
@@ -196,6 +196,7 @@ class Part:
                 t = np.clip((p[:, 0]-x0)/(x1-x0), 0, 1); on = (p[:, 0]-x0)*np.sign(x1-x0) > -.02; q = np.stack([p[:, 0], p[:, 0]*0, p[:, 0]*0], 1); line = y0+.0028*noise(q, 17, sd+40)+.0009*noise(q, 80, sd+41); k = np.exp(-((p[:, 1]-line)/(w*(.3+.8*np.sqrt(1-t))))**2)*np.clip(3*(1-t), 0, 1)*on*(np.abs(N[:, 1]) < .7); D -= dep*k*np.sqrt(1-t); cav = np.maximum(cav, k)
             if s.tight: D *= np.clip(np.abs(N[:, 2])*2-.6, 0, 1)
             o = o+N*D[:, None]
+        if high and s.mat == 'clay': o = o+N*(.0008*noise(p, 38, sd)+.00025*noise(p, 160, sd+1))[:, None]
         if high and s.mat == 'iron': o = o+N*(.0005*noise(p, 70, sd)+.00025*noise(p, 240, sd+1)+.0006*noise(p, 25, sd+2))[:, None]
         raw = np.zeros(n, np.float32)
         if s.form is not None: f = s.form(o.astype(np.float64)); raw = np.clip(np.linalg.norm(f-o, axis=1)/.006-.5, 0, 1); o = f
@@ -212,7 +213,7 @@ class Part:
             a, b = p.shape[:2]; b0 = p.reshape(-1, 3); o, suv, at = s.surf(sec, b0, high); w = s.warp(o.astype(np.float64)); i = np.arange(a*b).reshape(a, b); f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)
             e1 = w[f[:, 2]]-w[f[:, 0]]; e2 = w[f[:, 3]]-w[f[:, 1]]; fn = np.cross(e1, e2); c = np.linalg.norm(fn, axis=1) > 1e-14; out = w[f].mean(1)-s.warp(s.core(b0[f].mean(1)).astype(np.float64))
             if (fn*out).sum() < 0: f = f[:, ::-1]
-            V.append(w); F.append(f+n); U.append(uv.reshape(-1, 2)); X.append(suv); S.append(at); K.append(np.round(b0*2e5).astype(np.int64)); M.append(np.full(len(f), {'side': 0, 'plank': 0, 'iron': 2}[s.mat] if sec == 'side' or s.mat in ('plank', 'iron') else 1)); isl.append((sec+tag, n, n+a*b, sz)); n += a*b
+            V.append(w); F.append(f+n); U.append(uv.reshape(-1, 2)); X.append(suv); S.append(at); K.append(np.round(b0*2e5).astype(np.int64)); M.append(np.full(len(f), {'side': 0, 'plank': 0, 'iron': 2, 'straw': 4, 'clay': 5}[s.mat] if sec == 'side' or s.mat != 'side' else 1)); isl.append((sec+tag, n, n+a*b, sz)); n += a*b
         return make(name, *[np.concatenate(q) for q in (V, F, U, X, S, M, K)], s.tone), isl
     def core(s, p):
         q = p.copy()
@@ -336,9 +337,9 @@ class G:
     def ramp(s, v, a, b, c=0.0, d=1.0): x = s.n('ShaderNodeMapRange', interpolation_type='SMOOTHSTEP'); [s.put(x.inputs[i], q) for i, q in enumerate((v, a, b, c, d))]; return x.outputs[0]
     def noise(s, scale, detail=6, vec=None, rough=.6): x = s.n('ShaderNodeTexNoise'); x.inputs['Scale'].default_value = scale; x.inputs['Detail'].default_value = detail; x.inputs['Roughness'].default_value = rough; s.l(vec or s.pos, x.inputs['Vector']); return x.outputs[0]
     def img(s, d, f, vec, data=False): x = s.n('ShaderNodeTexImage'); x.image = bpy.data.images.load(os.path.join(SCANS, d, f), check_existing=True); x.interpolation = 'Cubic'; x.image.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; s.l(vec, x.inputs[0]); return x.outputs[0]
-def materials(wood, foot, samples, bark=False):
+def materials(wood, foot, samples, bark=False, clay=False):
     out = []
-    for kind in ('side', 'end', 'iron', 'rope'):
+    for kind in ('side', 'end', 'iron', 'rope', 'straw')+(('clay',) if clay else ()):
         m, t = nodes(kind); g = G(t); geo = g.n('ShaderNodeNewGeometry'); g.pos = geo.outputs['Position']; suv = g.n('ShaderNodeAttribute', attribute_name='suv').outputs['Vector']; mk = g.n('ShaderNodeSeparateXYZ'); g.l(g.n('ShaderNodeAttribute', attribute_name='mark').outputs['Vector'], mk.inputs[0]); edge, cav, stain = mk.outputs
         tone = g.n('ShaderNodeAttribute', attribute_type='OBJECT', attribute_name='tone').outputs['Fac']; life = g.n('ShaderNodeSeparateXYZ'); g.l(g.n('ShaderNodeAttribute', attribute_name='life').outputs['Vector'], life.inputs[0]); polish, grime, bleach = life.outputs; life = g.n('ShaderNodeSeparateXYZ'); g.l(g.n('ShaderNodeAttribute', attribute_name='life2').outputs['Vector'], life.inputs[0]); raw, dark, wear = life.outputs; loc = g.n('ShaderNodeAttribute', attribute_name='loc').outputs['Vector']; grey = g.n('ShaderNodeAttribute', attribute_type='OBJECT', attribute_name='grey').outputs['Fac']; z = g.n('ShaderNodeSeparateXYZ'); g.l(g.pos, z.inputs[0]); z = z.outputs[2]
         ao = g.n('ShaderNodeAmbientOcclusion', samples=16, only_local=False); ao.inputs['Distance'].default_value = .040; joint = g.ramp(ao.outputs['AO'], .85, .25); blot = g.noise(7, 5); fine = g.noise(90, 6); big = g.noise(2.6, 3)
@@ -364,6 +365,19 @@ def materials(wood, foot, samples, bark=False):
             if foot: wet = g.ramp(g.m('ADD', z, g.m('MULTIPLY', g.m('SUBTRACT', big, .5), foot*2.2)), foot*1.25, foot*.45); c, r = K(wet, g.mix(1.0, c, (.36, .33, .30), 'MULTIPLY'), .42, .85)
             d = .0009 if kind == 'side' else .0005; hi = g.m('SUBTRACT', g.m('MULTIPLY', hi, .8), g.m('MULTIPLY', pore, .45))
         elif kind == 'iron': f = g.ramp(g.noise(60, 8), .42, .66); c = g.mix(f, (.030, .027, .026), (.135, .052, .020)); c = g.mix(g.m('MULTIPLY', g.ramp(edge, .4, 1), .5), c, (.075, .068, .064)); c = g.mix(g.m('MULTIPLY', joint, .7), c, (.025, .013, .008)); r = g.ramp(f, 0, 1, .50, .90); rub = g.m('MAXIMUM', polish, g.m('MULTIPLY', raw, .8)); c = g.mix(g.m('MULTIPLY', rub, .75), c, (.115, .105, .098)); r = g.m('SUBTRACT', r, g.m('MULTIPLY', rub, .28)); c = g.mix(g.m('MULTIPLY', grime, .7), c, (.075, .050, .032)); r = g.m('MAXIMUM', r, g.m('MULTIPLY', grime, .92)); c = g.mix(g.m('MULTIPLY', wear, .9), c, (.36, .345, .33)); r = g.m('SUBTRACT', r, g.m('MULTIPLY', wear, .30)); hi = g.noise(420, 6); d = .0003
+        elif kind == 'straw':          # loc = along the stalk, across it, a number of its own; grey 0 = straw, 1 = peeled willow
+            k = g.noise(1, 2, g.vec(loc, (3, 2, 9))); f = g.noise(1, 5, g.vec(loc, (14, 900, 40)), .7); c = g.mix(grey, g.mix(g.ramp(k, .30, .70), (.33, .215, .085), (.60, .44, .21)), g.mix(g.ramp(k, .30, .70), (.165, .080, .038), (.36, .215, .110))); c = g.mix(1.0, c, g.mix(g.ramp(f, .3, .7), (.62, .58, .52), (1.15, 1.12, 1.08)), 'MULTIPLY'); c = g.mix(1.0, c, g.mix(g.ramp(blot, .3, .7), (.78, .75, .72), (1.1, 1.08, 1.05)), 'MULTIPLY'); c = g.hsv(c, 1.0, tone); r = .62
+            K = lambda f, col, rr, k=1.0: (g.mix(g.m('MULTIPLY', f, k), c, col), g.m('ADD', g.m('MULTIPLY', r, g.m('SUBTRACT', 1, g.m('MULTIPLY', f, k))), g.m('MULTIPLY', g.m('MULTIPLY', f, k), rr)))
+            c, r = K(bleach, g.hsv(c, .50, 1.45), .75, .8); c, r = K(polish, g.mix(1.0, c, (.72, .58, .42), 'MULTIPLY'), .34, .9); c, r = K(dark, g.mix(1.0, c, (.34, .28, .24), 'MULTIPLY'), .5, .9); c, r = K(raw, (.62, .47, .26), .7, .8); c, r = K(g.m('MULTIPLY', grime, g.ramp(fine, .25, .6, .6, 1)), (.090, .066, .044), .92, .85); c, r = K(g.ramp(ao.outputs['AO'], .75, .25, 0, .85), (.030, .019, .010), .95); c, r = K(cav, (.012, .008, .005), .95); hi = f; d = .0003
+        elif kind == 'clay':           # grey 0 = red clay, 1 = pale clay; stain = a painted band
+            def box(file, data): x = g.n('ShaderNodeTexImage', projection='BOX', projection_blend=.35); x.image = bpy.data.images.load(os.path.join(SCANS, CLAY, file), check_existing=True); x.image.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; g.l(g.vec(loc, (1/1.1,)*3), x.inputs[0]); return x.outputs[0]
+            s1 = g.hsv(box('diff.jpg', False), .55, 1.0); dv = g.mix(1.0, s1, (2.5, 2.9, 3.6), 'MULTIPLY'); c = g.mix(grey, (.40, .150, .068), (.50, .355, .215)); c = g.mix(.75, c, g.mix(1.0, c, dv, 'MULTIPLY')); c = g.mix(g.ramp(g.noise(5, 4), .40, .72), c, g.mix(1.0, c, (1.28, 1.20, 1.10), 'MULTIPLY')); c = g.mix(g.m('MULTIPLY', g.ramp(g.noise(3.1, 3, None, .5), .56, .74), .62), c, g.mix(1.0, c, (.42, .40, .42), 'MULTIPLY')); c = g.hsv(c, 1.0, tone)
+            grit = g.noise(620, 2); c = g.mix(g.m('MULTIPLY', g.ramp(grit, .68, .72), .55), c, (.62, .52, .40)); c = g.mix(g.m('MULTIPLY', g.ramp(grit, .33, .29), .6), c, (.10, .055, .035)); c = g.mix(g.m('MULTIPLY', g.ramp(fine, .40, .65), .22), c, g.mix(1.0, c, (.70, .66, .62), 'MULTIPLY')); r = g.m('ADD', .74, g.m('MULTIPLY', fine, .16))
+            K = lambda f, col, rr, k=1.0: (g.mix(g.m('MULTIPLY', f, k), c, col), g.m('ADD', g.m('MULTIPLY', r, g.m('SUBTRACT', 1, g.m('MULTIPLY', f, k))), g.m('MULTIPLY', g.m('MULTIPLY', f, k), rr)))
+            c, r = K(g.m('MULTIPLY', stain, g.ramp(g.noise(38, 6), .30, .50, .25, 1)), (.050, .030, .024), .58, .92); c, r = K(bleach, g.mix(g.ramp(fine, .3, .6), (.46, .40, .32), (.66, .61, .53)), .92, .75); c, r = K(polish, g.mix(1.0, c, (.80, .72, .64), 'MULTIPLY'), .42, .9); c, r = K(dark, g.mix(1.0, c, (.42, .36, .33), 'MULTIPLY'), .50, .9); c, r = K(raw, g.mix(.5, g.mix(grey, (.52, .21, .095), (.60, .45, .29)), dv, 'MULTIPLY'), .92); c, r = K(wear, g.mix(1.0, c, (1.35, 1.32, 1.28), 'MULTIPLY'), .85, .8)
+            c, r = K(g.m('MULTIPLY', grime, g.ramp(fine, .25, .6, .6, 1)), g.mix(g.ramp(blot, .4, .6), (.060, .044, .030), (.135, .102, .068)), .94, .85); c, r = K(g.m('MULTIPLY', joint, .7), (.040, .028, .019), .95); c, r = K(cav, (.030, .016, .010), .95)
+            if foot: wet = g.ramp(g.m('ADD', z, g.m('MULTIPLY', g.m('SUBTRACT', big, .5), foot*2.2)), foot*1.25, foot*.45); c, r = K(wet, g.mix(1.0, c, (.52, .48, .45), 'MULTIPLY'), .62, .8)
+            hi = g.m('ADD', g.m('MULTIPLY', box('disp.png', True), .7), g.m('MULTIPLY', fine, .3)); d = .0008
         else: f = g.noise(700, 4); c = g.mix(g.ramp(f, .3, .7), (.20, .135, .070), (.44, .33, .19)); c = g.mix(1.0, c, g.mix(g.ramp(blot, .35, .65), (.68, .64, .58), (1.05, 1.03, 1.0)), 'MULTIPLY'); c = g.mix(g.ramp(ao.outputs['AO'], .8, .3, 0, .8), c, (.035, .022, .012)); c = g.mix(g.m('MULTIPLY', polish, .8), c, g.mix(1.0, c, (.42, .34, .27), 'MULTIPLY')); c = g.mix(g.m('MULTIPLY', grime, .75), c, (.060, .045, .031)); c = g.mix(g.m('MULTIPLY', bleach, .6), c, (.42, .37, .29)); r = g.m('SUBTRACT', .93, g.m('MULTIPLY', polish, .38)); hi = f; d = .0005
         bu = g.n('ShaderNodeBump'); bu.inputs['Distance'].default_value = d; bu.inputs['Strength'].default_value = .8; g.l(hi, bu.inputs['Height']); pb = g.n('ShaderNodeBsdfPrincipled'); g.put(pb.inputs['Base Color'], c); g.put(pb.inputs['Roughness'], r); g.l(bu.outputs[0], pb.inputs['Normal']); em = g.n('ShaderNodeEmission'); o = g.n('ShaderNodeOutputMaterial'); m['x'] = 1
         out.append((m, g, dict(colour=c, roughness=r), pb, em, o))
@@ -408,7 +422,7 @@ if __name__ == '__main__':
     do, name = a[0], a[1]; OUT = os.path.abspath(opt('--out', 'results')); px = int(opt('--px', 2048)); step = float(opt('--step', .001)); os.makedirs(OUT, exist_ok=True); t0 = time.time()
     sys.modules['fine'] = sys.modules['__main__']; bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; piece = load(name); parts = piece['parts'](); L, k = low(parts, px)
     if do in ('bake', 'high'):
-        what = a[2] if do == 'bake' else 'look'; mats = materials(piece['WOOD'], piece['FOOT'], 1, piece.get('BARK', False)); H = []; tri = 0
+        what = a[2] if do == 'bake' else 'look'; mats = materials(piece['WOOD'], piece['FOOT'], 1, piece.get('BARK', False), piece.get('CLAY', False)); H = []; tri = 0
         for i, q in enumerate(parts):
             H.append([x.mesh(step, True, f'high_{i:02d}_o{n}')[0] for n, x in enumerate(q.over or [q])][::1]+[x.mesh(.0004, True, f'high_{i:02d}_{n+1}')[0] for n, x in enumerate(q.extra)])
             for o in H[-1]: [o.data.materials.append(m[0]) for m in mats]; tri += sum(len(p.vertices)-2 for p in o.data.polygons) if len(o.data.polygons) < 5000 else 2*len(o.data.polygons)

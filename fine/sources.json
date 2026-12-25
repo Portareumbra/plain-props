@@ -20,6 +20,11 @@
    "name": "Bark Willow 02",
    "by": "Charlotte Baglioni",
    "page": "https://polyhaven.com/a/bark_willow_02"
+  },
+  {
+   "name": "Clay Floor 001",
+   "by": "Dimitrios Savva and Rico Cilliers",
+   "page": "https://polyhaven.com/a/clay_floor_001"
   }
  ],
  "files": [
@@ -71,6 +76,16 @@
    "to": "bark_willow_02/disp.png",
    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/bark_willow_02/bark_willow_02_disp_4k.png",
    "sha256": "79847086a3264db530805aaddc2a47199070464208818fc4cd7d4eaf98a5b15c"
+  },
+  {
+   "to": "clay_floor_001/diff.jpg",
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_floor_001/clay_floor_001_diff_2k.jpg",
+   "sha256": "c4de5c599e1abbceefb2317e3a18ba0f8a5d86e41a70a22e950a80e870038dda"
+  },
+  {
+   "to": "clay_floor_001/disp.png",
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/clay_floor_001/clay_floor_001_disp_2k.png",
+   "sha256": "7b658c243faba94de283adc2424d32bd9c9070ddaa26e6fa6e84f48aa36bad8f"
   }
  ]
 }

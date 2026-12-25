@@ -4,7 +4,7 @@ Fails on any file that is not on the list below, on keys, mail addresses, privat
 import os, re, sys, subprocess
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FAMILIES = 'baskets beehives buckets crates fences jars ladders lamps mushrooms ropes seats sheaves stones woodpiles'.split()
-PIECES = 'crate bucket stool bench ladder fence block hive basket creel tray mat jar amphora jug bowl tiles coil rack hammer axe hoe rake saw tongs wheel cart barrow stall table shelf door shutter'
+PIECES = 'crate bucket stool bench ladder fence block hive basket creel tray mat jar jug bowl tiles coil rack hammer axe hoe rake saw tongs wheel cart barrow stall table shelf door shutter'
 ALLOWED = {'README.md', '.gitattributes', '.gitignore', '.github/workflows/families.yml', '.github/workflows/fine.yml', '.github/workflows/trial.yml', 'fine/trial.txt', 'fine/order.txt', 'fine/sources.json', 'families/order.txt', 'setup/install.sh', 'setup/run.sh', 'setup/requirements.txt'} \
     | {f'fine/{p}.{e}' for p in PIECES.split() for e in ('py', 'md')} | {f'tools/{t}.py' for t in 'check collect family fine gate more parts plan scans shapes trial'.split()} | {f'families/{f}/{n}' for f in FAMILIES for n in ('build.py', 'family.json')}
 MAIL_OK = rb'(?:users\.noreply\.github\.com|noreply@anthropic\.com)'
