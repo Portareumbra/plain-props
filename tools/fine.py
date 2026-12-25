@@ -211,8 +211,8 @@ class Part:
         V, F, U, X, S, M, K, isl = [], [], [], [], [], [], [], []; n = 0
         for sec, p, uv, sz, tag in cut(s.grids(step, high), high, s.back if s.kind == 'box' else 1):
             a, b = p.shape[:2]; b0 = p.reshape(-1, 3); o, suv, at = s.surf(sec, b0, high); w = s.warp(o.astype(np.float64)); i = np.arange(a*b).reshape(a, b); f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)
-            e1 = w[f[:, 2]]-w[f[:, 0]]; e2 = w[f[:, 3]]-w[f[:, 1]]; fn = np.cross(e1, e2); c = np.linalg.norm(fn, axis=1) > 1e-14; out = w[f].mean(1)-s.warp(s.core(b0[f].mean(1)).astype(np.float64))
-            if (fn*out).sum() < 0: f = f[:, ::-1]
+            g = b0.astype(np.float64); fn = np.cross(g[f[:, 2]]-g[f[:, 0]], g[f[:, 3]]-g[f[:, 1]]); m = g[f].mean(1); out = m-s.core(m); z = s.warp(np.vstack([[0, 0, 0], np.eye(3)*1e-5]).astype(np.float64)); hand = np.linalg.det(z[1:]-z[0])
+            if (fn*out).sum()*hand < 0: f = f[:, ::-1]          # judged before the part is bent; a steep form fooled it
             V.append(w); F.append(f+n); U.append(uv.reshape(-1, 2)); X.append(suv); S.append(at); K.append(np.round(b0*2e5).astype(np.int64)); M.append(np.full(len(f), {'side': 0, 'plank': 0, 'iron': 2, 'straw': 4, 'clay': 5}[s.mat] if sec == 'side' or s.mat != 'side' else 1)); isl.append((sec+tag, n, n+a*b, sz)); n += a*b
         return make(name, *[np.concatenate(q) for q in (V, F, U, X, S, M, K)], s.tone), isl
     def core(s, p):
