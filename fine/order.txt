@@ -1,3 +1,3 @@
 # which pieces, size of the maps and of the finest geometry in metres; a push that changes this file starts the machines, four for each piece
-pieces: hammer axe hoe stall coil mat basket creel tray rack jar tiles barrow cart wheel
+pieces: table_new table_old door_new door_old shelf_new shelf_old shutter_new shutter_old barrow_new barrow_old wheel_new wheel_old stall_old cart_old
 --px 2048 --step 0.0010
