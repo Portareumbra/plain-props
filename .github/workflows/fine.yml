@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 20
+      max-parallel: 16
       matrix: {piece: "${{ fromJSON(needs.scans.outputs.pieces) }}", map: [colour, roughness, normal, occlusion]}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -48,7 +48,7 @@ jobs:
     needs: bake
     if: always() && needs.bake.result != 'skipped'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 120
     permissions: {contents: write}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,6 +60,9 @@ jobs:
         with: {pattern: 'map-*', path: /tmp/res, merge-multiple: true}
       - run: |
           for p in $(ls /tmp/res | sed -n 's/_colour.png$//p'); do bash setup/run.sh tools/fine.py join "$p" --out /tmp/res $(tail -1 fine/order.txt) 2>&1 | grep '^JOINED\|rror' || true; done; ls -la /tmp/res
+      - run: | # each finished model through the gate, and three pictures of it
+          printf '#!/bin/bash\nwhile [ "$1" != -P ]; do shift; done; s="$2"; shift 2; [ "$1" = -- ] && shift; exec bash setup/run.sh "$s" "$@"\n' > /tmp/blender; chmod +x /tmp/blender
+          for g in $(ls /tmp/res | grep 'glb$' | grep -v _far); do timeout 10m env BLENDER=/tmp/blender python3 tools/trial.py "${g%.glb}" /tmp/res baked || true; done
       - name: The branch `results`, one fresh commit
         if: github.ref == 'refs/heads/main'
         env: {GH_TOKEN: '${{ github.token }}', RUN: '${{ github.run_id }}'}

@@ -1,5 +1,5 @@
 """trial.py <piece> <out folder> [step] : a quick look before the long bake. The game mesh goes through the gate, the fine model is drawn from 1 m and from 30 cm.
-Needs Blender on the path as `blender`, or BLENDER. The places of the near pictures stand in fine/trial.txt: piece height c:azimuth,elevation,x,y,z d:... (x y z = share of the box)"""
+Needs Blender on the path as `blender`, or BLENDER. `baked` in the place of step: the same for the finished model that lies in the folder. The places of the near pictures stand in fine/trial.txt: piece height c:azimuth,elevation,x,y,z d:... (x y z = share of the box)"""
 import sys, os, math, json, subprocess, runpy
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def line(piece): return next(l.split() for l in open(os.path.join(R, 'fine', 'trial.txt')) if l.split()[:1] == [piece.partition('_')[0]])
@@ -10,8 +10,11 @@ def inside(what, piece, out):
     if what == 'low':
         sys.path.insert(0, os.path.join(R, 'tools')); import fine; O, k = fine.low(fine.load(piece)['parts'](), 2048); m = bpy.data.materials.new('M_'+piece); [o.select_set(True) for o in O]
         bpy.context.view_layer.objects.active = O[0]; bpy.ops.object.join(); o = bpy.context.object; o.name = o.data.name = piece; o.data.materials.clear(); o.data.materials.append(m); bpy.ops.export_scene.gltf(filepath=f'{out}/{piece}.glb', export_format='GLB'); print('DENS', piece, round(k), 'pixels a metre at 2048', [round(x, 3) for x in o.dimensions]); return
-    with bpy.data.libraries.load(f'{out}/{piece}.blend') as (x, y): y.objects = x.objects
-    M = [o for o in y.objects if o.type == 'MESH']; [sc.collection.objects.link(o) for o in y.objects]; bpy.context.view_layer.update(); P = [o.matrix_world @ V(c) for o in M for c in o.bound_box]; lo = V([min(p[i] for p in P) for i in range(3)]); hi = V([max(p[i] for p in P) for i in range(3)])
+    if what == 'baked': bpy.ops.import_scene.gltf(filepath=f'{out}/{piece}.glb'); M = [o for o in sc.objects if o.type == 'MESH']
+    else:
+        with bpy.data.libraries.load(f'{out}/{piece}.blend') as (x, y): y.objects = x.objects
+        M = [o for o in y.objects if o.type == 'MESH']; [sc.collection.objects.link(o) for o in y.objects]
+    bpy.context.view_layer.update(); P = [o.matrix_world @ V(c) for o in M for c in o.bound_box]; lo = V([min(p[i] for p in P) for i in range(3)]); hi = V([max(p[i] for p in P) for i in range(3)])
     bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, lo.z)); f = bpy.context.object; m = bpy.data.materials.new('f'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.42, .40, .37, 1); b.inputs['Roughness'].default_value = .95; f.data.materials.append(m)
     l = bpy.data.lights.new('s', 'SUN'); l.energy = 3.2; l.angle = .03; l.color = (1, .94, .84); o = bpy.data.objects.new('s', l); o.rotation_euler = (math.radians(50), 0, -.75); sc.collection.objects.link(o)
     w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; g = w.node_tree.nodes['Background']; g.inputs[0].default_value = (.75, .85, 1, 1); g.inputs[1].default_value = .55
@@ -20,12 +23,13 @@ def inside(what, piece, out):
     for v, (az, el, *q) in views.items():
         a, e = math.radians(az), math.radians(el); d = V((math.sin(a)*math.cos(e), -math.cos(a)*math.cos(e), math.sin(e))); t = V([lo[i]+(hi[i]-lo[i])*q[i] for i in range(3)])
         if v != 'm': ok, p, *_ = sc.ray_cast(D, t+d*1.5, -d); t = p if ok and p.z > .01 else t
-        co.location = t+d*(1+(hi-lo).length*.25 if v == 'm' else .30); co.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler(); r.filepath = f'{out}/{piece}_n_{v}.jpg'; bpy.ops.render.render(write_still=True)
+        co.location = t+d*(1+(hi-lo).length*.25 if v == 'm' else .30); co.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler(); r.filepath = f'{out}/{piece}_{"b" if what == "baked" else "n"}_{v}.jpg'; bpy.ops.render.render(write_still=True)
 if '--inside' in sys.argv: inside(*sys.argv[sys.argv.index('--inside')+1:][:3]); sys.exit(0)
 if __name__ == '__main__':
     piece, out = sys.argv[1], os.path.abspath(sys.argv[2]); step = sys.argv[3] if len(sys.argv) > 3 else '.0014'; os.makedirs(out, exist_ok=True); h = float(line(piece)[1]); T = f'{out}/{piece}_task.json'; me = os.path.abspath(__file__); say = []
     json.dump(dict(name=piece, parts=[dict(name=piece, origin_check=dict(foot=True))], size=[None, None, h or None], triangles=[2000, 40000], tolerance=.06), open(T, 'w'))
-    for c in ([me, '--', '--inside', 'low', piece, out], [R+'/tools/gate.py', '--', T, f'{out}/{piece}.glb', '--samples', '16'], [R+'/tools/fine.py', '--', 'high', piece, '--out', out, '--step', step], [me, '--', '--inside', 'see', piece, out]):
+    gate = [R+'/tools/gate.py', '--', T, f'{out}/{piece}.glb', '--samples', '16']
+    for c in (gate, [me, '--', '--inside', 'baked', piece, out]) if step == 'baked' else ([me, '--', '--inside', 'low', piece, out], gate, [R+'/tools/fine.py', '--', 'high', piece, '--out', out, '--step', step], [me, '--', '--inside', 'see', piece, out]):
         r = subprocess.run([os.environ.get('BLENDER', 'blender'), '-b', '--factory-startup', '--python-exit-code', '1', '-P', *c], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
         for l in r.stdout.splitlines():
             if l.startswith(('DENS', 'GATE', 'HIGH', 'SAVED')) or 'Error' in l or 'float' in l: say.append(l[:300]); print(say[-1], flush=True)
