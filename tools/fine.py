@@ -35,9 +35,14 @@ def look(a, uv):
 # ---- age: the same piece new, used or old. `<piece>_new` and `<piece>_old` as a name
 AGES = {'new': dict(ch=(.45, .22, .10, .35, .35, .35, .30), deep=.35, tone=1.14, grey=-.10, dents=.4, rough=.6, seed=101, foot=.35), 'used': dict(ch=(1,)*7, deep=1.0, tone=1.0, grey=0.0, dents=1.0, rough=1.0, seed=0, foot=1.0), 'old': dict(ch=(.9, 1.5, 1.7, 1.0, 1.35, 1.4, 1.3), deep=1.45, tone=.90, grey=.20, dents=1.7, rough=1.35, seed=202, foot=1.3)}
 AGE = dict(AGES['used'], name='used')
+# looks: the same piece in other proportions or the other plank scan; words after the name, `<piece>_<look>_<age>` in any order. Each look also deals the boards anew
+LOOKS = {'tall': (.93, .93, 1.22), 'wide': (1.24, 1.10, 1.0), 'low': (1.12, 1.12, .80), 'small': (.76, .76, .76), 'long': (1.35, 1.0, 1.0), 'dark': (1.0, 1.0, 1.0)}
 def load(name):
     """the piece as a dictionary; its age is set for everything that is made afterwards"""
-    base, _, age = name.partition('_'); AGE.update(AGES[age or 'used'], name=age or 'used'); p = runpy.run_path(os.path.join(R, 'fine', base+'.py')); p['FOOT'] *= AGE['foot']; return p
+    base, *words = name.split('_'); age = next((w for w in words if w in AGES), 'used'); looks = [w for w in words if w not in AGES]; AGE.update(AGES[age], name=age, scale=np.ones(3), wood=None)
+    for w in looks: AGE['scale'] = AGE['scale']*LOOKS[w]; AGE['seed'] += sum(map(ord, w))
+    if 'dark' in looks: AGE.update(wood='weathered_brown_planks', tone=AGE['tone']*.82)
+    p = runpy.run_path(os.path.join(R, 'fine', base+'.py')); p['FOOT'] *= AGE['foot']*AGE['scale'][2]; p['WOOD'] = AGE['wood'] if AGE['wood'] and p['WOOD'] == 'wood_planks' else p['WOOD']; return p
 
 # ---- life: what happened to the piece, in metres in the piece's own space, so that a mark runs on from board to board
 POLISH, GRIME, BLEACH, RAW, DARK, WEAR = range(6)
@@ -123,6 +128,7 @@ class Part:
         if AGE['name'] == 'old': cracks = cracks+1 if cracks else 0; splits = [(x0, y0, x1+(x1-x0)*.25, w*1.3, d*1.3) for x0, y0, x1, w, d in splits]
         tone = (tone[0]*AGE['tone'], float(np.clip(tone[1]+AGE['grey'], 0, .8))); dents = int(round(dents*AGE['dents'])); rough = rough*AGE['rough']
         s.__dict__.update(locals()); s.R = np.random.default_rng(seed*7919+13+AGE['seed']); s.extra = []; s.over = None
+        if AGE.get('wood') and wood == 'wood_planks': s.wood = AGE['wood']
         w, L = STRIPS[wood]; k = strip if strip is not None else int(s.R.integers(len(L)-1)); s.vc = 1-(L[k]+L[k+1])/2; s.vw = (L[k+1]-L[k])*w-.014; s.scanw = w; ln = size[0] if kind == 'box' else size[1] if mat == 'side' else size[0]; s.u0 = float(s.R.uniform(.03, max(.031, .97-size[0]/w))); s.fl = (1, -1)[int(s.R.integers(2))]; s.eo = s.R.uniform(-.09, .09, 2)
         W = size[1] if kind == 'box' else .1
         s.crk = [(int(s.R.integers(2))*2-1, float(s.R.uniform(-.38, .38))*W, float(s.R.uniform(.12, .45))*size[0], float(s.R.uniform(.0005, .0011)), float(s.R.uniform(.0015, .004)), int(s.R.integers(2))*2-1) for _ in range(cracks)]
@@ -237,6 +243,7 @@ def cut(G, high, back=1):
             sl = [slice(None)]*2; sl[ax] = slice(i*n//m, (i+1)*n//m+1); q = uv[tuple(sl)].copy(); lo = q[..., w].min(); q[..., w] -= lo; z = list(sz); z[w] = float(np.ptp(q[..., w])); yield sec, p[tuple(sl)], q, tuple(z), b+'_%d' % (round(float(lo)*1e3))
 def make(name, V, F, U, X, S, M, K, tone):
     """mesh with soft normals over the borders of its sections"""
+    V = V*AGE.get('scale', 1)
     P = V[F]; fn = np.cross(P[:, 2]-P[:, 0], P[:, 3]-P[:, 1]); _, k = np.unique(K, axis=0, return_inverse=True); k = k.ravel(); N = np.zeros((k.max()+1, 3))
     for c in range(4):
         for a in range(3): N[:, a] += np.bincount(k[F[:, c]], fn[:, a], len(N))

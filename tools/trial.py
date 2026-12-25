@@ -26,7 +26,7 @@ def inside(what, piece, out):
         co.location = t+d*(1+(hi-lo).length*.25 if v == 'm' else .30); co.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler(); r.filepath = f'{out}/{piece}_{"b" if what == "baked" else "n"}_{v}.jpg'; bpy.ops.render.render(write_still=True)
 if '--inside' in sys.argv: inside(*sys.argv[sys.argv.index('--inside')+1:][:3]); sys.exit(0)
 if __name__ == '__main__':
-    piece, out = sys.argv[1], os.path.abspath(sys.argv[2]); step = sys.argv[3] if len(sys.argv) > 3 else '.0014'; os.makedirs(out, exist_ok=True); h = float(line(piece)[1]); T = f'{out}/{piece}_task.json'; me = os.path.abspath(__file__); say = []
+    piece, out = sys.argv[1], os.path.abspath(sys.argv[2]); step = sys.argv[3] if len(sys.argv) > 3 else '.0014'; os.makedirs(out, exist_ok=True); h = float(line(piece)[1])*math.prod(dict(tall=1.22, low=.80, small=.76).get(w, 1) for w in piece.split('_')); T = f'{out}/{piece}_task.json'; me = os.path.abspath(__file__); say = []
     json.dump(dict(name=piece, parts=[dict(name=piece, origin_check=dict(foot=True))], size=[None, None, h or None], triangles=[2000, 40000], tolerance=.06), open(T, 'w'))
     gate = [R+'/tools/gate.py', '--', T, f'{out}/{piece}.glb', '--samples', '16']
     for c in (gate, [me, '--', '--inside', 'baked', piece, out]) if step == 'baked' else ([me, '--', '--inside', 'low', piece, out], gate, [R+'/tools/fine.py', '--', 'high', piece, '--out', out, '--step', step], [me, '--', '--inside', 'see', piece, out]):
