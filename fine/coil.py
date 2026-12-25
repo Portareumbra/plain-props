@@ -3,6 +3,7 @@ import math, numpy as np
 from fine import AGE, Part, Rope, Life, at, noise, settle, turns, POLISH, GRIME, BLEACH, RAW, DARK, WEAR
 from shapes import Bench, Lathe, Strands, soft, weave, braid
 WOOD, FOOT = 'wood_planks', 0
+CAGE = .004          # the turns touch: from 10 mm the bake sees the neighbour's back
 r = .0135
 def parts():
     R = np.random.default_rng(65); L = Life(65).add(GRIME, lambda w, n: .8*np.clip(1-w[:, 2]/.035+.8*noise(w, 9, 3), 0, 1)).add(BLEACH, lambda w, n: .75*np.clip((w[:, 2]-.05)/.05+.6*noise(w, 7, 4), 0, 1)).add(DARK, lambda w, n: .6*np.clip(noise(w, 5, 6)*1.8-.2, 0, 1)); pts = []; n = 72; lay = [(5, .150, 1), (4, .163, -1), (4, .150, 1), (3, .165, -1)]; z = r
