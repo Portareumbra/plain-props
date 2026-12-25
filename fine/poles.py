@@ -12,7 +12,9 @@ def parts():
         ln = X+u(-.18, .14); x0 = u(-.06, .06); a0 = u(0, 6)
         P.append(Part('cyl', (ln, r+.0006), at((1, 0, 0), (0, 1, 0), (0, 0, 1), (x0, y, c+.019+z), 0, u(-20, 20), ln), 4300+i, wood=WOOD, life=L, tone=(u(.75, 1.2), u(.1, .4)), edge=.01, around=24, segs=24, rings=2, dents=18, tool='knife',
                       shape=lambda th, t, a0=a0: 1-.006*np.sin(3*th+a0+4*t)**2))
-        for e in (-1, 1): v = np.array([x0+e*ln/2, y, c+.019+z]); L.split(v+(0, 0, r), v+(-e*u(.08, .2), 0, r), u(.0014, .0028), .008, (0, 0, 1))
+        for e in (-1, 1):
+            v = np.array([x0+e*ln/2, y, c+.019+z]); a = u(0, 6.3); o = np.array([0, r*math.cos(a), r*math.sin(a)])
+            if u(0, 1) < .55: L.split(v+o*u(.6, 1.0), v+o+(-e*u(.05, .18), 0, 0), u(.0009, .0020), .006, o/r)
     q = c+.0086
     for j, x in enumerate((-X*.31, X*.29)):
         line = [np.array((x+.019*f/(2*math.pi), q*math.cos(f), c+.019+q*math.sin(f))) for f in np.linspace(0, 8*math.pi, 200)]

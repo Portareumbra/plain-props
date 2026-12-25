@@ -12,7 +12,7 @@ def parts():
             f = at((1, 0, 0), (0, 1, 0), (0, 0, 1), (x0, y, z), 0, u(-6, 6), le)
             for e in (-1, 1):
                 c = np.array([x0+e*le/2, y, z])
-                for _ in range(int(R.integers(1, 4))): a = u(0, 6.3); s.split(c, c+(0, r*.9*math.cos(a), r*.9*math.sin(a)), u(.0009, .0022), .008, (e, 0, 0))
+                for _ in range(int(R.integers(0, 3))): a = u(0, 6.3); s.split(c, c+(0, r*.9*math.cos(a), r*.9*math.sin(a)), u(.0006, .0015), .006, (e, 0, 0))
             a0 = u(0, 6)
             P.append(Part('cyl', (le, r), f, 4700+k, wood=WOOD, tone=(u(.9, 1.3), u(.05, .35)), life=s, bark=lambda th, t: np.ones(np.broadcast(th, t).shape), edge=.005, around=36, segs=5, rings=3, dents=8, rough=1.2,
                           shape=lambda th, t, a0=a0: 1-.012*np.sin(2*th+a0)**2))
