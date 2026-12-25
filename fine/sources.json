@@ -15,6 +15,11 @@
    "name": "TreeEnd004",
    "by": "ambientCG",
    "page": "https://ambientcg.com/view?id=TreeEnd004"
+  },
+  {
+   "name": "Bark Willow 02",
+   "by": "Charlotte Baglioni",
+   "page": "https://polyhaven.com/a/bark_willow_02"
   }
  ],
  "files": [
@@ -56,6 +61,16 @@
     "TreeEnd004_2K-JPG_Color.jpg",
     "TreeEnd004_2K-JPG_Displacement.jpg"
    ]
+  },
+  {
+   "to": "bark_willow_02/diff.jpg",
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/bark_willow_02/bark_willow_02_diff_4k.jpg",
+   "sha256": "c43752aedf4d10fb55479223d4935368c407af8834a7450c52a6dba13308ef8e"
+  },
+  {
+   "to": "bark_willow_02/disp.png",
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/bark_willow_02/bark_willow_02_disp_4k.png",
+   "sha256": "79847086a3264db530805aaddc2a47199070464208818fc4cd7d4eaf98a5b15c"
   }
  ]
 }

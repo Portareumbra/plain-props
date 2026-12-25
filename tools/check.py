@@ -4,8 +4,8 @@ Fails on any file that is not on the list below, on keys, mail addresses, privat
 import os, re, sys, subprocess
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FAMILIES = 'baskets beehives buckets crates fences jars ladders lamps mushrooms ropes seats sheaves stones woodpiles'.split()
-ALLOWED = {'README.md', '.gitattributes', '.gitignore', '.github/workflows/families.yml', '.github/workflows/fine.yml', 'fine/order.txt', 'fine/sources.json', 'fine/crate.py', 'fine/bucket.py', 'fine/stool.py', 'fine/crate.md', 'fine/bucket.md', 'fine/stool.md', 'families/order.txt', 'setup/install.sh', 'setup/run.sh', 'setup/requirements.txt'} \
-    | {f'tools/{t}.py' for t in 'check collect family fine gate more parts plan scans'.split()} | {f'families/{f}/{n}' for f in FAMILIES for n in ('build.py', 'family.json')}
+ALLOWED = {'README.md', '.gitattributes', '.gitignore', '.github/workflows/families.yml', '.github/workflows/fine.yml', '.github/workflows/trial.yml', 'fine/trial.txt', 'fine/order.txt', 'fine/sources.json', 'families/order.txt', 'setup/install.sh', 'setup/run.sh', 'setup/requirements.txt'} \
+    | {f'fine/{p}.{e}' for p in 'crate bucket stool bench ladder fence block hive'.split() for e in ('py', 'md')} | {f'tools/{t}.py' for t in 'check collect family fine gate more parts plan scans trial'.split()} | {f'families/{f}/{n}' for f in FAMILIES for n in ('build.py', 'family.json')}
 MAIL_OK = rb'(?:users\.noreply\.github\.com|noreply@anthropic\.com)'
 K = {'key': rb'PRIVATE[ ]KEY-----|\bsk-[\w-]{20}|\bAIza[\w-]{30}|\bAQ\.[\w-]{30}|\bhf_[A-Za-z0-9]{25}|\bgh[pousr]_\w{30}|\bgithub_pat_\w{20}|\bAKIA[A-Z0-9]{16}|\bxai-\w{20}|(?i:password|passwd|secret|token|api_?key)\s*[:=]\s*["\'][^"\'\s]{8,}',
      'mail address': rb'[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}',

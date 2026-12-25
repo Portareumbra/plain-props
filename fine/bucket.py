@@ -16,7 +16,9 @@ def life(r, H, T, rad):
     for h0 in (.050, .205): L.add(GRIME, lambda w, n, h0=h0: .95*np.exp(-(np.maximum(np.abs(w[:, 2]-h0)-.013, 0)/.0085)**2)*out(w, n)*np.clip(.9+.6*noise(w, 30, 7), 0, 1)*np.where(np.abs(w[:, 2]-h0) < .0145, .35, 1), 0, .5)      # 5
     L.ground(.030, .8)
     lev = .185; inn = lambda w, n: ~out(w, n) & (np.abs(n[:, 2]) < .7)                                                                                     # 6
-    L.add(DARK, lambda w, n: .62*np.clip((lev-w[:, 2])/.012+.3*noise(w, 20, 9), 0, 1)*(inn(w, n) | (w[:, 2] < .05) & (n[:, 2] > .7)), 0, .15); L.add(BLEACH, lambda w, n: .36*np.exp(-((w[:, 2]-lev-.004-.003*noise(w, 14, 9)-.0012*noise(w, 60, 9))/.0032)**2)*np.clip(.55+1.3*noise(w, 19, 4), 0, 1)*inn(w, n), 0, .5); L.add(BLEACH, lambda w, n: .16*np.exp(-((w[:, 2]-lev+.03-.003*noise(w, 11, 2))/.0022)**2)*np.clip(1.6*noise(w, 17, 5)+.2, 0, 1)*inn(w, n), 0, .5)
+    L.add(DARK, lambda w, n: .62*np.clip((lev-w[:, 2])/.012+.3*noise(w, 20, 9), 0, 1)*(inn(w, n) | (w[:, 2] < .05) & (n[:, 2] > .7)), 0, .15)
+    for _ in range(60):          # the scoop, always the same way round
+        a = R.uniform(0, 2*math.pi); h = R.uniform(.05, .27); l = R.uniform(.02, .11)*R.choice([1, 1, 1, .4]); q = P(a, h, -T); e = P(a+l/r, min(h+R.normal(.2, .35)*l, H), -T); m = a+l/r/2; L.scratch(q, e, R.uniform(.0005, .0009), R.uniform(.0001, .0003), (-math.cos(m), -math.sin(m), 0), R.normal(0, .002), RAW, R.uniform(.3, .9))
     for a in (LIP+.55, 2.2): L.split(P(a, H+.004), P(a+.03, H-R.uniform(.05, .09)), .0012, .004, (math.cos(a), math.sin(a), 0))                             # 7
     L.sun((.2, -.3, 1), .8, lambda w, n: np.clip((w[:, 2]-H+.02)/.02, 0, 1)); return L
 def parts():
@@ -36,11 +38,13 @@ def parts():
             h = p[:, 0]+L/2; q = np.where(h < H, h, H+(h-H)*.0); ra = r*(1+.20*q/H)+p[:, 2]+dr; t = mid-p[:, 1]/(wd/2)*half; return np.stack([ra*np.cos(t), ra*np.sin(t), h], 1)
         out.append(Part('box', (L, wd, T), warp, 200+i, wood=WOOD, tone=(1.42, .02) if i == 13 else (u(.62, .98), u(.06, .32)), life=l, form=form, tight=True, back=.8, cracks=int(R.integers(0, 2)), dents=int(R.integers(4, 8)), edge=.0022, segs=9, cross=2, wander=0))
     out.append(Part('cyl', (.015, r*1.02-T/2-.0005), at((0, 0, 1), (1, 0, 0), (0, 1, 0), (0, 0, .026)), 230, wood=WOOD, mat='plank', strip=3, tone=(.75, .1), edge=.0015, around=32, segs=1, rough=.8, cracks=0, life=l))
+    a0s = [u(0, 6), u(0, 6)+1]
     for j, h0 in enumerate((.050, .205)):
         ra = r*(1+.20*h0/H)+T/2+.0022; tot = 2*math.pi*ra+.045; w = .027
-        def warp(p, h0=h0, ra=ra, tot=tot, a0=u(0, 6)+j): t = p[:, 0]/ra+a0; o = np.clip((p[:, 0]-(tot/2-.060))/.012, 0, 1)*.0031; q = ra+(p[:, 1])*.20*r/H+p[:, 2]+o; return np.stack([q*np.cos(t), q*np.sin(t), h0+p[:, 1]+.0008*np.sin(3*t)], 1)
+        def warp(p, h0=h0, ra=ra, tot=tot, a0=a0s[j]): t = p[:, 0]/ra+a0; o = np.clip((p[:, 0]-(tot/2-.060))/.012, 0, 1)*.0031; q = ra+(p[:, 1])*.20*r/H+p[:, 2]+o; return np.stack([q*np.cos(t), q*np.sin(t), h0+p[:, 1]+.0008*np.sin(3*t)], 1)
         b = Part('box', (tot, w, .0030), warp, 240+j, mat='iron', edge=.0009, segs=48, life=l); out.append(b)
         for i, x in enumerate((-.011, .011)): nail(b, tot/2-.022+x, 0, 1, 2400+j*5+i, .0062)
+        for i, k in enumerate((2, 6, 11, 14)): nail(b, ((an[k]-a0s[j]+math.pi) % (2*math.pi)-math.pi)*ra, 0, 1, 2450+j*9+i, .0050); nail(out[k], h0-out[k].size[0]/2, 0, -1, 2480+j*9+i, .0046)
     z = H+.036; ro = rad(H); c = lambda s: [(s*(ro+T/2+.0085+.004*t), .0095*math.cos(10*t)*(1-.35*t), z+.0095*math.sin(10*t)*(1-.35*t)) for t in np.linspace(0, 1, 16)]
     top = [((ro-T/2-.004)*math.cos(t), .010*math.sin(2*t+.4), z+.012+.165*math.sin(t)**.85) for t in np.linspace(0, math.pi, 34)]
     L = c(1)[::-1]+[(ro+T/2+.004, 0, z), (ro-T/2-.002, 0, z+.002)]+top[1:-1]+[(-(ro-T/2-.002), 0, z+.002), (-(ro+T/2+.004), 0, z)]+c(-1); out.append(Rope(L, .0072, 510)); out[-1].life = Life(41).rub([(-.045, 0, z+.177), (0, 0, z+.18), (.045, 0, z+.177)], .040, 1.0); return out

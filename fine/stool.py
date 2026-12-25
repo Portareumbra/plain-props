@@ -16,24 +16,28 @@ def life(r, H, T, feet):
     for x, y, k, m in ((-.06, -.05, .017, .7), (-.02, -.085, .008, .85), (-.095, .03, .012, .6), (.02, .09, .020, .5), (.06, -.095, .009, .8), (.005, -.02, .006, .7), (-.045, .075, .006, .8)): L.spill([(x, y, H-.012), (x+k, y+.2*k, H-.012)], k, m)          # juice and fat, soaked in
     L.add(DARK, lambda w, n: .8*np.clip(noise(w, 260, 11)*3-1.75, 0, 1)*top(w, n), .0004)
     # 7
+    for _ in range(26): a = R.uniform(-3.1, 3.1); L.knock((r*1.0*math.cos(a), r*1.0*math.sin(a), H-R.uniform(.004, .034)), R.uniform(.006, .017), R.uniform(.0015, .0055))       # the rim: blows of thirty years
+    L.add(WEAR, lambda w, n: .9*np.exp(-(ang(w, -1.05)/.6)**2)*np.clip((q(w)-.80)/.12, 0, 1)*(w[:, 2] > H-.036)*np.clip(.55+1.1*noise(w*[.3, 1, 1], 60, 21), 0, 1), .0006).add(POLISH, lambda w, n: .8*np.exp(-(ang(w, -1.05)/.45)**2)*np.clip((q(w)-.7)/.2, 0, 1)*(w[:, 2] > H-.03))          # the thighs
+    for a, l in ((2.7, .035), (.9, .05), (-2.2, .045)): x, y = r*1.01*math.cos(a), r*1.01*math.sin(a); L.split((x, y, H-.006), (x-math.copysign(l, x), y+.002, H-.008), .0011, .005)
     L.ground(.050, .9); L.add(WEAR, lambda w, n: np.clip(1-w[:, 2]/.012, 0, 1)*np.clip(.3+1.5*noise(w, 60, 7), 0, 1), .0025)
     L.add(GRIME, lambda w, n: .85*np.clip((H-T*.45-w[:, 2])/.02, 0, 1)*(w[:, 2] > H-T-.004)*np.clip(.65+noise(w, 14, 8), 0, 1), 0, .4)
     for f, t in feet: L.rub([f+(t-f)*.60, f+(t-f)*.80], .03, .5)
     return L
 def parts():
     R = np.random.default_rng(23); u = lambda a, b: float(R.uniform(a, b)); H, r, T = .44, .168, .046; P = []; feet = []; z0 = H-T/2
-    def seat(p): q = np.hypot(p[:, 1], p[:, 2])/r; d = .015*np.clip(1-q*q, 0, 1)*np.clip(p[:, 0]/T*2, 0, 1); s = .10*np.clip(q-.62, 0, 1)*r*np.clip(-p[:, 0]/T*2, 0, 1); return np.stack([p[:, 1], p[:, 2], z0+p[:, 0]-d+s], 1)
+    def seat(p): q = np.hypot(p[:, 1], p[:, 2])/r; a = np.arctan2(p[:, 2], p[:, 1]); d = (.015*np.clip(1-q*q, 0, 1)+np.clip(q-.55, 0, 1)**1.5*(.050*np.exp(-((a+1.05)/.62)**2)+.024*np.exp(-((a-2.0)/.5)**2)+.012*np.cos(3*a+1)**2))*np.clip(p[:, 0]/T*2, 0, 1); s = .10*np.clip(q-.62, 0, 1)*r*np.clip(-p[:, 0]/T*2, 0, 1); return np.stack([p[:, 1], p[:, 2], z0+p[:, 0]-d+s], 1)
     # first the places of the legs, the life needs them
     for i in range(3): a = 2*math.pi*i/3+.35; o = np.array([.62*r*math.cos(a), .62*r*math.sin(a), 0]); feet.append((np.array([1.12*r*math.cos(a), 1.12*r*math.sin(a), 0.]), o+(0, 0, H-.0040)))
     l = life(r, H, T, feet)
-    P.append(Part('cyl', (T, r), seat, 300, wood=WOOD, mat='plank', strip=5, tone=(.86, .30), life=l, edge=.010, around=96, rings=5, segs=2, shape=lambda th, t: 1+.030*np.cos(2*th+.7)+.014*np.cos(5*th)+.007*np.cos(11*th+2)-(1-t)*(.030+.022*np.abs(np.sin(6.5*th+.6*np.sin(3*th)))), dents=44, cracks=3, rough=1.0))
+    P.append(Part('cyl', (T, r), seat, 300, wood=WOOD, mat='plank', strip=5, tone=(.86, .30), life=l, edge=.013, around=96, rings=5, segs=2, shape=lambda th, t: 1+.030*np.cos(2*th+.7)+.014*np.cos(5*th)+.007*np.cos(11*th+2)-(1-t)*(.030+.022*np.abs(np.sin(6.5*th+.6*np.sin(3*th)))), dents=44, cracks=3, rough=1.0))
     flush = lambda q, up: np.stack([q[:, 0], q[:, 1], np.minimum(q[:, 2], H-.015*np.clip(1-(q[:, 0]**2+q[:, 1]**2)/r**2, 0, 1)+up)], 1)          # the ends of the legs are worn with the seat, a little less than it
+    follow = lambda q, z: np.stack([q[:, 0], q[:, 1], H-.015*np.clip(1-(q[:, 0]**2+q[:, 1]**2)/r**2, 0, 1)+z], 1)
     octa = lambda ta: (lambda th, t: (.94+.075*(math.cos(math.pi/8)/np.cos((th % (math.pi/4))-math.pi/8)-.96)/.04*.5)*(1-ta*np.abs(t-.42)**1.4))
     for i in range(3):
         a = 2*math.pi*i/3+.35; o = np.array([.62*r*math.cos(a), .62*r*math.sin(a), 0]); foot = np.array([1.12*r*math.cos(a), 1.12*r*math.sin(a), 0.]); top = o+(0, 0, H-.0040); d = top-foot; L = float(np.linalg.norm(d)); d /= L; x = np.cross((0, 0, 1.), d); x /= np.linalg.norm(x); y = np.cross(d, x)
         def warp(p, f=at(d, x, y, (foot+top)/2, (.007, -.009, .001)[i], 0, L)): q = f(p); q[:, 2] = np.maximum(q[:, 2], 0); return flush(q, .0013)
-        P.append(Part('cyl', (L, .0205), warp, 310+i, wood=WOOD, tone=(1.30, .30) if i == 2 else (u(.60, .78), u(.25, .4)), life=l, tool='knife', shape=octa(.42), edge=.003, around=16, segs=7, dents=14, rough=.45))
-        P.append(Part('box', (.030, .0045, .014), lambda p, f=at((math.cos(a+1.2), math.sin(a+1.2), 0), (-math.sin(a+1.2), math.cos(a+1.2), 0), (0, 0, 1), top+(0, 0, -.0060)): flush(f(p), .0024), 320+i, wood=WOOD, tone=(.50, .2), life=l, edge=.0008, cracks=0, dents=1, segs=1, rough=.05))
+        P.append(Part('cyl', (L, .0205), warp, 310+i, wood=WOOD, tone=(1.30, .30) if i == 2 else (u(.60, .78), u(.25, .4)), life=l, tool='knife', shape=lambda th, t, k=i: octa(.42)(th+.5*np.sin(3*t+k), t)*(1+.045*np.cos(2*th+k*2+3*t)+.03*np.sin(9*t+k)), edge=.004, around=20, segs=7, dents=14, rough=.45))
+        P.append(Part('box', (.034, .0034, .014), lambda p, f=at((math.cos(a+1.2), math.sin(a+1.2), 0), (-math.sin(a+1.2), math.cos(a+1.2), 0), (0, 0, 1), top+(0, 0, -.0060)): follow(f(p), p[:, 2]-.007+.0024), 320+i, wood=WOOD, tone=(.50, .2), life=l, edge=.0008, cracks=0, dents=1, segs=1, rough=.05))
     for i, (h1, h2) in enumerate(((.200, .205), (.250, .245), (.155, .150))):
         (a0, a1), (b0, b1) = feet[i], feet[(i+1) % 3]; p = a0+(a1-a0)*h1/H; q = b0+(b1-b0)*h2/H; d = q-p; L = float(np.linalg.norm(d)); d /= L; x = np.cross((0, 0, 1.), d); x /= np.linalg.norm(x); y = np.cross(d, x)
         if i == 2: l.rub([p+d*L*.25+(0, 0, .011), p+d*L*.75+(0, 0, .011)], .013, 1.0, .0006)          # 5

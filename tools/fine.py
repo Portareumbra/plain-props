@@ -9,6 +9,7 @@ import sys, os, json, math, runpy, time
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(R, 'tools'))
 import numpy as np, bpy
 SCANS = os.environ.get('PROPS_SCANS') or os.path.join(R, 'scans')
+BARK, BARKW = 'bark_willow_02', 2.15
 STRIPS = {'wood_planks': (1.5, [.0007, .1362, .25, .3716, .4734, .5762, .6968, .7979, .8997, 1.0007]), 'weathered_brown_planks': (1.8, [.0391, .1162, .1919, .2698, .3469, .4231, .4998, .5769, .6543, .7305, .8071, .8853, .9641])}
 
 # ---- noise and scans
@@ -108,7 +109,7 @@ class Life:
 
 # ---- parts
 class Part:
-    def __init__(s, kind, size, warp, seed, wood='wood_planks', strip=None, mat='side', cap='end', shape=None, edge=.003, tone=(1, 0), nails=(), cracks=2, dents=6, segs=5, around=16, rough=1.0, cross=1, rings=1, wander=.0018, form=None, tool=None, tight=False, splits=(), life=None, weather=1.0, back=1.0, fine=1.0):
+    def __init__(s, kind, size, warp, seed, wood='wood_planks', strip=None, mat='side', cap='end', shape=None, edge=.003, tone=(1, 0), nails=(), cracks=2, dents=6, segs=5, around=16, rough=1.0, cross=1, rings=1, wander=.0018, form=None, tool=None, tight=False, splits=(), life=None, weather=1.0, back=1.0, fine=1.0, bark=None):
         s.__dict__.update(locals()); s.R = np.random.default_rng(seed*7919+13); s.extra = []
         w, L = STRIPS[wood]; k = strip if strip is not None else int(s.R.integers(len(L)-1)); s.vc = 1-(L[k]+L[k+1])/2; s.vw = (L[k+1]-L[k])*w-.014; s.scanw = w; ln = size[0] if kind == 'box' else size[1] if mat == 'side' else size[0]; s.u0 = float(s.R.uniform(.03, max(.031, .97-size[0]/w))); s.fl = (1, -1)[int(s.R.integers(2))]; s.eo = s.R.uniform(-.09, .09, 2)
         W = size[1] if kind == 'box' else .1
@@ -156,10 +157,13 @@ class Part:
         elif s.mat == 'plank': suv = np.stack([s.u0+(p[:, 1]+s.size[1])/s.scanw, s.vc+(p[:, 2]+s.vw*.5)/s.scanw], 1)
         else: suv = np.stack([.5+s.eo[0]+p[:, 1]/.45, .5+s.eo[1]+p[:, 2]/.45], 1)
         if s.mat != 'side' or sec == 'side': t = (suv[:, 0]-.03) % 1.88; suv[:, 0] = .03+np.where(t > .94, 1.88-t, t)      # never over the ends of the scanned boards
-        suv = suv.astype(np.float32); cav = np.zeros(n, np.float32); stain = np.zeros(n, np.float32)
+        suv = suv.astype(np.float32); cav = np.zeros(n, np.float32); stain = np.zeros(n, np.float32); bk = np.zeros((n, 3), np.float32)
+        if high and s.bark is not None and sec == 'side':        # mirrored at the seam; it has come off in places
+            th = np.arctan2(p[:, 2], p[:, 1]); bk[:, 0] = .11+np.abs(th)*s.size[1]/BARKW+s.seed*.137 % .5; bk[:, 1] = p[:, 0]/BARKW+s.seed*.291 % 1; bk[:, 2] = s.bark(th, p[:, 0]/s.size[0]+.5)*np.clip((noise(p, (4, 13, 13), sd+50)+.35*noise(p, (18, 40, 40), sd+51)+.34)*14, 0, 1)
         if high and s.mat in ('side', 'plank'):
             flat = np.clip(1-edge*1.6, 0, 1); wood = sec == 'side' or s.mat == 'plank'; D = .0009*s.rough*noise(p, (3, 11, 11), sd+5)+.00035*noise(p, (9, 40, 40), sd+6)
             D += flat*(np.clip(look(scan(s.wood, 'disp.png'), suv), -4, 2.5)*.00022 if wood else np.clip(look(scan('TreeEnd004', 'TreeEnd004_2K-JPG_Displacement.jpg'), suv), -3, 3)*.00025)
+            if bk[:, 2].any(): D += bk[:, 2]*min(1, s.size[1]/.09)*(.0045+.0020*np.clip(look(scan(BARK, 'disp.png'), bk[:, :2]), -2.2, 2.2))
             S = s.size
             for i in range(s.dents):
                 c = p[int(s.R.integers(n))] if n else 0; a, b = float(s.R.uniform(.003, .010)), float(s.R.uniform(.0004, .0016)); d2 = (((p-c)/np.array([2.6, 1, 1]))**2).sum(1)/a**2; D -= b*np.exp(-d2)*s.rough
@@ -188,7 +192,7 @@ class Part:
             w0 = s.warp(o.astype(np.float64)); wn = s.warp((o+N*1e-3).astype(np.float64))-w0; wn /= np.maximum(np.linalg.norm(wn, axis=1, keepdims=True), 1e-9); C, D = s.life.apply(w0, wn)
             if s.tight: D *= np.clip(np.abs(N[:, 2])*2-.6, 0, 1)
             o = o+N*D[:, None]; cav = np.maximum(cav, C[:, 6])
-        C[:, WEAR] = np.maximum(C[:, WEAR], .7*raw); loc = (p[:, [1, 2, 0]] if s.mat == 'plank' else p)+np.array([s.seed*.731 % 7, s.seed*.377 % 5, s.seed*.173 % 3]); return o, suv, np.concatenate([np.stack([edge, cav, stain], 1), C[:, :6], loc], 1).astype(np.float32)
+        C[:, WEAR] = np.maximum(C[:, WEAR], .7*raw); loc = (p[:, [1, 2, 0]] if s.mat == 'plank' else p)+np.array([s.seed*.731 % 7, s.seed*.377 % 5, s.seed*.173 % 3]); return o, suv, np.concatenate([np.stack([edge, cav, stain], 1), C[:, :6], loc, bk], 1).astype(np.float32)
     down = (0, -1)
     def mesh(s, step, high, name):
         V, F, U, X, S, M, K, isl = [], [], [], [], [], [], [], []; n = 0
@@ -204,7 +208,7 @@ class Part:
         q[:, 1:] *= .5; q[:, 0] = np.clip(q[:, 0], -s.size[0]*.3, s.size[0]*.3); return q
 
 LONG = .42
-ATTR = ('mark', 'life', 'life2', 'loc')
+ATTR = ('mark', 'life', 'life2', 'loc', 'bark')
 def cut(G, high, back=1):
     """long faces of the game model in pieces, or they would dictate the scale of the whole map"""
     for sec, p, uv, sz in G:
@@ -232,7 +236,7 @@ def make(name, V, F, U, X, S, M, K, tone):
 class Rope:
     """three laid strands along a line; the game model is one tube"""
     def __init__(s, line, r, seed, tone=1.0, pitch=None): s.line, s.r, s.seed, s.tone, s.pitch, s.extra, s.life = np.array(line, float), r, seed, (tone, 0), pitch or r*7.5, [], None
-    def marks(s, w, high): C = s.life.apply(w, w*0)[0] if high and s.life is not None else np.zeros((len(w), 7)); return np.concatenate([np.zeros((len(w), 3)), C[:, :6], w], 1)
+    def marks(s, w, high): C = s.life.apply(w, w*0)[0] if high and s.life is not None else np.zeros((len(w), 7)); return np.concatenate([np.zeros((len(w), 3)), C[:, :6], w, w*0], 1)
     def path(s, step):
         P = s.line; d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; n = max(4, int(d[-1]/step)); t = np.linspace(0, d[-1], n+1); Q = np.stack([np.interp(t, d, P[:, i]) for i in range(3)], 1)
         for _ in range(int(.004/step)*2 if step < .003 else 0): Q[1:-1] = (Q[:-2]+2*Q[1:-1]+Q[2:])/4
@@ -276,6 +280,26 @@ def nail(board, x, y, z, seed, r=.0058):
     def sh(th, t): return (.93+.09*np.cos(4*th)+.05*np.cos(th*3+seed))*(1-.30*np.clip(t, 0, 1))
     board.extra.append(Part('cyl', (.0046, r), w, seed, mat='iron', shape=sh, edge=.0014, around=9, segs=1))
 
+def cloven(r, c, cuts):
+    """the section of a split log: a circle of radius r round c, cut by lines (direction, distance from the axis). gives shape and bark for a part of that radius"""
+    def two(th):
+        a, b = np.cos(th), np.sin(th); q = a*c[0]+b*c[1]; o = q+np.sqrt(np.maximum(q*q+r*r-c[0]**2-c[1]**2, 1e-9)); m = np.full(np.shape(th), 9.); 
+        for w, d in cuts: k = a*math.cos(w)+b*math.sin(w); m = np.minimum(m, np.where(k > 1e-3, d/np.maximum(k, 1e-3), 9))
+        return o, m
+    return lambda th, t: np.minimum(*two(th))/r*(1+.02*np.sin(3*th+5*t)), lambda th, t: (two(th)[0] < two(th)[1]-.0005)*1.0
+def stick(a, b, r0, r1, seed, bow=.01, knots=3, **k):
+    """a grown pole from a to b: it bends, gets thinner, has knots where branches were. local Z looks up when it lies"""
+    a, b = np.asarray(a, float), np.asarray(b, float); d = b-a; L = float(np.linalg.norm(d)); d /= L; x = np.cross((0, 0, 1.) if abs(d[2]) < .9 else (0, 1., 0), d); x /= np.linalg.norm(x); y = np.cross(d, x); R = np.random.default_rng(seed); c = R.normal(0, 1, (2, 3))*[1, .5, .3]*bow; f = at(d, x, y, (a+b)/2); rm = max(r0, r1); K = [(R.uniform(-3, 3), R.uniform(.06, .94), R.uniform(.06, .17)) for _ in range(knots)]; q = R.uniform(0, 6, 2)
+    def warp(p): t = p[:, 0]/L+.5; w = [sum(c[i, j]*np.sin((j+1)*math.pi*t) for j in range(3)) for i in (0, 1)]; return f(p)+w[0][:, None]*x+w[1][:, None]*y
+    def shape(th, t):
+        m = (r0+(r1-r0)*t)/rm*(1+.030*np.cos(2*th+q[0])+.016*np.cos(3*th+q[1]+5*t))
+        for h, z, s in K: m = m+s*np.exp(-(((th-h+math.pi) % (2*math.pi)-math.pi)/.55)**2-((t-z)*L/(rm*1.1))**2)
+        return m
+    return Part('cyl', (L, rm), warp, seed, shape=shape, **{'edge': .003, 'around': 12, 'segs': max(4, int(L/.075)), 'rough': .7, 'dents': 8, **k})
+def turns(o, u, v, n, side=(0, 0, 0), sq=.6, m=22):
+    """a cord n times round something: middle o, half axes u and v, `side` = the way to go in each turn"""
+    o, u, v, side = [np.asarray(q, float) for q in (o, u, v, side)]; F = np.linspace(0, 2*math.pi*n, int(m*n)+1); g = lambda q: np.sign(q)*np.abs(q)**sq; return [o+u*g(math.cos(f))+v*g(math.sin(f))+side*(f/2/math.pi-n/2) for f in F]
+
 # ---- materials
 def nodes(name):
     m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); return m, t
@@ -297,7 +321,7 @@ class G:
     def ramp(s, v, a, b, c=0.0, d=1.0): x = s.n('ShaderNodeMapRange', interpolation_type='SMOOTHSTEP'); [s.put(x.inputs[i], q) for i, q in enumerate((v, a, b, c, d))]; return x.outputs[0]
     def noise(s, scale, detail=6, vec=None, rough=.6): x = s.n('ShaderNodeTexNoise'); x.inputs['Scale'].default_value = scale; x.inputs['Detail'].default_value = detail; x.inputs['Roughness'].default_value = rough; s.l(vec or s.pos, x.inputs['Vector']); return x.outputs[0]
     def img(s, d, f, vec, data=False): x = s.n('ShaderNodeTexImage'); x.image = bpy.data.images.load(os.path.join(SCANS, d, f), check_existing=True); x.interpolation = 'Cubic'; x.image.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; s.l(vec, x.inputs[0]); return x.outputs[0]
-def materials(wood, foot, samples):
+def materials(wood, foot, samples, bark=False):
     out = []
     for kind in ('side', 'end', 'iron', 'rope'):
         m, t = nodes(kind); g = G(t); geo = g.n('ShaderNodeNewGeometry'); g.pos = geo.outputs['Position']; suv = g.n('ShaderNodeAttribute', attribute_name='suv').outputs['Vector']; mk = g.n('ShaderNodeSeparateXYZ'); g.l(g.n('ShaderNodeAttribute', attribute_name='mark').outputs['Vector'], mk.inputs[0]); edge, cav, stain = mk.outputs
@@ -312,6 +336,7 @@ def materials(wood, foot, samples):
             else: pore = g.ramp(g.noise(520, 2, loc), .56, .70); year = g.noise(60, 4, loc); slow = g.noise(14, 3, loc)
             c = g.mix(1.0, c, g.mix(g.ramp(year, .30, .70), (.70, .66, .62), (1.20, 1.19, 1.17)), 'MULTIPLY'); c = g.mix(1.0, c, g.mix(g.ramp(slow, .32, .68), (.74, .71, .72), (1.26, 1.16, 1.02)), 'MULTIPLY'); c = g.mix(g.m('MULTIPLY', pore, .62), c, g.mix(1.0, c, (.30, .25, .21), 'MULTIPLY'))
             r = g.m('ADD', g.m('ADD', g.m('MULTIPLY', ro, .40), .27), g.m('MULTIPLY', pore, .14)); K = lambda f, col, rr, k=1.0: (g.mix(g.m('MULTIPLY', f, k), c, col), g.m('ADD', g.m('MULTIPLY', r, g.m('SUBTRACT', 1, g.m('MULTIPLY', f, k))), g.m('MULTIPLY', g.m('MULTIPLY', f, k), rr)))
+            if bark and kind == 'side': bv = g.n('ShaderNodeAttribute', attribute_name='bark').outputs['Vector']; bm = g.n('ShaderNodeSeparateXYZ'); g.l(bv, bm.inputs[0]); bm = bm.outputs[2]; c = g.mix(bm, c, g.hsv(g.img(BARK, 'diff.jpg', bv), g.m('SUBTRACT', 1.0, grey), .95)); r = g.m('ADD', g.m('MULTIPLY', r, g.m('SUBTRACT', 1, bm)), g.m('MULTIPLY', bm, .90))
             c, r = K(bleach, g.hsv(c, .42, 1.75), .80, .85)
             c, r = K(polish, g.mix(1.0, c, (.86, .73, .58), 'MULTIPLY'), .26, .92)
             worn = g.m('MAXIMUM', g.m('MULTIPLY', g.ramp(edge, .30, .90), g.ramp(fine, .34, .58, .25, 1)), wear); c, r = K(worn, g.mix(.35, g.mix(1.0, c, (2.1, 1.95, 1.75), 'MULTIPLY'), (.36, .235, .135)), .58, .62)
@@ -368,7 +393,7 @@ if __name__ == '__main__':
     do, name = a[0], a[1]; OUT = os.path.abspath(opt('--out', 'results')); px = int(opt('--px', 2048)); step = float(opt('--step', .001)); os.makedirs(OUT, exist_ok=True); t0 = time.time()
     sys.modules['fine'] = sys.modules['__main__']; bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; piece = runpy.run_path(os.path.join(R, 'fine', name+'.py')); parts = piece['parts'](); L, k = low(parts, px)
     if do in ('bake', 'high'):
-        what = a[2] if do == 'bake' else 'look'; mats = materials(piece['WOOD'], piece['FOOT'], 1); H = []; tri = 0
+        what = a[2] if do == 'bake' else 'look'; mats = materials(piece['WOOD'], piece['FOOT'], 1, piece.get('BARK', False)); H = []; tri = 0
         for i, q in enumerate(parts):
             H.append([x.mesh(step if n == 0 else .0004, True, f'high_{i:02d}_{n}')[0] for n, x in enumerate([q]+q.extra)])
             for o in H[-1]: [o.data.materials.append(m[0]) for m in mats]; tri += sum(len(p.vertices)-2 for p in o.data.polygons) if len(o.data.polygons) < 5000 else 2*len(o.data.polygons)
