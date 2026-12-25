@@ -25,6 +25,11 @@
    "name": "Clay Floor 001",
    "by": "Dimitrios Savva and Rico Cilliers",
    "page": "https://polyhaven.com/a/clay_floor_001"
+  },
+  {
+   "name": "Rock Boulder Dry",
+   "by": "Dimitrios Savva and Rico Cilliers",
+   "page": "https://polyhaven.com/a/rock_boulder_dry"
   }
  ],
  "files": [
@@ -86,6 +91,21 @@
    "to": "clay_floor_001/disp.png",
    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/clay_floor_001/clay_floor_001_disp_2k.png",
    "sha256": "7b658c243faba94de283adc2424d32bd9c9070ddaa26e6fa6e84f48aa36bad8f"
+  },
+  {
+   "to": "rock_boulder_dry/diff.jpg",
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rock_boulder_dry/rock_boulder_dry_diff_4k.jpg",
+   "sha256": "2787cfdf899ea12442e67e337e32712d6e25f4a0763ab3df63fd9306a02e156f"
+  },
+  {
+   "to": "rock_boulder_dry/rough.jpg",
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rock_boulder_dry/rock_boulder_dry_rough_4k.jpg",
+   "sha256": "69588fbeb8672ed0d448af7fbf28e834cc1e8dfde45bd1c5dbf6bf50d2674130"
+  },
+  {
+   "to": "rock_boulder_dry/disp.png",
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/rock_boulder_dry/rock_boulder_dry_disp_4k.png",
+   "sha256": "f257d488e80d87d22e4e78b8dc3b9d003094a38f1dbc158eaa8c4285b8986c77"
   }
  ]
 }

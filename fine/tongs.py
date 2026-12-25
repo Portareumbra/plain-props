@@ -5,8 +5,8 @@ from shapes import Bench
 WOOD, FOOT = 'wood_planks', 0
 Z = .0103
 def life():
-    L = Life(36); L.add(POLISH, lambda w, n: np.clip((w[:, 0]-.22)/.10, 0, 1)*np.clip(.7+noise(w, 25, 3), 0, 1)).add(WEAR, lambda w, n: .35*np.clip((w[:, 0]-.24)/.12, 0, 1)*np.clip(noise(w, 50, 4)*2+.2, 0, 1))                       # 1
-    L.add(RAW, lambda w, n: .9*np.clip((-w[:, 0]-.075)/.03, 0, 1)*np.clip(.5+noise(w, 80, 5), 0, 1)).add(GRIME, lambda w, n: .5*np.exp(-(np.hypot(w[:, 0], w[:, 1])/.022)**4)); return L                                              # 2 3
+    L = Life(36); L.add(POLISH, lambda w, n: .3*np.clip((w[:, 0]-.22)/.10, 0, 1)*np.clip(.7+noise(w, 25, 3), 0, 1)).add(WEAR, lambda w, n: .08*np.clip((w[:, 0]-.24)/.12, 0, 1)*np.clip(noise(w, 50, 4)*2+.2, 0, 1))                       # 1
+    L.add(RAW, lambda w, n: .35*np.clip((-w[:, 0]-.075)/.03, 0, 1)*np.clip(.5+noise(w, 80, 5), 0, 1)).add(GRIME, lambda w, n: .5*np.exp(-(np.hypot(w[:, 0], w[:, 1])/.022)**4)); return L                                              # 2 3
 def parts():
     B = Bench(36, life())
     for a in (-1, 1):

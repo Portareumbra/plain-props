@@ -10,6 +10,7 @@ R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert
 import numpy as np, bpy
 SCANS = os.environ.get('PROPS_SCANS') or os.path.join(R, 'scans')
 BARK, BARKW, CLAY = 'bark_willow_02', 2.15, 'clay_floor_001'
+STONE, STONEW = 'rock_boulder_dry', 1.8
 STRIPS = {'wood_planks': (1.5, [.0007, .1362, .25, .3716, .4734, .5762, .6968, .7979, .8997, 1.0007]), 'weathered_brown_planks': (1.8, [.0391, .1162, .1919, .2698, .3469, .4231, .4998, .5769, .6543, .7305, .8071, .8853, .9641])}
 
 # ---- noise and scans
@@ -135,11 +136,11 @@ class Part:
     def grids(s, step, high):
         """[(section, base points (a, b, 3), direction outwards, uv in metres for the game model)]"""
         out = []
-        if s.kind == 'box':
+        if s.kind != 'cyl':
             h = np.array(s.size)/2; r = min(s.edge, h.min()*.6)
             def ax(i):
                 if high: e = np.linspace(0, r*1.6, max(3, int(r*1.6/step*1.6))); n = max(2, int((2*h[i]-3.2*r)/step)); return np.concatenate([-h[i]+e, np.linspace(-h[i]+1.6*r, h[i]-1.6*r, n+1)[1:-1], (h[i]-e)[::-1]])
-                n = s.segs if i == 0 else s.cross if i == 1 else 1; return np.r_[-h[i], np.linspace(-h[i]+r, h[i]-r, n+1), h[i]]
+                n = max(2, int(2*h[i]/s.grid)) if s.kind == 'rock' else s.segs if i == 0 else s.cross if i == 1 else 1; return np.r_[-h[i], np.linspace(-h[i]+r, h[i]-r, n+1), h[i]]
             A = [ax(i) for i in range(3)]; L, W, T = s.size
             for a in range(3):
                 b, c = (a+1) % 3, (a+2) % 3; B, C = np.meshgrid(A[b], A[c], indexing='ij')
@@ -159,7 +160,9 @@ class Part:
     def surf(s, sec, p, high):
         """from the base point to the finished one: worn edge, grain, dents, cracks. returns points and what the material wants to know"""
         n = len(p); r = np.full(n, min(s.edge, min(s.size)*.3), np.float32); sd = s.seed*31
-        if s.kind == 'box':
+        if s.mat == 'stone':
+            h = (np.array(s.size)/2).astype(np.float32); r = np.clip(min(s.edge, h.min()*.6)*(1+.8*noise(p, 11, sd)), .002, h.min()*.85)[:, None]; q = np.clip(p, -(h-r), h-r); d = p-q; N = d/np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9); o = q+N*r; edge = np.clip((1-np.abs(N).max(1))/.29, 0, 1)
+        elif s.kind == 'box':
             h = (np.array(s.size)/2).astype(np.float32)
             if high or s.mat != 'iron': r = r*(1+.7*noise(p, 16, sd)+.35*noise(p, 60, sd+1))+np.clip(noise(p, (18, 45, 45), sd+2)-.42, 0, 1)*.022*s.rough+np.clip(noise(p, 7, sd+3)-.45, 0, 1)*.012*s.rough
             r = np.clip(r, .0004, h.min()*.85)[:, None]; q = np.clip(p, -(h-r), h-r); d = p-q; l = np.linalg.norm(d, axis=1, keepdims=True); N = d/np.maximum(l, 1e-9); o = q+N*r; g1 = p*np.array([1, 0, 0]); o[:, 1] += s.wander*noise(g1+np.sign(p[:, 1:2])*np.array([0, 1, 0]), (5, 1, 1), sd+20)*np.clip(np.abs(p[:, 1])/h[1]*1.5-.5, 0, 1); edge = np.clip((1-np.abs(N).max(1))/.29, 0, 1)
@@ -176,6 +179,7 @@ class Part:
         else:        # the photographed end is a disc in a black square: a wide log is scaled down and kept off the edge
             big = s.size[1]*1.15 if s.kind == 'cyl' else .0; D0 = max(.45, big/.37); lim = max(.0, .40-big/D0) if big > .11 else .09; e = np.clip(s.eo, -lim, lim); suv = np.stack([.5+e[0]+p[:, 1]/D0, .5+e[1]+p[:, 2]/D0], 1)
         if s.mat != 'side' or sec == 'side': t = (suv[:, 0]-.03) % 1.88; suv[:, 0] = .03+np.where(t > .94, 1.88-t, t)      # never over the ends of the scanned boards
+        if s.mat == 'stone': suv = p[:, :2]/STONEW
         suv = suv.astype(np.float32); cav = np.zeros(n, np.float32); stain = np.zeros(n, np.float32); bk = np.zeros((n, 3), np.float32)
         if high and s.bark is not None and sec == 'side':        # mirrored at the seam; it has come off in places
             th = np.arctan2(p[:, 2], p[:, 1]); bk[:, 0] = .11+np.abs(th)*s.size[1]/BARKW+s.seed*.137 % .5; bk[:, 1] = p[:, 0]/BARKW+s.seed*.291 % 1; bk[:, 2] = s.bark(th, p[:, 0]/s.size[0]+.5)*np.clip((noise(p, (4, 13, 13), sd+50)+.35*noise(p, (18, 40, 40), sd+51)+.34)*14, 0, 1)
@@ -203,16 +207,23 @@ class Part:
                 t = np.clip((p[:, 0]-x0)/(x1-x0), 0, 1); on = (p[:, 0]-x0)*np.sign(x1-x0) > -.02; q = np.stack([p[:, 0], p[:, 0]*0, p[:, 0]*0], 1); line = y0+.0028*noise(q, 17, sd+40)+.0009*noise(q, 80, sd+41); k = np.exp(-((p[:, 1]-line)/(w*(.3+.8*np.sqrt(1-t))))**2)*np.clip(3*(1-t), 0, 1)*on*(np.abs(N[:, 1]) < .7); D -= dep*k*np.sqrt(1-t); cav = np.maximum(cav, k)
             if s.tight: D *= np.clip(np.abs(N[:, 2])*2-.6, 0, 1)
             o = o+N*D[:, None]
+        if high and s.mat == 'stone':          # pits, pecked tooth marks, small breaks along the edges; the big shape is in form
+            D = .0022*noise(o, 22, sd)+.0011*noise(o, 70, sd+1)+.0005*noise(o, 210, sd+2)-.010*np.clip(noise(o, 38, sd+3)-.42, 0, 1)*edge-.006*np.clip(noise(o, 55, sd+4)-.55, 0, 1)
+            if s.tool == 'peck': D = .45*D-.0016*np.clip(noise(o, 130, sd+5)-.1, 0, 1)
+            o = o+N*D[:, None]*s.rough; cav = np.clip(-D/.005, 0, 1)*.5
         if high and s.mat == 'clay': o = o+N*(.0008*noise(p, 38, sd)+.00025*noise(p, 160, sd+1))[:, None]
         if high and s.mat == 'iron': o = o+N*(.0005*noise(p, 70, sd)+.00025*noise(p, 240, sd+1)+.0006*noise(p, 25, sd+2))[:, None]
         raw = np.zeros(n, np.float32)
-        if s.form is not None: f = s.form(o.astype(np.float64)); raw = np.clip(np.linalg.norm(f-o, axis=1)/.006-.5, 0, 1); o = f
+        if s.form is not None:
+            f = s.form(o.astype(np.float64))
+            if isinstance(f, tuple): f, e2 = f; edge = np.maximum(edge, e2)
+            raw = np.zeros(n) if s.mat == 'stone' else np.clip(np.linalg.norm(f-o, axis=1)/.006-.5, 0, 1); o = f
         C = np.zeros((n, 7), np.float32)
         if high and s.life is not None:
             w0 = s.warp(o.astype(np.float64)); wn = s.warp((o+N*1e-3).astype(np.float64))-w0; wn /= np.maximum(np.linalg.norm(wn, axis=1, keepdims=True), 1e-9); C, D = s.life.apply(w0, wn)
             if s.tight: D *= np.clip(np.abs(N[:, 2])*2-.6, 0, 1)
             o = o+N*D[:, None]; cav = np.maximum(cav, C[:, 6])
-        C[:, WEAR] = np.maximum(C[:, WEAR], .7*raw); loc = (p[:, [1, 2, 0]] if s.mat == 'plank' else p)+np.array([s.seed*.731 % 7, s.seed*.377 % 5, s.seed*.173 % 3]); return o, suv, np.concatenate([np.stack([edge, cav, stain], 1), C[:, :6], loc, bk], 1).astype(np.float32)
+        C[:, WEAR] = np.maximum(C[:, WEAR], .7*raw); loc = (s.warp(o.astype(np.float64)) if s.mat == 'stone' else p[:, [1, 2, 0]] if s.mat == 'plank' else p)+np.array([s.seed*.731 % 7, s.seed*.377 % 5, s.seed*.173 % 3]); return o, suv, np.concatenate([np.stack([edge, cav, stain], 1), C[:, :6], loc, bk], 1).astype(np.float32)
     down = (0, -1)
     def mesh(s, step, high, name):
         V, F, U, X, S, M, K, isl = [], [], [], [], [], [], [], []; n = 0
@@ -220,11 +231,11 @@ class Part:
             a, b = p.shape[:2]; b0 = p.reshape(-1, 3); o, suv, at = s.surf(sec, b0, high); w = s.warp(o.astype(np.float64)); i = np.arange(a*b).reshape(a, b); f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)
             g = b0.astype(np.float64); fn = np.cross(g[f[:, 2]]-g[f[:, 0]], g[f[:, 3]]-g[f[:, 1]]); m = g[f].mean(1); out = m-s.core(m); z = s.warp(np.vstack([[0, 0, 0], np.eye(3)*1e-5]).astype(np.float64)); hand = np.linalg.det(z[1:]-z[0])
             if (fn*out).sum()*hand < 0: f = f[:, ::-1]          # judged before the part is bent; a steep form fooled it
-            V.append(w); F.append(f+n); U.append(uv.reshape(-1, 2)); X.append(suv); S.append(at); K.append(np.round(b0*2e5).astype(np.int64)); M.append(np.full(len(f), {'side': 0, 'plank': 0, 'iron': 2, 'straw': 4, 'clay': 5}[s.mat] if sec == 'side' or s.mat != 'side' else 1)); isl.append((sec+tag, n, n+a*b, sz)); n += a*b
+            V.append(w); F.append(f+n); U.append(uv.reshape(-1, 2)); X.append(suv); S.append(at); K.append(np.round(b0*2e5).astype(np.int64)); M.append(np.full(len(f), {'side': 0, 'plank': 0, 'iron': 2, 'straw': 4, 'clay': 5, 'stone': 6}[s.mat] if sec == 'side' or s.mat != 'side' else 1)); isl.append((sec+tag, n, n+a*b, sz)); n += a*b
         return make(name, *[np.concatenate(q) for q in (V, F, U, X, S, M, K)], s.tone), isl
     def core(s, p):
         q = p.copy()
-        if s.kind == 'box': h = np.array(s.size)/2; m = h.min()*.7; return np.clip(q, -(h-m), h-m)
+        if s.kind != 'cyl': h = np.array(s.size)/2; m = h.min()*.7; return np.clip(q, -(h-m), h-m)
         q[:, 1:] *= .25; q[:, 0] = np.clip(q[:, 0], -s.size[0]*.3, s.size[0]*.3); return q
 
 LONG = .42
@@ -345,9 +356,9 @@ class G:
     def ramp(s, v, a, b, c=0.0, d=1.0): x = s.n('ShaderNodeMapRange', interpolation_type='SMOOTHSTEP'); [s.put(x.inputs[i], q) for i, q in enumerate((v, a, b, c, d))]; return x.outputs[0]
     def noise(s, scale, detail=6, vec=None, rough=.6): x = s.n('ShaderNodeTexNoise'); x.inputs['Scale'].default_value = scale; x.inputs['Detail'].default_value = detail; x.inputs['Roughness'].default_value = rough; s.l(vec or s.pos, x.inputs['Vector']); return x.outputs[0]
     def img(s, d, f, vec, data=False): x = s.n('ShaderNodeTexImage'); x.image = bpy.data.images.load(os.path.join(SCANS, d, f), check_existing=True); x.interpolation = 'Cubic'; x.image.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; s.l(vec, x.inputs[0]); return x.outputs[0]
-def materials(wood, foot, samples, bark=False, clay=False):
+def materials(wood, foot, samples, bark=False, clay=False, stone=False):
     out = []
-    for kind in ('side', 'end', 'iron', 'rope', 'straw')+(('clay',) if clay else ()):
+    for kind in ('side', 'end', 'iron', 'rope', 'straw')+(('clay',) if clay or stone else ())+(('stone',) if stone else ()):
         m, t = nodes(kind); g = G(t); geo = g.n('ShaderNodeNewGeometry'); g.pos = geo.outputs['Position']; suv = g.n('ShaderNodeAttribute', attribute_name='suv').outputs['Vector']; mk = g.n('ShaderNodeSeparateXYZ'); g.l(g.n('ShaderNodeAttribute', attribute_name='mark').outputs['Vector'], mk.inputs[0]); edge, cav, stain = mk.outputs
         tone = g.n('ShaderNodeAttribute', attribute_type='OBJECT', attribute_name='tone').outputs['Fac']; life = g.n('ShaderNodeSeparateXYZ'); g.l(g.n('ShaderNodeAttribute', attribute_name='life').outputs['Vector'], life.inputs[0]); polish, grime, bleach = life.outputs; life = g.n('ShaderNodeSeparateXYZ'); g.l(g.n('ShaderNodeAttribute', attribute_name='life2').outputs['Vector'], life.inputs[0]); raw, dark, wear = life.outputs; loc = g.n('ShaderNodeAttribute', attribute_name='loc').outputs['Vector']; grey = g.n('ShaderNodeAttribute', attribute_type='OBJECT', attribute_name='grey').outputs['Fac']; z = g.n('ShaderNodeSeparateXYZ'); g.l(g.pos, z.inputs[0]); z = z.outputs[2]
         ao = g.n('ShaderNodeAmbientOcclusion', samples=16, only_local=False); ao.inputs['Distance'].default_value = .040; joint = g.ramp(ao.outputs['AO'], .85, .25); blot = g.noise(7, 5); fine = g.noise(90, 6); big = g.noise(2.6, 3)
@@ -386,6 +397,7 @@ def materials(wood, foot, samples, bark=False, clay=False):
             c, r = K(g.m('MULTIPLY', grime, g.ramp(fine, .25, .6, .6, 1)), g.mix(g.ramp(blot, .4, .6), (.060, .044, .030), (.135, .102, .068)), .94, .85); c, r = K(g.m('MULTIPLY', joint, .7), (.040, .028, .019), .95); c, r = K(cav, (.030, .016, .010), .95)
             if foot: wet = g.ramp(g.m('ADD', z, g.m('MULTIPLY', g.m('SUBTRACT', big, .5), foot*2.2)), foot*1.25, foot*.45); c, r = K(wet, g.mix(1.0, c, (.52, .48, .45), 'MULTIPLY'), .62, .8)
             hi = g.m('ADD', g.m('MULTIPLY', box('disp.png', True), .7), g.m('MULTIPLY', fine, .3)); d = .0008
+        elif kind == 'stone': c, r, hi, d = __import__('stone').shade(locals())
         else: f = g.noise(700, 4); c = g.mix(g.ramp(f, .3, .7), (.20, .135, .070), (.44, .33, .19)); c = g.mix(1.0, c, g.mix(g.ramp(blot, .35, .65), (.68, .64, .58), (1.05, 1.03, 1.0)), 'MULTIPLY'); c = g.mix(g.ramp(ao.outputs['AO'], .8, .3, 0, .8), c, (.035, .022, .012)); c = g.mix(g.m('MULTIPLY', polish, .8), c, g.mix(1.0, c, (.42, .34, .27), 'MULTIPLY')); c = g.mix(g.m('MULTIPLY', grime, .75), c, (.060, .045, .031)); c = g.mix(g.m('MULTIPLY', bleach, .6), c, (.42, .37, .29)); r = g.m('SUBTRACT', .93, g.m('MULTIPLY', polish, .38)); hi = f; d = .0005
         bu = g.n('ShaderNodeBump'); bu.inputs['Distance'].default_value = d; bu.inputs['Strength'].default_value = .8; g.l(hi, bu.inputs['Height']); pb = g.n('ShaderNodeBsdfPrincipled'); g.put(pb.inputs['Base Color'], c); g.put(pb.inputs['Roughness'], r); g.l(bu.outputs[0], pb.inputs['Normal']); em = g.n('ShaderNodeEmission'); o = g.n('ShaderNodeOutputMaterial'); m['x'] = 1
         out.append((m, g, dict(colour=c, roughness=r), pb, em, o))
@@ -430,7 +442,7 @@ if __name__ == '__main__':
     do, name = a[0], a[1]; OUT = os.path.abspath(opt('--out', 'results')); px = int(opt('--px', 2048)); step = float(opt('--step', .001)); os.makedirs(OUT, exist_ok=True); t0 = time.time()
     sys.modules['fine'] = sys.modules['__main__']; bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; piece = load(name); parts = piece['parts'](); L, k = low(parts, px); step = max(step, (.9 if k > 700 else 1.4)/k) if do == 'bake' else step          # finer than a pixel only costs memory: stall and cart burst
     if do in ('bake', 'high'):
-        what = a[2] if do == 'bake' else 'look'; mats = materials(piece['WOOD'], piece['FOOT'], 1, piece.get('BARK', False), piece.get('CLAY', False)); H = []; tri = 0
+        what = a[2] if do == 'bake' else 'look'; mats = materials(piece['WOOD'], piece['FOOT'], 1, piece.get('BARK', False), piece.get('CLAY', False), piece.get('STONE', False)); H = []; tri = 0
         for i, q in enumerate(parts):
             H.append([x.mesh(step, True, f'high_{i:02d}_o{n}')[0] for n, x in enumerate(q.over or [q])][::1]+[x.mesh(.0004, True, f'high_{i:02d}_{n+1}')[0] for n, x in enumerate(q.extra)])
             for o in H[-1]: [o.data.materials.append(m[0]) for m in mats]; tri += sum(len(p.vertices)-2 for p in o.data.polygons) if len(o.data.polygons) < 5000 else 2*len(o.data.polygons)
