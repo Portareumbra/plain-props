@@ -26,7 +26,7 @@ class Bench:
         """an iron band round an axis, its ends lapped"""
         s.k += 1; o, axis = np.asarray(o, float), np.asarray(axis, float)/np.linalg.norm(axis); a = np.cross(axis, (0, 0, 1.) if abs(axis[2]) < .9 else (1., 0, 0)); a /= np.linalg.norm(a); b = np.cross(axis, a); L = 2*math.pi*r+over; rr = r+t/2
         def warp(p): th = -p[:, 0]/r+start; q = rr+p[:, 2]+np.clip((p[:, 0]-(L/2-over-.012))/.012, 0, 1)*t; return o+np.outer(q*np.cos(th), a)+np.outer(q*np.sin(th), b)+np.outer(p[:, 1], axis)
-        return s.add(Part('box', (L, w, t), warp, s.k, wood=s.wood, mat='iron', life=s.life, edge=min(.001, t*.3), segs=segs, **k))
+        return s.add(Part('box', (L, w, t), warp, s.k, wood=s.wood, life=s.life, segs=segs, **{'mat': 'iron', 'edge': min(.001, t*.3), **k}))
 class Tilted:
     """the life of a piece that stands inclined: its events are written down in the level position"""
     def __init__(s, life, M, c): s.l, s.M, s.c = life, np.asarray(M, float), np.asarray(c, float)
@@ -116,3 +116,13 @@ def braid(line, r, seed, n=3, pitch=6.5):
     """rods laid round each other along a closed or open line: for rims and handles"""
     P = np.asarray(line, float); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; B = np.cross(T, (0, 0, 1.)); bad = np.linalg.norm(B, axis=1) < .15; B[bad] = np.cross(T[bad], (0, 1., 0)); B /= np.linalg.norm(B, axis=1, keepdims=True); N = np.cross(B, T); w = r*.56; t = 2*math.pi*np.round(d[-1]/(pitch*r))*d/d[-1]
     return [(P+w*(np.cos(t+2*math.pi*j/n)[:, None]*B+np.sin(t+2*math.pi*j/n)[:, None]*N), r*.52) for j in range(n)]
+
+def handle(P, C, r, seed, life=None, mat='clay', wide=1.0, thick=1.0, side=(0, 1., 0), swell=.35, tone=(.95, .12), around=12, segs=None, **k):
+    """a round or flat bar along the curve C (points), thicker where it joins; added to the list of parts P"""
+    C = soft(C, 3); L = float(np.linalg.norm(np.diff(C, axis=0), axis=1).sum()); C = resample(C, 80); g = np.linspace(0, 1, len(C)); T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); S = np.asarray(side, float); S = S-(T@S)[:, None]*T; S /= np.linalg.norm(S, axis=1, keepdims=True); N = np.cross(T, S); f = lambda A, x: np.stack([np.interp(x, g, A[:, i]) for i in range(3)], 1)
+    q = Part('cyl', (L, r), None, seed, mat=mat, edge=min(.003, r*.35), around=around, segs=segs or max(8, int(L/.012)), tone=tone, life=life, cracks=0, **k)
+    def warp(p): x = np.clip(p[:, 0]/L+.5, 0, 1); m = 1+swell*(2*np.abs(x-.5))**6; return f(C, x)+f(S, x)*(p[:, 1]*m*wide)[:, None]+f(N, x)*(p[:, 2]*m*thick)[:, None]
+    q.warp = warp; P.append(q); return q
+def up(r, L, z, seed, life, mat='side', xy=(0, 0), **k):
+    """a round part standing upright: its axis goes up from z to z+L"""
+    return Part('cyl', (L, r), at((0, 0, 1), (1, 0, 0), (0, 1, 0), (xy[0], xy[1], z+L/2)), seed, mat=mat, life=life, **k)

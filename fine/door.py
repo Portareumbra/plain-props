@@ -11,7 +11,7 @@ def life():
     L.ground(.17, .9).add(DARK, lambda w, n: .8*np.clip(1-w[:, 2]/(.10+.05*noise(w*[1, 1, 0], 14, 3)), 0, 1)).add(WEAR, lambda w, n: np.clip(1-w[:, 2]/.02, 0, 1)*np.clip(.3+1.5*noise(w, 50, 7), 0, 1), .004)                      # 3
     L.sun((.1, -1, .3), .85, lambda w, n: np.clip((w[:, 2]-.25)/.6, .1, 1))                                                                                                             # 4
     for z in (.42, 1.55): L.runs(z-.03, .16, .7, 60, DARK, lambda w, n: front(w, n)*(w[:, 0] < .2))                                                                                        # 5
-    for _ in range(16): L.knock((R.uniform(-.4, .4), y, R.uniform(.05, .8)), R.uniform(.006, .016), R.uniform(.001, .003))
+    for _ in range(16): kz = R.uniform(.05, .8); L.knock((R.uniform(-.4, .4), y, kz+.14 if abs(kz-.42) < .065 else kz), R.uniform(.006, .016), R.uniform(.001, .003))      # never on the strap
     L.add(WEAR, lambda w, n: .8*np.clip(1-np.abs(w[:, 0]-X/2)/.010, 0, 1)*np.exp(-((w[:, 2]-1.0)/.35)**2)*np.clip(.6+noise(w, 20, 3), 0, 1), .0015); return L
 def parts():
     B = Bench(23, life(), WOOD, (.72, .98), (.10, .30)); u = B.u; W = np.array([.192, .165, .206, .172, .185]); W *= (X-.012)/W.sum(); x = -X/2; ends = []; mids = []
