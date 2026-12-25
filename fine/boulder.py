@@ -2,7 +2,7 @@
 import math, numpy as np
 from fine import Life, noise
 from stone import rock, sit
-WOOD, FOOT, STONE, CAGE = 'wood_planks', .10, True, .020
+WOOD, FOOT, STONE, CAGE = 'wood_planks', .10, True, .045
 def parts():
     l = Life(204).ground(.14, .95).sun((-.25, -.35, .9), .55).runs(.45, .2, .6, 22)
     l.split((-.34, -.30, .50), (.10, -.34, .12), .004, .022, (0, -1, 0), mid=True).split((.05, -.05, .60), (.30, .22, .45), .003, .016, (0, 0, 1), mid=True)

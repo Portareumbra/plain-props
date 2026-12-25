@@ -455,7 +455,7 @@ if __name__ == '__main__':
         if os.environ.get('PROPS_THREADS'): sc.render.threads_mode = 'FIXED'; sc.render.threads = int(os.environ['PROPS_THREADS'])
         im = bpy.data.images.new(what, px, px, float_buffer=False); im.colorspace_settings.name = 'sRGB' if what == 'colour' else 'Non-Color'; gm, t = nodes('game'); x = t.nodes.new('ShaderNodeTexImage'); x.image = im; t.nodes.active = x
         for o in L: o.data.materials.append(gm); o.data.polygons.foreach_set('material_index', np.zeros(len(o.data.polygons), np.int32)); o.hide_render = True
-        b = sc.render.bake; b.use_selected_to_active = True; b.cage_extrusion = piece.get('CAGE', .010); b.max_ray_distance = .035; b.margin = 4; b.margin_type = 'EXTEND'; b.use_clear = False
+        b = sc.render.bake; b.use_selected_to_active = True; b.cage_extrusion = piece.get('CAGE', .010); b.max_ray_distance = max(.035, 2.5*b.cage_extrusion); b.margin = 4; b.margin_type = 'EXTEND'; b.use_clear = False
         one = next(((i, 1) for i, q in enumerate(parts) if q.extra), None); todo = [(o, H[i]) for i, o in enumerate(L[:len(parts)])]+([(L[len(parts)], [H[one[0]][-len(parts[one[0]].extra)]])] if one else [])
         for i, (o, src) in enumerate(todo):
             for q in sc.objects: q.select_set(False)
