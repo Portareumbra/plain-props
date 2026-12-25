@@ -1,3 +1,3 @@
 # which pieces, size of the maps and of the finest geometry in metres; a push that changes this file starts the machines, four for each piece
-pieces: coil rack_new rack_old stall_new cart_new
+pieces: stall_old cart_old
 --px 2048 --step 0.0010

@@ -420,7 +420,7 @@ def low(parts, px):
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:]; opt = lambda n, d: a[a.index(n)+1] if n in a else d
     do, name = a[0], a[1]; OUT = os.path.abspath(opt('--out', 'results')); px = int(opt('--px', 2048)); step = float(opt('--step', .001)); os.makedirs(OUT, exist_ok=True); t0 = time.time()
-    sys.modules['fine'] = sys.modules['__main__']; bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; piece = load(name); parts = piece['parts'](); L, k = low(parts, px); step = max(step, .9/k) if do == 'bake' else step          # finer than a pixel only costs memory: stall and cart burst
+    sys.modules['fine'] = sys.modules['__main__']; bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; piece = load(name); parts = piece['parts'](); L, k = low(parts, px); step = max(step, (.9 if k > 700 else 1.4)/k) if do == 'bake' else step          # finer than a pixel only costs memory: stall and cart burst
     if do in ('bake', 'high'):
         what = a[2] if do == 'bake' else 'look'; mats = materials(piece['WOOD'], piece['FOOT'], 1, piece.get('BARK', False), piece.get('CLAY', False)); H = []; tri = 0
         for i, q in enumerate(parts):
