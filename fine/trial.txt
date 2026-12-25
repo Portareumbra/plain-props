@@ -1,4 +1,4 @@
-pieces: table_new table_old door_new door_old shelf_new shelf_old shutter_new shutter_old barrow_new barrow_old wheel_new wheel_old jar_new jar_old stall_old cart_old
+pieces: rack_new rack_old stall_new cart_new
 crate 0 c:32,28,0.8,0,0.8 d:62,20,1,0.4,0.62
 bucket 0 c:-20,24,0.5,0,0.62 d:-35,12,0.40,0.05,0.42
 stool 0.44 c:20,42,0.55,0.35,1 d:30,8,0.62,0.1,0.62
