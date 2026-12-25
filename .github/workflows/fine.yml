@@ -9,7 +9,18 @@ permissions: {contents: read}
 concurrency: {group: families, cancel-in-progress: false}
 env: {PROPS_VENV: /tmp/pv, UV_PYTHON_INSTALL_DIR: /tmp/pv-python, PROPS_SCANS: /tmp/scans}
 jobs:
+  scans: # brought once from their own sites, then kept for all machines
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - run: python3 tools/check.py
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: {path: /tmp/scans, key: "scans-${{ hashFiles('fine/sources.json') }}"}
+      - run: python3 tools/scans.py /tmp/scans
   bake:
+    needs: scans
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     strategy:
@@ -19,7 +30,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
-      - run: python3 tools/check.py
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with: {path: '/tmp/pv*', key: "blender-${{ runner.os }}-${{ hashFiles('setup/**') }}"}
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

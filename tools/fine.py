@@ -90,6 +90,9 @@ class Part:
                 for e, y0, l, w, dep, side in s.crk:
                     t = np.clip(1-(e*-p[:, 0]+S[0]/2)/l, 0, 1); t = np.clip(1-(S[0]/2-e*p[:, 0])/l, 0, 1); line = y0+.0035*noise(np.stack([p[:, 0], p[:, 0]*0, p[:, 0]*0], 1), 14, sd+9); wd = w*(.35+1.1*t); k = np.exp(-((p[:, 1]-line)/wd)**2)*np.sqrt(t)*(np.abs(N[:, 2]) > .8)*(p[:, 2]*side > 0); D -= dep*k; cav = np.maximum(cav, k)
             if s.kind == 'box' and sec.startswith('cap'): D += -.0012*np.clip(noise(p, (1, 120, 30), sd+11)-.1, 0, 1)*flat
+            if s.kind == 'cyl' and s.mat == 'plank' and sec != 'side':
+                for e, y0, l, w, dep, side in s.crk:
+                    r0 = s.size[1]; l = l/s.size[0]*r0*2.2; t = np.clip(1-(r0-e*p[:, 1])/l, 0, 1); line = y0*14*r0+.004*noise(np.stack([p[:, 1], p[:, 1]*0, p[:, 1]*0], 1), 12, sd+9); k = np.exp(-((p[:, 2]-line)/(w*1.5*(.35+1.1*t)))**2)*np.sqrt(t); D -= dep*1.3*k; cav = np.maximum(cav, k)
             for x, y, z in s.nails:
                 d = np.hypot(p[:, 0]-x, p[:, 1]-y); on = p[:, 2]*z > 0; D -= .0011*np.exp(-(d/.0075)**2)*on; dn = np.array(s.down); al = (p[:, 0]-x)*dn[0]+(p[:, 1]-y)*dn[1]; ac = (p[:, 0]-x)*-dn[1]+(p[:, 1]-y)*dn[0]; stain = np.maximum(stain, on*np.maximum(np.exp(-(d/.010)**2), .75*np.exp(-(ac/.0045)**2)*np.exp(-np.maximum(al, 0)/.030)*(al > 0)))
             o = o+N*D[:, None]
@@ -98,17 +101,25 @@ class Part:
     down = (0, -1)
     def mesh(s, step, high, name):
         V, F, U, X, S, M, K, isl = [], [], [], [], [], [], [], []; n = 0
-        for sec, p, uv, sz in s.grids(step, high):
+        for sec, p, uv, sz, tag in cut(s.grids(step, high), high):
             a, b = p.shape[:2]; b0 = p.reshape(-1, 3); o, suv, at = s.surf(sec, b0, high); w = s.warp(o.astype(np.float64)); i = np.arange(a*b).reshape(a, b); f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)
             e1 = w[f[:, 2]]-w[f[:, 0]]; e2 = w[f[:, 3]]-w[f[:, 1]]; fn = np.cross(e1, e2); c = np.linalg.norm(fn, axis=1) > 1e-14; out = w[f].mean(1)-s.warp(s.core(b0[f].mean(1)).astype(np.float64))
             if (fn*out).sum() < 0: f = f[:, ::-1]
-            V.append(w); F.append(f+n); U.append(uv.reshape(-1, 2)); X.append(suv); S.append(at); K.append(np.round(b0*2e5).astype(np.int64)); M.append(np.full(len(f), {'side': 0, 'plank': 0, 'iron': 2}[s.mat] if sec == 'side' or s.mat in ('plank', 'iron') else 1)); isl.append((sec, n, n+a*b, sz)); n += a*b
+            V.append(w); F.append(f+n); U.append(uv.reshape(-1, 2)); X.append(suv); S.append(at); K.append(np.round(b0*2e5).astype(np.int64)); M.append(np.full(len(f), {'side': 0, 'plank': 0, 'iron': 2}[s.mat] if sec == 'side' or s.mat in ('plank', 'iron') else 1)); isl.append((sec+tag, n, n+a*b, sz)); n += a*b
         return make(name, *[np.concatenate(q) for q in (V, F, U, X, S, M, K)], s.tone), isl
     def core(s, p):
         q = p.copy()
         if s.kind == 'box': h = np.array(s.size)/2; m = h.min()*.7; return np.clip(q, -(h-m), h-m)
         q[:, 1:] *= .5; q[:, 0] = np.clip(q[:, 0], -s.size[0]*.3, s.size[0]*.3); return q
 
+LONG = .42
+def cut(G, high):
+    """long faces of the game model in pieces, or they would dictate the scale of the whole map"""
+    for sec, p, uv, sz in G:
+        m = 1 if high or sec != 'side' else math.ceil(max(sz)/LONG); w = int(sz[1] > sz[0]); ax = int(np.ptp(uv[0, :, w]) > np.ptp(uv[:, 0, w])); n = p.shape[ax]-1; m = min(m, n)
+        if m == 1: yield sec, p, uv, sz, ''; continue
+        for i in range(m):
+            sl = [slice(None)]*2; sl[ax] = slice(i*n//m, (i+1)*n//m+1); q = uv[tuple(sl)].copy(); lo = q[..., w].min(); q[..., w] -= lo; z = list(sz); z[w] = float(np.ptp(q[..., w])); yield sec, p[tuple(sl)], q, tuple(z), '_%d' % (round(float(lo)*1e3))
 def make(name, V, F, U, X, S, M, K, tone):
     """mesh with soft normals over the borders of its sections"""
     P = V[F]; fn = np.cross(P[:, 2]-P[:, 0], P[:, 3]-P[:, 1]); _, k = np.unique(K, axis=0, return_inverse=True); k = k.ravel(); N = np.zeros((k.max()+1, 3))
@@ -142,8 +153,12 @@ class Rope:
             e = np.cross(W[f[:, 2]]-W[f[:, 0]], W[f[:, 3]]-W[f[:, 1]]); cc = np.repeat(pt[:-1, :-1].mean(1), m, axis=0)
             if (e*(W[f].mean(1)-cc)).sum() < 0: f = f[:, ::-1]
             key = np.stack([np.full((k, m+1), j), np.broadcast_to(np.arange(k)[:, None], (k, m+1)), np.broadcast_to((np.arange(m+1) % m)[None], (k, m+1))], -1).reshape(-1, 3); isl.append(('side', n, n+len(W), (L, 2*math.pi*s.r)))
-            V.append(W); F.append(f+n); U.append(uv); X.append(uv*0+uv); S.append(np.zeros((len(W), 3))); K.append(key); n += len(W)
-            for end, idx in ((0, i[0]), (1, i[-1])):              # closed ends
+            g = 1 if high else max(1, math.ceil(L/LONG)); isl.pop()
+            for q in range(g):
+                a0, a1 = q*(k-1)//g, (q+1)*(k-1)//g; v = slice(a0*(m+1), (a1+1)*(m+1)); W1 = W[v]; u1 = uv[v].copy(); u1[:, 0] -= t[a0]; isl.append(('side%d' % q, n, n+len(W1), (float(t[a1]-t[a0]), 2*math.pi*s.r)))
+                V.append(W1); F.append(f[a0*m:a1*m]-a0*(m+1)+n); U.append(u1); X.append(u1); S.append(np.zeros((len(W1), 3))); K.append(key[v]); n += len(W1)
+            i = i-i.min()
+            for end, idx in ((0, None), (1, None)):              # closed ends
                 g = pt[0 if end == 0 else -1]; mid = g[:-1].mean(0); W2 = np.vstack([g[:-1], mid]); ff = np.array([(q, (q+1) % m, m, m) for q in range(m)]); nn = np.cross(W2[ff[0, 1]]-W2[ff[0, 0]], mid-W2[ff[0, 0]]); dr = Q[0]-Q[1] if end == 0 else Q[-1]-Q[-2]
                 if nn.dot(dr) < 0: ff = ff[:, [1, 0, 2, 3]]
                 an = np.linspace(0, 2*math.pi, m, endpoint=False); uu = np.vstack([np.stack([s.r+s.r*np.cos(an), s.r+s.r*np.sin(an)], 1), [[s.r, s.r]]]); isl.append(('cap%d' % end, n, n+m+1, (2*s.r, 2*s.r))); V.append(W2); F.append(ff+n); U.append(uu); X.append(uu); S.append(np.zeros((m+1, 3))); K.append(np.stack([np.full(m+1, 9+end+j*3), np.arange(m+1), np.zeros(m+1, int)], 1)); n += m+1
@@ -191,7 +206,7 @@ def materials(wood, foot, samples):
         if kind in ('side', 'end'):
             if kind == 'side': c = g.img(wood, 'diff.jpg', suv); ro = g.img(wood, 'rough.jpg', suv, True); hi = g.img(wood, 'disp.png', suv, True)
             else: c = g.mix(1.0, g.img('TreeEnd004', 'TreeEnd004_2K-JPG_Color.jpg', suv), (.38, .29, .21), 'MULTIPLY'); ro = .85; hi = g.img('TreeEnd004', 'TreeEnd004_2K-JPG_Displacement.jpg', suv, True)
-            hs = g.n('ShaderNodeHueSaturation'); g.l(c, hs.inputs['Color']); g.l(g.m('SUBTRACT', 1.05, grey), hs.inputs['Saturation']); g.l(tone, hs.inputs['Value']); c = hs.outputs[0]
+            ga = g.n('ShaderNodeGamma'); ga.inputs[1].default_value = 1.35; g.l(g.mix(1.0, c, (1.75, 1.75, 1.75), 'MULTIPLY'), ga.inputs[0]); c = ga.outputs[0]; hs = g.n('ShaderNodeHueSaturation'); g.l(c, hs.inputs['Color']); g.l(g.m('SUBTRACT', 1.05, grey), hs.inputs['Saturation']); g.l(tone, hs.inputs['Value']); c = hs.outputs[0]
             c = g.mix(1.0, c, g.mix(g.ramp(blot, .35, .68), (.62, .60, .58), (1.12, 1.10, 1.06)), 'MULTIPLY')
             worn = g.m('MULTIPLY', g.ramp(edge, .35, .95), g.ramp(fine, .36, .60)); c = g.mix(g.m('MULTIPLY', worn, .55), c, g.mix(1.0, c, (2.0, 1.85, 1.65), 'MULTIPLY'))
             dirt = g.m('MULTIPLY', joint, g.ramp(blot, .25, .6, .55, .95)); c = g.mix(dirt, c, (.020, .015, .010)); c = g.mix(g.m('MULTIPLY', cav, .85), c, (.012, .009, .006)); c = g.mix(g.m('MULTIPLY', stain, .72), c, (.040, .017, .009))
@@ -207,19 +222,19 @@ def materials(wood, foot, samples):
 # ---- game model
 def pack(isl, px, gap=9):
     """rectangles into one square by shelves; the greatest scale that fits. isl = [(w, h)] in metres -> places and pixels per metre"""
-    def tryit(k):
+    def tryit(k, order):
         P = [None]*len(isl); shelves = []; top = gap
-        for i in sorted(range(len(isl)), key=lambda i: -min(isl[i])):
+        for i in sorted(range(len(isl)), key=order):
             w, h = isl[i]; tu = h > w; w, h = (h*k, w*k) if tu else (w*k, h*k); fit = next((s for s in shelves if s[0]+w+gap <= px and h <= s[2]), None)
             if fit is None:
                 if top+h+gap > px or 2*gap+w > px: return None
                 fit = [gap, top, h]; shelves.append(fit); top += h+gap
             P[i] = (fit[0], fit[1], tu); fit[0] += w+gap
         return P
-    a, b = 1.0, px*4.0
+    a, b = 1.0, px*4.0; O = [lambda i: -min(isl[i]), lambda i: -max(isl[i]), lambda i: -isl[i][0]*isl[i][1]]
     for _ in range(40):
-        c = (a+b)/2; a, b = (c, b) if tryit(c) else (a, c)
-    return tryit(a), a
+        c = (a+b)/2; a, b = (c, b) if any(tryit(c, o) for o in O) else (a, c)
+    return next(q for q in (tryit(a, o) for o in O) if q), a
 def low(parts, px):
     O, I = [], []
     for i, q in enumerate(parts):
