@@ -12,6 +12,6 @@ def parts():
     P = [Part('cyl', (H, r), at((0, 0, 1), (1, 0, 0), (0, 1, 0), (0, 0, H/2)), 5300, wood=WOOD, tone=(.85, .35), life=L, form=top, bark=lambda th, t: np.clip((.97-t)*60, 0, 1), edge=.008, around=96, segs=8, rings=5, dents=24, rough=1.2,
              shape=lambda th, t: 1+.04*np.cos(2*th+.4)+.03*np.cos(5*th+2)+.30*np.clip(1-t*2.6, 0, 1)**2*(np.clip(np.cos(5*th+.9), 0, 1)**2+.15))]
     for i in range(5):
-        a = (-.9+2*math.pi*i)/5+u(-.15, .15); d = np.array([math.cos(a), math.sin(a), 0]); rr = u(.070, .095); far = u(.34, .45)
-        P.append(stick(d*r*.55+(0, 0, .085), d*far+(u(-.03, .03), u(-.03, .03), .004), rr, rr*.34, 5310+i, .026, 6, bark=lambda th, t: np.clip((.80-t)*5, 0, 1), wood=WOOD, tone=(u(.55, .72), .45), life=L, form=lambda p: np.stack([p[:, 0], p[:, 1], np.maximum(p[:, 2], 0)*.62], 1)))
+        a = (-.9+2*math.pi*i)/5+u(-.15, .15); d = np.array([math.cos(a), math.sin(a), 0]); rr = u(.065, .085); far = u(.31, .40)
+        P.append(stick(d*r*.45+(0, 0, .11), d*far+(u(-.02, .02), u(-.02, .02), -.025), rr, rr*.45, 5310+i, .026, 6, bark=lambda th, t: np.clip((.80-t)*5, 0, 1), wood=WOOD, tone=(u(.55, .72), .45), life=L, form=lambda p: np.stack([p[:, 0], p[:, 1], np.maximum(p[:, 2], 0)*.9], 1)))
     return P
