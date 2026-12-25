@@ -1,6 +1,6 @@
 """A market crate: rough boards nailed to corner posts, battens, rope handles. Open at the top."""
 import math, numpy as np
-from fine import Part, Rope, Life, at, nail, noise, POLISH, GRIME, BLEACH, RAW, DARK, WEAR
+from fine import AGE, Part, Rope, Life, at, nail, noise, POLISH, GRIME, BLEACH, RAW, DARK, WEAR
 WOOD, FOOT = 'wood_planks', .055
 def life(X, Y, H):
     """the numbers are those of crate.md"""
@@ -27,13 +27,13 @@ def parts():
             L = X+u(-.012, .012); front = s == -1; tilt = u(-.007, .007); N = [(e*(X/2-T-q/2)+u(-.004, .004), f*w*.27+u(-.006, .006), 1) for e in (-1, 1) for f in (-1, 1)]; 
             def form(p, L=L, w=w, front=front, i=i):
                 q = p.copy(); x, y = p[:, 0], p[:, 1]
-                if front and i == n-1: q[:, 1] -= (.0075*np.exp(-((x+.02)/.17)**2)+.002*np.sin(x*11+1))*np.clip(y/w*2, 0, 1)                    # 1
-                if front and i == 2: c = L/2-.052+(y+w/2)*1.05+.007*noise(np.stack([y*0, y, p[:, 2]*.3], 1), 95, 3)+.004*noise(np.stack([y*0, y, p[:, 2]*.3], 1), 330, 4); q[:, 0] = np.minimum(x, np.where(y < -w/2+.050, c, 9))       # 5: the corner that broke off
+                if front and i == n-1: q[:, 1] -= AGE['deep']*(.0075*np.exp(-((x+.02)/.17)**2)+.002*np.sin(x*11+1))*np.clip(y/w*2, 0, 1)                    # 1
+                if front and i == 2 and AGE['name'] != 'new': c = L/2-.052+(y+w/2)*1.05+.007*noise(np.stack([y*0, y, p[:, 2]*.3], 1), 95, 3)+.004*noise(np.stack([y*0, y, p[:, 2]*.3], 1), 330, 4); q[:, 0] = np.minimum(x, np.where(y < -w/2+.050, c, 9))       # 5: the corner that broke off
                 return q
             sp = [(e*L/2, f*w*.27+u(-.004, .004), e*(L/2-u(.09, .24)), u(.0011, .0021), u(.004, .008)) for e in (-1, 1) for f in (-1, 1) if u(0, 1) < (.75 if front else .4) and not (new or front and i == 2 and e == 1)]          # 5
             add((L, w, T), (-s, 0, tilt*(i in (1, 2))), (tilt*(i in (1, 2))*s, 0, 1), (0, s, 0), (d, s*(Y/2-T/2)+s*u(-.0010, .0008), z), N, form=form if front else None, splits=sp, cross=(18 if i == 2 else 6) if front else 1, **({'tone': (1.34, .22), 'cracks': 0} if new and front else {}))
             L = Y-2*T-.002; N = [(e*(L/2-q/2)+u(-.004, .004), f*w*.27+u(-.006, .006), 1) for e in (-1, 1) for f in (-1, 1)]; 
-            def form2(p, w=w): q = p.copy(); q[:, 1] -= .006*np.exp(-(p[:, 0]/.085)**2)*np.clip(p[:, 1]/w*2, 0, 1); return q             # 2
+            def form2(p, w=w): q = p.copy(); q[:, 1] -= AGE['deep']*.006*np.exp(-(p[:, 0]/.085)**2)*np.clip(p[:, 1]/w*2, 0, 1); return q             # 2
             add((L, w, T), (0, s, 0), (0, 0, 1), (s, 0, 0), (s*(X/2-T/2), 0, z), N, form=form2 if i == n-1 else None, splits=[(e*L/2, f*w*.27, e*(L/2-u(.07, .17)), u(.0010, .0018), .005) for e in (-1, 1) for f in (-1, 1) if u(0, 1) < .45])
     for a in (-1, 1):
         for b in (-1, 1): add((H-.03, q, q), (0, 0, 1), (1, 0, 0), (0, 1, 0), (a*(X/2-T-q/2-.0001), b*(Y/2-T-q/2-.0001), .012+(H-.03)/2), segs=8, back=1, fine=.7)

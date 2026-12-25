@@ -6,16 +6,19 @@ on:
     branches: [main]
     paths: ['fine/trial.txt']
 permissions: {contents: read}
-concurrency: {group: families, cancel-in-progress: false}
+concurrency: {group: trial, cancel-in-progress: false}
 env: {PROPS_VENV: /tmp/pv, UV_PYTHON_INSTALL_DIR: /tmp/pv-python, PROPS_SCANS: /tmp/scans}
 jobs:
   scans: # brought once from their own sites, then kept for all machines
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs: {pieces: "${{ steps.p.outputs.pieces }}"}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
       - run: python3 tools/check.py
+      - id: p # the line `pieces` in fine/trial.txt
+        run: python3 -c "import re,json; print('pieces='+json.dumps(re.findall('[a-z_]+', open('fine/trial.txt').read().split('pieces:')[1].splitlines()[0])))" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with: {path: /tmp/scans, key: "scans-${{ hashFiles('fine/sources.json') }}"}
       - run: python3 tools/scans.py /tmp/scans
@@ -26,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 20
-      matrix: {piece: [crate, bench, ladder, fence, block, hive, bucket, stool]}
+      matrix: {piece: "${{ fromJSON(needs.scans.outputs.pieces) }}"}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}

@@ -32,6 +32,13 @@ def look(a, uv):
     h, w = a.shape; x = (uv[:, 0] % 1)*w-.5; y = (uv[:, 1] % 1)*h-.5; i = np.floor(x).astype(int); j = np.floor(y).astype(int); s = (x-i).astype(np.float32); t = (y-j).astype(np.float32); g = lambda j, i: a[j % h, i % w]
     return (g(j, i)*(1-s)+g(j, i+1)*s)*(1-t)+(g(j+1, i)*(1-s)+g(j+1, i+1)*s)*t
 
+# ---- age: the same piece new, used or old. `<piece>_new` and `<piece>_old` as a name
+AGES = {'new': dict(ch=(.45, .22, .10, .35, .35, .35, .30), deep=.35, tone=1.14, grey=-.10, dents=.4, rough=.6, seed=101, foot=.35), 'used': dict(ch=(1,)*7, deep=1.0, tone=1.0, grey=0.0, dents=1.0, rough=1.0, seed=0, foot=1.0), 'old': dict(ch=(.9, 1.5, 1.7, 1.0, 1.35, 1.4, 1.3), deep=1.45, tone=.90, grey=.20, dents=1.7, rough=1.35, seed=202, foot=1.3)}
+AGE = dict(AGES['used'], name='used')
+def load(name):
+    """the piece as a dictionary; its age is set for everything that is made afterwards"""
+    base, _, age = name.partition('_'); AGE.update(AGES[age or 'used'], name=age or 'used'); p = runpy.run_path(os.path.join(R, 'fine', base+'.py')); p['FOOT'] *= AGE['foot']; return p
+
 # ---- life: what happened to the piece, in metres in the piece's own space, so that a mark runs on from board to board
 POLISH, GRIME, BLEACH, RAW, DARK, WEAR = range(6)
 def seg(q, a, b):
@@ -39,15 +46,15 @@ def seg(q, a, b):
     d = b-a; t = ((q-a)@d)/max(d@d, 1e-12); return np.linalg.norm(q-a-np.clip(t, 0, 1)[:, None]*d, axis=1), t
 class Life:
     """each word adds one event; apply() gives six channels and the depth that was lost"""
-    def __init__(s, seed=1): s.E, s.R, s.seed = [], np.random.default_rng(seed), seed
-    def add(s, ch, f, depth=0.0, rag=.35):
-        """anything: f(points, normals) gives 0 to 1; rag = how torn its border is"""
+    def __init__(s, seed=1): s.E, s.R, s.seed, s.K = [], np.random.default_rng(seed+AGE['seed']), seed, []
+    def add(s, ch, f, depth=0.0, rag=.35, always=False):
+        """anything: f(points, normals) gives 0 to 1; rag = how torn its border is; always = made on purpose, the same at every age"""
         k = s.seed*17+len(s.E)
         def e(w, n, C, D):
             m = np.asarray(f(w, n), np.float32)
             if not m.any(): return
             m = np.clip(m*(1+rag*noise(w, 28, k)+rag*.8*noise(w, 95, k+1)), 0, 1); C[:, ch] = np.maximum(C[:, ch], m); D -= depth*m
-        s.E.append(e); return s
+        (s.K if always else s.E).append(e); return s
     def rub(s, line, r, amount=1.0, depth=0.0, face=None):
         """hands, rope or cloth along a line: darker, shining, a little lower"""
         L = np.asarray(line, float); fc = None if face is None else np.asarray(face, float)
@@ -105,12 +112,17 @@ class Life:
     def apply(s, w, n):
         C = np.zeros((len(w), 7), np.float32); D = np.zeros(len(w), np.float32)
         for e in s.E: e(w, n, C, D)
+        C = np.clip(C*np.array(AGE['ch'], np.float32), 0, 1); D *= AGE['deep']
+        for e in s.K: e(w, n, C, D)
         return C, D
 
 # ---- parts
 class Part:
     def __init__(s, kind, size, warp, seed, wood='wood_planks', strip=None, mat='side', cap='end', shape=None, edge=.003, tone=(1, 0), nails=(), cracks=2, dents=6, segs=5, around=16, rough=1.0, cross=1, rings=1, wander=.0018, form=None, tool=None, tight=False, splits=(), life=None, weather=1.0, back=1.0, fine=1.0, bark=None):
-        s.__dict__.update(locals()); s.R = np.random.default_rng(seed*7919+13); s.extra = []
+        if AGE['name'] == 'new': splits, cracks = (), 0
+        if AGE['name'] == 'old': cracks = cracks+1 if cracks else 0; splits = [(x0, y0, x1+(x1-x0)*.25, w*1.3, d*1.3) for x0, y0, x1, w, d in splits]
+        tone = (tone[0]*AGE['tone'], float(np.clip(tone[1]+AGE['grey'], 0, .8))); dents = int(round(dents*AGE['dents'])); rough = rough*AGE['rough']
+        s.__dict__.update(locals()); s.R = np.random.default_rng(seed*7919+13+AGE['seed']); s.extra = []; s.over = None
         w, L = STRIPS[wood]; k = strip if strip is not None else int(s.R.integers(len(L)-1)); s.vc = 1-(L[k]+L[k+1])/2; s.vw = (L[k+1]-L[k])*w-.014; s.scanw = w; ln = size[0] if kind == 'box' else size[1] if mat == 'side' else size[0]; s.u0 = float(s.R.uniform(.03, max(.031, .97-size[0]/w))); s.fl = (1, -1)[int(s.R.integers(2))]; s.eo = s.R.uniform(-.09, .09, 2)
         W = size[1] if kind == 'box' else .1
         s.crk = [(int(s.R.integers(2))*2-1, float(s.R.uniform(-.38, .38))*W, float(s.R.uniform(.12, .45))*size[0], float(s.R.uniform(.0005, .0011)), float(s.R.uniform(.0015, .004)), int(s.R.integers(2))*2-1) for _ in range(cracks)]
@@ -235,7 +247,7 @@ def make(name, V, F, U, X, S, M, K, tone):
 
 class Rope:
     """three laid strands along a line; the game model is one tube"""
-    def __init__(s, line, r, seed, tone=1.0, pitch=None): s.line, s.r, s.seed, s.tone, s.pitch, s.extra, s.life = np.array(line, float), r, seed, (tone, 0), pitch or r*7.5, [], None
+    def __init__(s, line, r, seed, tone=1.0, pitch=None): s.line, s.r, s.seed, s.tone, s.pitch, s.extra, s.life, s.over = np.array(line, float), r, seed, (tone*AGE['tone'], 0), pitch or r*7.5, [], None, None
     def marks(s, w, high): C = s.life.apply(w, w*0)[0] if high and s.life is not None else np.zeros((len(w), 7)); return np.concatenate([np.zeros((len(w), 3)), C[:, :6], w, w*0], 1)
     def path(s, step):
         P = s.line; d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; n = max(4, int(d[-1]/step)); t = np.linspace(0, d[-1], n+1); Q = np.stack([np.interp(t, d, P[:, i]) for i in range(3)], 1)
@@ -394,11 +406,11 @@ def low(parts, px):
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:]; opt = lambda n, d: a[a.index(n)+1] if n in a else d
     do, name = a[0], a[1]; OUT = os.path.abspath(opt('--out', 'results')); px = int(opt('--px', 2048)); step = float(opt('--step', .001)); os.makedirs(OUT, exist_ok=True); t0 = time.time()
-    sys.modules['fine'] = sys.modules['__main__']; bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; piece = runpy.run_path(os.path.join(R, 'fine', name+'.py')); parts = piece['parts'](); L, k = low(parts, px)
+    sys.modules['fine'] = sys.modules['__main__']; bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; piece = load(name); parts = piece['parts'](); L, k = low(parts, px)
     if do in ('bake', 'high'):
         what = a[2] if do == 'bake' else 'look'; mats = materials(piece['WOOD'], piece['FOOT'], 1, piece.get('BARK', False)); H = []; tri = 0
         for i, q in enumerate(parts):
-            H.append([x.mesh(step if n == 0 else .0004, True, f'high_{i:02d}_{n}')[0] for n, x in enumerate([q]+q.extra)])
+            H.append([x.mesh(step, True, f'high_{i:02d}_o{n}')[0] for n, x in enumerate(q.over or [q])][::1]+[x.mesh(.0004, True, f'high_{i:02d}_{n+1}')[0] for n, x in enumerate(q.extra)])
             for o in H[-1]: [o.data.materials.append(m[0]) for m in mats]; tri += sum(len(p.vertices)-2 for p in o.data.polygons) if len(o.data.polygons) < 5000 else 2*len(o.data.polygons)
         print(f'HIGH {tri} triangles, {len(parts)} parts, {k:.0f} pixels a metre, {time.time()-t0:.0f} s', flush=True)
         for m, g, ch, pb, em, o in mats:
@@ -410,7 +422,7 @@ if __name__ == '__main__':
         im = bpy.data.images.new(what, px, px, float_buffer=False); im.colorspace_settings.name = 'sRGB' if what == 'colour' else 'Non-Color'; gm, t = nodes('game'); x = t.nodes.new('ShaderNodeTexImage'); x.image = im; t.nodes.active = x
         for o in L: o.data.materials.append(gm); o.data.polygons.foreach_set('material_index', np.zeros(len(o.data.polygons), np.int32)); o.hide_render = True
         b = sc.render.bake; b.use_selected_to_active = True; b.cage_extrusion = piece.get('CAGE', .010); b.max_ray_distance = .035; b.margin = 4; b.margin_type = 'EXTEND'; b.use_clear = False
-        one = next(((i, 1) for i, q in enumerate(parts) if q.extra), None); todo = [(o, H[i]) for i, o in enumerate(L[:len(parts)])]+([(L[len(parts)], [H[one[0]][1]])] if one else [])
+        one = next(((i, 1) for i, q in enumerate(parts) if q.extra), None); todo = [(o, H[i]) for i, o in enumerate(L[:len(parts)])]+([(L[len(parts)], [H[one[0]][-len(parts[one[0]].extra)]])] if one else [])
         for i, (o, src) in enumerate(todo):
             for q in sc.objects: q.select_set(False)
             o.hide_render = False; [q.select_set(True) for q in src]; o.select_set(True); bpy.context.view_layer.objects.active = o

@@ -2,13 +2,13 @@
 Needs Blender on the path as `blender`, or BLENDER. The places of the near pictures stand in fine/trial.txt: piece height c:azimuth,elevation,x,y,z d:... (x y z = share of the box)"""
 import sys, os, math, json, subprocess, runpy
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-def line(piece): return next(l.split() for l in open(os.path.join(R, 'fine', 'trial.txt')) if l.split()[:1] == [piece])
+def line(piece): return next(l.split() for l in open(os.path.join(R, 'fine', 'trial.txt')) if l.split()[:1] == [piece.partition('_')[0]])
 def inside(what, piece, out):
     import bpy
     from mathutils import Vector as V
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
     if what == 'low':
-        sys.path.insert(0, os.path.join(R, 'tools')); import fine; O, k = fine.low(runpy.run_path(os.path.join(R, 'fine', piece+'.py'))['parts'](), 2048); m = bpy.data.materials.new('M_'+piece); [o.select_set(True) for o in O]
+        sys.path.insert(0, os.path.join(R, 'tools')); import fine; O, k = fine.low(fine.load(piece)['parts'](), 2048); m = bpy.data.materials.new('M_'+piece); [o.select_set(True) for o in O]
         bpy.context.view_layer.objects.active = O[0]; bpy.ops.object.join(); o = bpy.context.object; o.name = o.data.name = piece; o.data.materials.clear(); o.data.materials.append(m); bpy.ops.export_scene.gltf(filepath=f'{out}/{piece}.glb', export_format='GLB'); print('DENS', piece, round(k), 'pixels a metre at 2048', [round(x, 3) for x in o.dimensions]); return
     with bpy.data.libraries.load(f'{out}/{piece}.blend') as (x, y): y.objects = x.objects
     M = [o for o in y.objects if o.type == 'MESH']; [sc.collection.objects.link(o) for o in y.objects]; bpy.context.view_layer.update(); P = [o.matrix_world @ V(c) for o in M for c in o.bound_box]; lo = V([min(p[i] for p in P) for i in range(3)]); hi = V([max(p[i] for p in P) for i in range(3)])

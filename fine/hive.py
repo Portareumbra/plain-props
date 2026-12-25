@@ -1,6 +1,6 @@
 """A log hive: a hollow trunk with bark, two split logs below, three boards on top, cords."""
 import math, numpy as np
-from fine import Part, Rope, Life, at, noise, cloven, stick, turns, POLISH, GRIME, BLEACH, RAW, DARK, WEAR
+from fine import AGE, Part, Rope, Life, at, noise, cloven, stick, turns, POLISH, GRIME, BLEACH, RAW, DARK, WEAR
 WOOD, FOOT, BARK, CAGE = 'wood_planks', .05, True, .014
 H, r, Z = .56, .160, .072
 SHAPE = lambda th, t: 1+.045*np.cos(2*th+.9)+.030*np.cos(3*th+2.2)+.012*np.cos(8*th+3*t)+.05*(t-.5)**2-.03*t+.055*np.exp(-((th-.7)/.35)**2-((t-.33)/.09)**2)
@@ -8,7 +8,7 @@ def parts():
     R = np.random.default_rng(13); u = lambda a, b: float(R.uniform(a, b)); L = Life(18); P = []; top = Z+H; F = np.array([0, -1., 0]); y = -r*1.0
     holes = [(-.034, Z+.150), (.030, Z+.158), (-.004, Z+.212)]
     for x, z in holes:                                                                                                                                                                     # 1
-        L.add(6, lambda w, n, x=x, z=z: np.clip((.0125-np.hypot(w[:, 0]-x, w[:, 2]-z))/.0025, 0, 1)*(w[:, 1] < -.05), .016, .08); L.add(POLISH, lambda w, n, x=x, z=z: np.exp(-((np.hypot(w[:, 0]-x, w[:, 2]-z)-.012)/.020)**2)*(w[:, 1] < -.05), .0006); L.add(DARK, lambda w, n, x=x, z=z: .75*np.exp(-(np.hypot(w[:, 0]-x, (w[:, 2]-z+.012)*.7)/.040)**2)*(w[:, 1] < -.05))
+        L.add(6, lambda w, n, x=x, z=z: np.clip((.0125-np.hypot(w[:, 0]-x, w[:, 2]-z))/.0025, 0, 1)*(w[:, 1] < -.05), .016, .08, True); L.add(POLISH, lambda w, n, x=x, z=z: np.exp(-((np.hypot(w[:, 0]-x, w[:, 2]-z)-.012)/.020)**2)*(w[:, 1] < -.05), .0006); L.add(DARK, lambda w, n, x=x, z=z: .75*np.exp(-(np.hypot(w[:, 0]-x, (w[:, 2]-z+.012)*.7)/.040)**2)*(w[:, 1] < -.05))
     L.runs(top+.002, .24, .9, 34, DARK).runs(top, .13, .7, 60, GRIME)                                                                                                                      # 2
     L.add(DARK, lambda w, n: .9*np.clip(1-np.abs(w[:, 2]-top)/.010, 0, 1)*np.clip(.6+noise(w, 25, 4), 0, 1)*(np.abs(n[:, 2]) < .7)); L.sun((.15, -.3, 1), .95, lambda w, n: w[:, 2] > top-.005)
     for _ in range(12): a = u(-2.6, -.5); L.knock((r*math.cos(a), r*math.sin(a), top-u(.004, .03)), u(.008, .018), u(.002, .006))                                                          # 3

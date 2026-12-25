@@ -1,6 +1,6 @@
 """A three-legged stool: a hewn round seat worn hollow, legs set through it and wedged, three rungs."""
 import math, numpy as np
-from fine import Part, Life, at, noise, POLISH, GRIME, BLEACH, RAW, DARK, WEAR
+from fine import AGE, Part, Life, at, noise, POLISH, GRIME, BLEACH, RAW, DARK, WEAR
 WOOD, FOOT = 'wood_planks', .045
 CUT = -.043          # the slab opened along its grain (x), this far from the middle
 def life(r, H, T, feet):
@@ -25,7 +25,7 @@ def life(r, H, T, feet):
     return L
 def parts():
     R = np.random.default_rng(23); u = lambda a, b: float(R.uniform(a, b)); H, r, T = .44, .168, .046; P = []; feet = []; z0 = H-T/2
-    def seat(p): q = np.hypot(p[:, 1], p[:, 2])/r; a = np.arctan2(p[:, 2], p[:, 1]); d = (.015*np.clip(1-q*q, 0, 1)+np.clip(q-.55, 0, 1)**1.5*(.050*np.exp(-((a+1.05)/.62)**2)+.024*np.exp(-((a-2.0)/.5)**2)+.012*np.cos(3*a+1)**2))*np.clip(p[:, 0]/T*2, 0, 1); s = .10*np.clip(q-.62, 0, 1)*r*np.clip(-p[:, 0]/T*2, 0, 1); return np.stack([p[:, 1], p[:, 2], z0+p[:, 0]-d+s], 1)
+    def seat(p): q = np.hypot(p[:, 1], p[:, 2])/r; a = np.arctan2(p[:, 2], p[:, 1]); d = (.015*np.clip(1-q*q, 0, 1)+AGE['deep']*np.clip(q-.55, 0, 1)**1.5*(.050*np.exp(-((a+1.05)/.62)**2)+.024*np.exp(-((a-2.0)/.5)**2)+.012*np.cos(3*a+1)**2))*np.clip(p[:, 0]/T*2, 0, 1); s = .10*np.clip(q-.62, 0, 1)*r*np.clip(-p[:, 0]/T*2, 0, 1); return np.stack([p[:, 1], p[:, 2], z0+p[:, 0]-d+s], 1)
     # first the places of the legs, the life needs them
     for i in range(3): a = 2*math.pi*i/3+.35; o = np.array([.62*r*math.cos(a), .62*r*math.sin(a), 0]); feet.append((np.array([1.12*r*math.cos(a), 1.12*r*math.sin(a), 0.]), o+(0, 0, H-.0040)))
     l = life(r, H, T, feet)

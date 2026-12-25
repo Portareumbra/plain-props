@@ -1,10 +1,10 @@
 """A bench: one split plank on four legs that come through it, three rungs."""
 import math, numpy as np
-from fine import Part, Life, at, nail, noise, stick, POLISH, GRIME, BLEACH, RAW, DARK, WEAR
+from fine import AGE, Part, Life, at, nail, noise, stick, POLISH, GRIME, BLEACH, RAW, DARK, WEAR
 WOOD, FOOT = 'wood_planks', .045
 X, Y, H, T = 1.22, .285, .435, .052
 SIT = (-.31, .27)
-low = lambda x, y: sum(.0085*np.exp(-((x-c)/.17)**2-((y+.01)/.12)**2) for c in SIT)
+low = lambda x, y: AGE['deep']**.5*sum(.0085*np.exp(-((x-c)/.17)**2-((y+.01)/.12)**2) for c in SIT)
 def life():
     L = Life(12); R = L.R; U = (0, 0, 1); F = (0, -1, 0); top = lambda w, n: (w[:, 2] > H-.022)*np.clip(n[:, 2]*2, 0, 1)
     for c in SIT: L.add(POLISH, lambda w, n, c=c: .95*np.exp(-((w[:, 0]-c)/.17)**2-((w[:, 1]+.02)/.13)**4)*top(w, n), .0004)                                              # 1

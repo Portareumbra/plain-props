@@ -1,6 +1,6 @@
 """A ladder: two peeled poles, eight rungs set through them, a cord round a split."""
 import math, numpy as np
-from fine import Rope, Life, noise, stick, turns, POLISH, GRIME, BLEACH, RAW, DARK, WEAR
+from fine import AGE, Rope, Life, noise, stick, turns, POLISH, GRIME, BLEACH, RAW, DARK, WEAR
 WOOD, FOOT = 'wood_planks', .08
 H = 2.42
 def parts():
@@ -13,6 +13,7 @@ def parts():
     z = .27; k = 0
     while z < H-.10:
         a, b = poles[0].mid(z+u(-.006, .006)), poles[1].mid(z+u(-.006, .006)); d = (b-a)/np.linalg.norm(b-a); new = k == 4; o = u(.034, .044); deep = (.0050, .0062, .0055, .0035, 0, .002, .0015, .001)[k]          # 1 4
+        deep *= AGE['deep']**.7
         def tread(p, deep=deep): q = p.copy(); q[:, 2] = np.minimum(p[:, 2], .0150-deep*np.exp(-(p[:, 0]/.11)**4)); return q
         P.append(stick(a-d*o, b+d*o, .0165 if new else .0148, .0160 if new else .0140, 820+k, .003, 1, wood=WOOD, tone=(1.32, .2) if new else (u(.62, .85), u(.2, .35)), tool='knife', life=L, form=tread, dents=10))
         if deep > .001: L.rub([a+d*.09+(0, 0, .012), b-d*.09+(0, 0, .012)], .014, min(1, deep*250), .0003)

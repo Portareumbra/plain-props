@@ -18,7 +18,7 @@ jobs:
         with: {persist-credentials: false}
       - run: python3 tools/check.py
       - id: p # the line `pieces` in fine/order.txt
-        run: python3 -c "import re,json; print('pieces='+json.dumps(re.findall('[a-z]+', open('fine/order.txt').read().split('pieces:')[1].splitlines()[0])))" >> "$GITHUB_OUTPUT"
+        run: python3 -c "import re,json; print('pieces='+json.dumps(re.findall('[a-z_]+', open('fine/order.txt').read().split('pieces:')[1].splitlines()[0])))" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with: {path: /tmp/scans, key: "scans-${{ hashFiles('fine/sources.json') }}"}
       - run: python3 tools/scans.py /tmp/scans
