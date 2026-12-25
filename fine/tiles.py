@@ -5,7 +5,7 @@ from shapes import Bench, Lathe, soft
 WOOD, FOOT, CLAY = 'wood_planks', .02, True
 X, Y, T = .46, .34, .019
 TURN = np.array([[.8, .36, .48], [-.6, .48, .64], [0, -.8, .6]])
-def life(): L = Life(55); L.add(BLEACH, lambda w, n: .85*np.clip((noise(w, 9, 3)+.55*noise(w@TURN, 27, 4)+.45*noise(w, 71, 8)+.40*noise(w@TURN, 190, 9)-.30)*3, 0, 1)*(n[:, 2] > .2)).add(DARK, lambda w, n: .6*np.clip(noise(w, 5, 5)*1.8, 0, 1)); L.drag((0, 0, .1), (1, .1, 0), (0, .15, 0), (0, 0, 1), 20, .2, (.0007, .0012), (.0002, .0006), .3); return L.ground(.03, .8)          # 1 2 3
+def life(): L = Life(55); L.add(BLEACH, lambda w, n: .85*np.clip((noise(w, 9, 3)+.55*noise(w@TURN, 27, 4)+.45*noise(w, 71, 8)+.40*noise(w@TURN, 190, 9)-.55)*4, 0, 1)*(n[:, 2] > .2)).add(DARK, lambda w, n: .6*np.clip(noise(w, 5, 5)*1.8, 0, 1)); L.drag((0, 0, .1), (1, .1, 0), (0, .15, 0), (0, 0, 1), 20, .2, (.0007, .0012), (.0002, .0006), .3); return L.ground(.03, .8)          # 1 2 3
 def parts():
     l = life(); B = Bench(55, l); u = B.u; P = B.P
     for i in range(3):
