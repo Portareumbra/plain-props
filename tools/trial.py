@@ -24,7 +24,7 @@ def inside(what, piece, out):
 if '--inside' in sys.argv: inside(*sys.argv[sys.argv.index('--inside')+1:][:3]); sys.exit(0)
 if __name__ == '__main__':
     piece, out = sys.argv[1], os.path.abspath(sys.argv[2]); step = sys.argv[3] if len(sys.argv) > 3 else '.0014'; os.makedirs(out, exist_ok=True); h = float(line(piece)[1]); T = f'{out}/{piece}_task.json'; me = os.path.abspath(__file__); say = []
-    json.dump(dict(name=piece, parts=[dict(name=piece)], size=[None, None, h or None], triangles=[2000, 40000], tolerance=.06), open(T, 'w'))
+    json.dump(dict(name=piece, parts=[dict(name=piece, origin_check=dict(foot=True))], size=[None, None, h or None], triangles=[2000, 40000], tolerance=.06), open(T, 'w'))
     for c in ([me, '--', '--inside', 'low', piece, out], [R+'/tools/gate.py', '--', T, f'{out}/{piece}.glb', '--samples', '16'], [R+'/tools/fine.py', '--', 'high', piece, '--out', out, '--step', step], [me, '--', '--inside', 'see', piece, out]):
         r = subprocess.run([os.environ.get('BLENDER', 'blender'), '-b', '--factory-startup', '--python-exit-code', '1', '-P', *c], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
         for l in r.stdout.splitlines():

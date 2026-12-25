@@ -4,7 +4,7 @@
 1. Two places are sat hollow and shine; between them the wood stayed rough and grey.
 2. Knees and hands wear the front edge: pale and round there.
 3. The plank opened from both ends along the grain, one end far in.
-4. Jugs stood at one end: two dark rings and a spill.
+4. Jugs stood at one end: two dark rings.
 5. A child cut lines into the other end.
 6. Feet rest on the front rung: flat on top, shining. One leg is new and pale.
 7. It is dragged by one end: feet frayed, dark from wet ground. Sun from the front has made the front edge silver.

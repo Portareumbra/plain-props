@@ -13,7 +13,7 @@ def life(X, Y, H):
     for z in (H-.105, H-.215, H-.325): L.runs(z, .055, .75, 55)                                                      # 7
     L.ground(.060, .85)
     L.sun((.15, -.55, .85), .95, lambda w, n: np.clip((w[:, 2]-.10)/.30, 0, 1)*np.where((np.abs(w[:, 0]) < X/2-.022) & (np.abs(w[:, 1]) < Y/2-.022), .15, 1))       # 8
-    L.spill([(-.215, y+.02, H), (-.213, y, H-.05), (-.218, y, H-.14), (-.214, y, H-.25)], .010, .9).spill([(-.196, y+.01, H), (-.198, y, H-.04), (-.194, y, H-.13)], .007, .8).spill([(-.23, y+.02, H-.002), (-.19, y+.01, H-.006)], .017, .85).ring((-.15, .05, .031), .062).ring((.12, -.04, .031), .062)       # 9
+    L.spill([(-.23, y+.02, H-.002), (-.19, y+.01, H-.006)], .017, .85).ring((-.15, .05, .031), .062).ring((.12, -.04, .031), .062)       # 9
     return L
 def parts():
     R = np.random.default_rng(5); u = lambda a, b: float(R.uniform(a, b)); X, Y, H, T, n = .74, .46, .44, .019, 4; q = .036; P = []; w = (H-.012-.004*(n-1))/n; k = [100]; use = list(R.permutation(9)); l = life(X, Y, H)
@@ -41,8 +41,8 @@ def parts():
     for i in range(m): add((X-2*T-.004, bw, .016), (1, 0, 0), (0, 1, 0), (0, 0, 1), (0, -(Y-2*T-.004)/2+(bw+.003)*(i+.5), .022), segs=12, back=.45)
     for a in (-1, 1): add((Y*.97, .055, .018), (0, 1, 0), (-1, 0, 0), (0, 0, 1), (a*X*.31, 0, .0045), segs=12, back=1, fine=.6)
     for a in (-1, 1):
-        x = a*(X/2+.0045); z = H*.70; h = .085; L = []
-        for t in np.linspace(0, 1, 15)[::-1]: L.append((a*(X/2+.013), -h-.013*math.cos(9.5*t), z+.013*math.sin(9.5*t)-.002))
-        L = L[:-1]+[(x+a*(.010+.030*math.sin(math.pi*t)), -h+2*h*t, z-.075*math.sin(math.pi*t)**.75) for t in np.linspace(0, 1, 22)]+[(a*(X/2+.013), h+.013*math.cos(9.5*t), z+.013*math.sin(9.5*t)-.002) for t in np.linspace(0, 1, 15)[1:]]
+        x = a*(X/2-.0020); z = H*.70; h = .085; L = []
+        for t in np.linspace(0, 1, 15)[::-1]: L.append((a*(X/2+.0065), -h-.013*math.cos(9.5*t), z+.013*math.sin(9.5*t)-.002))
+        L = L[:-1]+[(x+a*(.010+.030*math.sin(math.pi*t)), -h+2*h*t, z-.075*math.sin(math.pi*t)**.75) for t in np.linspace(0, 1, 22)]+[(a*(X/2+.0065), h+.013*math.cos(9.5*t), z+.013*math.sin(9.5*t)-.002) for t in np.linspace(0, 1, 15)[1:]]
         P.append(Rope(L, .0078, 500+a, u(.9, 1.1))); P[-1].life = Life(40).rub([(x+a*.03, -.03, z-.07), (x+a*.03, .03, z-.07)], .035, 1.0).ground(.05)
     return P

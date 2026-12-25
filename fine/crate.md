@@ -11,5 +11,5 @@
 6. One board was replaced: younger and paler, a little too narrow, so a wide gap stays above it.
 7. Rain: rust runs down from the nails, dirt runs down from the gaps, mud splashed up to a hand's width.
 8. Sun: top edges and the upper front have gone silver, the inside stayed brown.
-9. A jar leaked over the rim: one dark run down the front. Inside, two dark rings.
+9. A jar leaked: a dark spot on the rim. Inside, two dark rings.
 **Seen from 3 m:** uneven boards, the gap, the pale board, the broken corner, dark foot and silver top. **1 m:** splits, run of oil, scratches with a direction, rope. **30 cm:** pores, scoops of the adze, rust, shine on the rim.

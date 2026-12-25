@@ -17,13 +17,13 @@ def parts():
     def billet(i, rr, kind, L0, lift, yaw, o, roll=0.0, tone=(1.18, .12)):
         if kind == 4: c = (-rr*.42, -rr*.42); cuts = [(math.pi, rr*.40), (-math.pi/2, rr*.40)]
         else: c = (0, -rr*.36); cuts = [(-math.pi/2, rr*.34)]
-        sh, bk = cloven(rr, c, cuts); th = np.linspace(-math.pi, math.pi, 240); g = lambda t, s: sh(t, s)*(1+.030*np.sin(9*s+i)+.022*np.sin(21*s+3*t+i)); down = (rr*sh(th, .5)*np.sin(th+roll)).min()
+        sh, bk = cloven(rr, c, cuts); th = np.linspace(-math.pi, math.pi, 240); g = lambda t, s: sh(t, s)*(1+.030*np.sin(9*s+i)+.022*np.sin(21*s+3*t+i)); down = min((rr*g(th, t)*np.sin(th+roll)).min() for t in np.linspace(0, 1, 9))
         k, e = math.radians(yaw), math.radians(lift); d = np.array([math.cos(k)*math.cos(e), math.sin(k)*math.cos(e), math.sin(e)]); y = np.array([-math.sin(k), math.cos(k), 0]); z = np.cross(d, y); y2 = y*math.cos(roll)+z*math.sin(roll); z2 = -y*math.sin(roll)+z*math.cos(roll); o = np.array(o, float)
-        if lift < 80: o[2] = -down*math.cos(e)*1.03+L0/2*math.sin(e)
+        if lift < 80: o[2] = -down*math.cos(e)-.0006+L0/2*math.sin(e)
         s = Life(60+i); s.ground(.012, .5)
         s.add(BLEACH, lambda w, n: .35*np.clip(.3+noise(w, 9, i), 0, 1)); f = at(d, y2, z2, o, u(-.006, .006), u(-7, 7), L0)
         for a in (-1, 1):
-            for _ in range(2): v = f(np.array([[a*L0/2, rr*u(-.2, .3), rr*u(-.2, .2)]]))[0]; s.split(v, v-a*d*u(.05, .13), u(.0010, .0020), .007, y2); s.split(v, v-a*d*u(.04, .10), u(.0010, .0020), .007, z2)
+            for _ in range(1): v = f(np.array([[a*L0/2, rr*u(-.2, .3), rr*u(-.2, .2)]]))[0]; s.split(v, v-a*d*u(.05, .13), u(.0010, .0020), .007, y2)
         P.append(Part('cyl', (L0, rr), f, 1010+i, wood=WOOD, tone=tone, life=s, shape=g, bark=bk, edge=.004, around=26, segs=7, rings=2, dents=16, rough=1.4, form=lambda p, i=i, L0=L0: p+np.stack([np.sign(p[:, 0])*np.clip(np.abs(p[:, 0])/L0*8-3, 0, 1)*.007*noise(p*[0, 1, 1], 45, i), p[:, 0]*0, p[:, 0]*0], 1)))
     billet(0, .068, 2, .27, 90, 25, (.035, .02, H-.0085+.135)); billet(1, .078, 4, .34, 0, 12, (.02, -.315, 0), .5); billet(2, .070, 2, .36, 0, -38, (.40, -.17, 0), math.pi, (1.10, .2)); billet(3, .080, 4, .33, 0, 74, (-.335, -.10, 0), 2.6); billet(4, .066, 4, .35, 0, 28, (.40, .10, 0), .2, (1.25, .08)); billet(5, .072, 2, .32, 0, 100, (-.42, .19, 0), 0.0)
     for i in range(15):                                                                                                                                                                                                          # 6

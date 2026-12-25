@@ -11,7 +11,6 @@ def life():
     L.add(BLEACH, lambda w, n: .8*np.clip(1-sum(np.exp(-((w[:, 0]-c)/.19)**2) for c in SIT)+.4*noise(w*[.2, 1, 1], 40, 2), 0, 1)*top(w, n)); L.sun((0, -1, .5), .8, lambda w, n: w[:, 2] > H-T-.01)
     for c in SIT: L.add(WEAR, lambda w, n, c=c: .8*np.exp(-((w[:, 0]-c)/.16)**2)*np.clip(1-np.abs(w[:, 1]+Y/2-.004)/.014, 0, 1)*(w[:, 2] > H-.03)*np.clip(.6+noise(w, 20, 3), 0, 1), .0012)         # 2
     for x, y, r in ((.505, .035, .043), (.47, -.055, .036)): L.ring((x, y, H), r, U, .6)                                                                                    # 4
-    L.spill([(.54, .02, H), (.57, -.05, H), (.565, -.15, H-.02), (.565, -.15, H-T)], .007, .45)
     L.drag((-.53, -.03, H), (.25, 1, 0), (.045, 0, 0), U, 12, .10, (.0008, .0014), (.0008, .0018), .10); L.drag((-.02, 0, H), (1, .1, 0), (0, .1, 0), U, 26, .22, (.0006, .0010), (.0001, .0004), .5)        # 5
     for _ in range(22): L.knock((R.uniform(-X/2, X/2), R.choice([-1, 1])*Y/2, H-R.uniform(.002, .045)), R.uniform(.006, .016), R.uniform(.001, .004))
     L.ground(.06, .9).add(WEAR, lambda w, n: np.clip(1-w[:, 2]/.012, 0, 1)*np.clip(.3+1.5*noise(w, 60, 7), 0, 1), .0025); return L

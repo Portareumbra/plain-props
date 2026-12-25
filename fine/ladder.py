@@ -17,7 +17,7 @@ def parts():
         P.append(stick(a-d*o, b+d*o, .0165 if new else .0148, .0160 if new else .0140, 820+k, .003, 1, wood=WOOD, tone=(1.32, .2) if new else (u(.62, .85), u(.2, .35)), tool='knife', life=L, form=tread, dents=10))
         if deep > .001: L.rub([a+d*.09+(0, 0, .012), b-d*.09+(0, 0, .012)], .014, min(1, deep*250), .0003)
         if k == 2:                                                                                                                                                                         # 3
-            c = b; L.split(c+(-.002, -.027, .10), c+(.004, -.027, -.30), .0016, .008, (0, -1, 0))
-            for e, h in ((1, .052), (-1, -.052)): r = Rope(turns(c+(0, 0, h), (.0300, 0, 0), (0, .0300, 0), 5, (0, 0, .0088), 1.0, 16), .0044, 850+e, .85); r.life = Life(3).add(GRIME, lambda w, n: .5*np.clip(.4+noise(w, 50, 2), 0, 1)); P.append(r)
+            c = b; L.split(c+(-.002, -.027, .10), c+(.004, -.027, -.30), .0016, .008, (0, -1, 0), True)
+            for e, h in ((1, .052), (-1, -.052)): r = Rope(turns(c+(0, 0, h), (.0284, 0, 0), (0, .0284, 0), 5, (0, 0, .0088), 1.0, 16), .0044, 850+e, .85); r.life = Life(3).add(GRIME, lambda w, n: .5*np.clip(.4+noise(w, 50, 2), 0, 1)); P.append(r)
         z += u(.283, .300); k += 1
     return P

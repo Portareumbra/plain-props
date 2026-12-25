@@ -25,7 +25,7 @@ def parts():
     P.append(Part('box', (.385, .048, .019), at((0, 1, 0), (-1, 0, 0), (0, 0, 1), (.045, 0, top+t+.0085), 0, .6, .385), 1130, wood=WOOD, strip=4, tone=(.7, .3), tool='adze', edge=.003, segs=8, life=L, cracks=2, dents=10))
     L.rub([(-.12, -.20, top+t*.7), (.12, -.20, top+t*.7)], .022, .9)
     f = lambda z, o: [(m*math.cos(a), m*math.sin(a), z+.004*math.sin(2*a+z*30)+.0098*a/2/math.pi) for a in np.linspace(0, 4*math.pi, 90) for m in [r*float(SHAPE((a+math.pi) % (2*math.pi)-math.pi, (z-Z)/H))+o]]
-    for i, z in enumerate((Z+.070, Z+.445)): c = Rope(f(z, .0082), .0050, 1140+i, .75); c.life = Life(5).add(BLEACH, lambda w, n: .5*np.clip(.5+noise(w, 20, 2), 0, 1)); P.append(c)
+    for i, z in enumerate((Z+.070, Z+.445)): c = Rope(f(z, .0060), .0050, 1140+i, .75); c.life = Life(5).add(BLEACH, lambda w, n: .5*np.clip(.5+noise(w, 20, 2), 0, 1)); P.append(c)
     zt = top+t+.0245                                     # the cord over the lid, down to the upper ring
     for i, x in enumerate((-.105,)): 
         h = r*.99*math.sqrt(1-(x/r)**2); s = sum(w)/2+.012; line = [(x, -h-.013, Z+.448), (x, -h-.016, top-.05), (x, -s, top-.004), (x, -s-.001, top+t*.6), (x, -s+.012, top+t+.0055), (x, 0, top+t+.0052), (x, s-.012, top+t+.0055), (x, s+.001, top+t*.6), (x, s, top-.004), (x, h+.016, top-.05), (x, h+.013, Z+.448)]; P.append(Rope(line, .0052, 1150+i, .75)); P[-1].life = c.life

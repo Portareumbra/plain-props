@@ -71,13 +71,13 @@ class Life:
         for _ in range(n):
             m = np.asarray(c, float)+across*s.R.uniform(-1, 1)+along*s.R.normal(0, .3)*length; d = along+u*s.R.normal(0, fan); d /= np.linalg.norm(d); h = d*length*float(s.R.uniform(.12, .55)); s.scratch(m-h, m+h, float(s.R.uniform(*w)), float(s.R.uniform(*depth)), face, float(s.R.normal(0, .035)*np.linalg.norm(h)), ch, float(s.R.uniform(.35, 1)))
         return s
-    def split(s, a, b, w=.0016, depth=.006, face=None):
-        """the wood has opened: widest at a, closed at b, following the grain with a small wander; also over the edge"""
+    def split(s, a, b, w=.0016, depth=.006, face=None, mid=False):
+        """the wood has opened: widest at a, closed at b, following the grain with a small wander; also over the edge. mid = it starts within the wood, closed at both ends"""
         a, b = np.asarray(a, float), np.asarray(b, float); k = int(s.R.integers(1e6)); fc = np.asarray(face if face is not None else (0, 0, 1.), float); d = (b-a)/np.linalg.norm(b-a); side = np.cross(d, fc); side /= np.linalg.norm(side); L = np.linalg.norm(b-a)
         def e(W, n, C, D):
             t = ((W-a)@d)/L; i = np.nonzero((t > -.2) & (t < 1) & (np.abs((W-a)@side) < .02) & (np.abs((W-a)@fc) < .06) & ((n@fc > .3) | (n@d < -.5)))[0]
             if not len(i): return
-            t = np.clip(t[i], 0, 1); q = np.stack([t*L, t*0, t*0], 1); x = (W[i]-a)@side-.0035*(noise(q, 16, k)-noise(q[:1]*0, 16, k))-.0010*noise(q, 70, k+1); g = np.sqrt(1-t); m = np.exp(-(x/(w*(.25+.75*g)))**2)*np.clip(g*2, 0, 1); C[i, 6] = np.maximum(C[i, 6], m); D[i] -= depth*m*g; lip = np.exp(-(x/(w*4))**2)*g; C[i, WEAR] = np.maximum(C[i, WEAR], .35*lip)
+            t = np.clip(t[i], 0, 1); q = np.stack([t*L, t*0, t*0], 1); x = (W[i]-a)@side-.0035*(noise(q, 16, k)-noise(q[:1]*0, 16, k))-.0010*noise(q, 70, k+1); g = np.sqrt((1-t)*(np.clip(t*4, 0, 1) if mid else 1)); m = np.exp(-(x/(w*(.25+.75*g)))**2)*np.clip(g*2, 0, 1); C[i, 6] = np.maximum(C[i, 6], m); D[i] -= depth*m*g; lip = np.exp(-(x/(w*4))**2)*g; C[i, WEAR] = np.maximum(C[i, WEAR], .35*lip)
         s.E.append(e); return s
     def runs(s, z, length, amount=.8, per=70, ch=GRIME, where=None):
         """what the rain takes along: thin tongues downwards from the height z on upright faces"""
@@ -179,7 +179,7 @@ class Part:
             if s.tool == 'adze' and s.kind == 'box':      # shallow scoops, one beside the other, each stroke a little off
                 row = np.floor(p[:, 1]/.034+.5+.25*noise(p, (4, 0, 0), sd+30)); x = p[:, 0]/.046+.37*row+.35*noise(p, (9, 0, 0), sd+31); D -= .0011*s.weather*(1-(2*(x-np.floor(x))-1)**2)*(1-np.clip(2*np.abs(p[:, 1]/.034-row), 0, 1)**2*.6)*flat*(np.abs(N[:, 2]) > .7)*np.clip(.6+noise(p, 11, sd+32), 0, 1)
             if s.tool == 'knife' and s.kind == 'cyl':     # long flats of the drawknife, each stroke ends in a small step
-                th = np.arctan2(p[:, 2], p[:, 1]); a = np.floor(th/2/math.pi*9); x = p[:, 0]/.11+a*.41+.3*noise(np.stack([p[:, 0], a*.31, a*0], 1), (7, 1, 1), sd+31); D -= .0009*(x-np.floor(x))*(sec == 'side')
+                th = np.arctan2(p[:, 2], p[:, 1]); a = th/2/math.pi*9; ed = np.clip((.5-np.abs(a-np.floor(a)-.5))*7, 0, 1); a = np.floor(a); x = p[:, 0]/.11+a*.41+.3*noise(np.stack([p[:, 0], a*.31, a*0], 1), (7, 1, 1), sd+31); fr = x-np.floor(x); D -= .0010*fr*np.clip((1-fr)/.22, 0, 1)**.7*ed*(sec == 'side')
             for x0, y0, x1, w, dep in s.splits:           # from an end or a nail along the grain, right through the board
                 t = np.clip((p[:, 0]-x0)/(x1-x0), 0, 1); on = (p[:, 0]-x0)*np.sign(x1-x0) > -.02; q = np.stack([p[:, 0], p[:, 0]*0, p[:, 0]*0], 1); line = y0+.0028*noise(q, 17, sd+40)+.0009*noise(q, 80, sd+41); k = np.exp(-((p[:, 1]-line)/(w*(.3+.8*np.sqrt(1-t))))**2)*np.clip(3*(1-t), 0, 1)*on*(np.abs(N[:, 1]) < .7); D -= dep*k*np.sqrt(1-t); cav = np.maximum(cav, k)
             if s.tight: D *= np.clip(np.abs(N[:, 2])*2-.6, 0, 1)
@@ -205,7 +205,7 @@ class Part:
     def core(s, p):
         q = p.copy()
         if s.kind == 'box': h = np.array(s.size)/2; m = h.min()*.7; return np.clip(q, -(h-m), h-m)
-        q[:, 1:] *= .5; q[:, 0] = np.clip(q[:, 0], -s.size[0]*.3, s.size[0]*.3); return q
+        q[:, 1:] *= .25; q[:, 0] = np.clip(q[:, 0], -s.size[0]*.3, s.size[0]*.3); return q
 
 LONG = .42
 ATTR = ('mark', 'life', 'life2', 'loc', 'bark')
@@ -336,7 +336,7 @@ def materials(wood, foot, samples, bark=False):
             else: pore = g.ramp(g.noise(520, 2, loc), .56, .70); year = g.noise(60, 4, loc); slow = g.noise(14, 3, loc)
             c = g.mix(1.0, c, g.mix(g.ramp(year, .30, .70), (.70, .66, .62), (1.20, 1.19, 1.17)), 'MULTIPLY'); c = g.mix(1.0, c, g.mix(g.ramp(slow, .32, .68), (.74, .71, .72), (1.26, 1.16, 1.02)), 'MULTIPLY'); c = g.mix(g.m('MULTIPLY', pore, .62), c, g.mix(1.0, c, (.30, .25, .21), 'MULTIPLY'))
             r = g.m('ADD', g.m('ADD', g.m('MULTIPLY', ro, .40), .27), g.m('MULTIPLY', pore, .14)); K = lambda f, col, rr, k=1.0: (g.mix(g.m('MULTIPLY', f, k), c, col), g.m('ADD', g.m('MULTIPLY', r, g.m('SUBTRACT', 1, g.m('MULTIPLY', f, k))), g.m('MULTIPLY', g.m('MULTIPLY', f, k), rr)))
-            if bark and kind == 'side': bv = g.n('ShaderNodeAttribute', attribute_name='bark').outputs['Vector']; bm = g.n('ShaderNodeSeparateXYZ'); g.l(bv, bm.inputs[0]); bm = bm.outputs[2]; c = g.mix(bm, c, g.hsv(g.img(BARK, 'diff.jpg', bv), g.m('SUBTRACT', 1.0, grey), .95)); r = g.m('ADD', g.m('MULTIPLY', r, g.m('SUBTRACT', 1, bm)), g.m('MULTIPLY', bm, .90))
+            if bark and kind == 'side': bv = g.n('ShaderNodeAttribute', attribute_name='bark').outputs['Vector']; bm = g.n('ShaderNodeSeparateXYZ'); g.l(bv, bm.inputs[0]); bm = bm.outputs[2]; c = g.mix(bm, c, g.hsv(g.img(BARK, 'diff.jpg', bv), g.m('SUBTRACT', 1.1, grey), .72)); bleach = g.m('MULTIPLY', bleach, g.m('SUBTRACT', 1, g.m('MULTIPLY', bm, .8))); r = g.m('ADD', g.m('MULTIPLY', r, g.m('SUBTRACT', 1, bm)), g.m('MULTIPLY', bm, .90))
             c, r = K(bleach, g.hsv(c, .42, 1.75), .80, .85)
             c, r = K(polish, g.mix(1.0, c, (.86, .73, .58), 'MULTIPLY'), .26, .92)
             worn = g.m('MAXIMUM', g.m('MULTIPLY', g.ramp(edge, .30, .90), g.ramp(fine, .34, .58, .25, 1)), wear); c, r = K(worn, g.mix(.35, g.mix(1.0, c, (2.1, 1.95, 1.75), 'MULTIPLY'), (.36, .235, .135)), .58, .62)
