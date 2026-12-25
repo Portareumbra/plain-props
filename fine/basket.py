@@ -13,7 +13,7 @@ def life():
     return L.sun((.2, -.6, 1), .55).add(DARK, lambda w, n: .6*np.clip(noise(w, 7, 6)*1.6-.2, 0, 1)*(r(w) < .19)*(w[:, 2] < .1))                                                              # 3
 def parts():
     l = life(); R = np.random.default_rng(61); rr, amp = .0033, .0042; w = amp+rr+.0006
-    O = soft([(.140, 0), (.158, .004), (.160, .016)]+[(float(rad(h, math.pi/2-.3))+w, h) for h in np.linspace(.03, H-.014, 9)]+[(float(rad(H, 1.27))+w+.004, H-.004), (float(rad(H, 1.27))+w+.001, H+.008)], 2)
+    O = soft([(.140, 0), (.158, .004), (.160, .016)]+[(float(rad(h, 0)/ob(0))+w, h) for h in np.linspace(.03, H-.014, 9)]+[(float(rad(H, 0)/ob(0))+w+.004, H-.004), (float(rad(H, 0)/ob(0))+w+.001, H+.008)], 2)
     f = lambda p: p*np.stack([ob(np.arctan2(p[:, 1], p[:, 0])), ob(np.arctan2(p[:, 1], p[:, 0])), np.ones(len(p))], 1)
     S = Lathe(O, 2*w-.001, .016, 611, (1, .85), l, 'straw', f, segs=(20, 9), around=44, back=.7); M = [(r-w-.0002, z) for r, z in O]; V = Lathe(M, .0010, .0085, 612, (1, .85), l, 'straw', f, void=True); hs = np.arange(.016, H-.004, 2*rr*.93); A = weave(rad, hs, NS, rr, amp, R)
     A += [(np.stack([rad(h, a)*np.cos(a), rad(h, a)*np.sin(a), h], 1), .0040) for a in (2*math.pi*np.arange(NS)/NS) for h in [np.linspace(.004, H, 40)]]

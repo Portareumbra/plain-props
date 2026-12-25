@@ -9,7 +9,7 @@ rad = lambda h, a: (.115+.085*np.clip(h/H, 0, 1)**.85)*ob(a)
 def life():
     L = Life(62); L.add(POLISH, lambda w, n: .9*np.exp(-((w[:, 2]-.27)/.14)**2)*np.clip(w[:, 1]*9-.4, 0, 1)).add(GRIME, lambda w, n: .85*np.clip(1-w[:, 2]/.06+.7*noise(w, 12, 4), 0, 1)).add(DARK, lambda w, n: .5*np.clip(1-w[:, 2]/.12+.6*noise(w, 9, 3), 0, 1)); return L.sun((.2, -.8, .8), .7)          # 1 2 3
 def parts():
-    l = life(); R = np.random.default_rng(62); rr, amp = .0040, .0050; w = amp+rr+.0006; q0 = lambda h: float(rad(h, math.pi/4-.02))
+    l = life(); R = np.random.default_rng(62); rr, amp = .0040, .0050; w = amp+rr+.0006; q0 = lambda h: float(rad(h, 0)/ob(0))
     O = soft([(q0(0)-.004, 0), (q0(0)+w, .005)]+[(q0(h)+w, h) for h in np.linspace(.03, H-.016, 9)]+[(q0(H)+w+.004, H-.004), (q0(H)+w+.001, H+.009)], 2); f = lambda p: p*np.stack([ob(np.arctan2(p[:, 1], p[:, 0]))]*2+[np.ones(len(p))], 1)
     S = Lathe(O, 2*w-.001, .020, 621, (.95, .9), l, 'straw', f, segs=(24, 10), around=44, back=.55); V = Lathe([(r-w-.0002, z) for r, z in O], .0010, .0095, 622, (1, .9), l, 'straw', f, void=True); hs = np.arange(.012, H-.004, 2*rr*.94); A = weave(rad, hs, NS, rr, amp, R, .0011, .016)
     A += [(np.stack([rad(h, a)*np.cos(a), rad(h, a)*np.sin(a), h], 1), .0048) for a in (2*math.pi*np.arange(NS)/NS) for h in [np.linspace(.004, H, 80)]]; a = np.linspace(0, 2*math.pi, 520); A += braid(np.stack([(rad(H, a)+.001)*np.cos(a), (rad(H, a)+.001)*np.sin(a), H+.0015+a*0], 1), .0108, 1)

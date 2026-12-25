@@ -14,4 +14,4 @@ def parts():
     B = []; s = 3.0
     while s < T-6.3:          # each stitch goes round its own coil and through the one below
         rk = C*s/2/math.pi+C*.45; u = np.linspace(0, 2*math.pi, 18); e = np.array([math.cos(s), math.sin(s), 0]); g = np.array([-math.sin(s), math.cos(s), 0]); sl = float((zc(rk+.003)-zc(rk-.003))/.006); v = e+np.array([0, 0, sl]); v /= np.linalg.norm(v); m = np.array([-e[0]*v[2], -e[1]*v[2], math.hypot(v[0], v[1])]); B.append((f(e*rk+np.array([0, 0, zc(rk)])+np.outer(np.cos(u), v)*C*.98+np.outer(np.sin(u), m)*(rr+.0012)+np.outer(np.sin(u/2+.8)*.0030, g)), .0021*R.uniform(.8, 1.2))); s += .0125/rk*R.uniform(.85, 1.15)
-    S.over = [Strands(A, 632, (1, .10), l), Strands(B, 633, (.88, .75), l, flat=1.0, around=7)]; return [S]
+    S.over = [Strands(A, 632, (1, .10), l), Strands(B, 633, (.88, .75), l, flat=1.0, around=7), Lathe(soft([(.120, .0050)]+[(r+.002, float(zc(r))-.0010) for r in np.linspace(.145, RM-.004, 7)], 2), .0010, .0062, 634, (1, .5), l, 'straw', f, void=True)]; return [S]
