@@ -1,0 +1,61 @@
+{
+ "licence": "CC0 1.0 (public domain) for every scan",
+ "scans": [
+  {
+   "name": "Wood Planks",
+   "by": "Amal Kumar",
+   "page": "https://polyhaven.com/a/wood_planks"
+  },
+  {
+   "name": "Weathered Brown Planks",
+   "by": "Dimitrios Savva and Rico Cilliers",
+   "page": "https://polyhaven.com/a/weathered_brown_planks"
+  },
+  {
+   "name": "TreeEnd004",
+   "by": "ambientCG",
+   "page": "https://ambientcg.com/view?id=TreeEnd004"
+  }
+ ],
+ "files": [
+  {
+   "to": "wood_planks/diff.jpg",
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/wood_planks/wood_planks_diff_4k.jpg",
+   "sha256": "fe10e7c311899ce8024b5f5f782b67fc41560143c4341e314536cd2833d877cd"
+  },
+  {
+   "to": "wood_planks/rough.jpg",
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/wood_planks/wood_planks_rough_4k.jpg",
+   "sha256": "aa39b2acc6ebb7f216ee3b802e131528e630d3a7eb9736b462f40f88da236804"
+  },
+  {
+   "to": "wood_planks/disp.png",
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/wood_planks/wood_planks_disp_4k.png",
+   "sha256": "3d1bb68fb900896512015c58d4dcdc8affd12fd5580e8c1559b26cb8f889f7dd"
+  },
+  {
+   "to": "weathered_brown_planks/diff.jpg",
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/weathered_brown_planks/weathered_brown_planks_diff_4k.jpg",
+   "sha256": "d7e5d7f7ed0f81614f997466c293f6ffb73951d0edbf713a1ebaf1431871e612"
+  },
+  {
+   "to": "weathered_brown_planks/rough.jpg",
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/weathered_brown_planks/weathered_brown_planks_rough_4k.jpg",
+   "sha256": "e9076e2093e701d33c0b980be4530b93fb4dd999b6b58ff0381fffe491ea0146"
+  },
+  {
+   "to": "weathered_brown_planks/disp.png",
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/weathered_brown_planks/weathered_brown_planks_disp_4k.png",
+   "sha256": "3ad13e09b13c9730f620ba73aa911e976f1375fe8ea81f923c20a324583dae4c"
+  },
+  {
+   "to": "TreeEnd004/x.zip",
+   "url": "https://ambientcg.com/get?file=TreeEnd004_2K-JPG.zip",
+   "sha256": "5e39e48bd94b3171179b5d1965a7751ba8e3f61b497e900abcf64a2a5cbca106",
+   "unpack": [
+    "TreeEnd004_2K-JPG_Color.jpg",
+    "TreeEnd004_2K-JPG_Displacement.jpg"
+   ]
+  }
+ ]
+}

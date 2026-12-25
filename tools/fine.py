@@ -1,0 +1,285 @@
+"""fine.py - pieces made with full care: a high model of several million triangles, baked onto a game model.
+python tools/fine.py bake <piece> <colour|roughness|normal|occlusion> --out DIR [--px 2048] [--step 0.001]     one map; each may run on its own machine
+python tools/fine.py join <piece> --out DIR                                          game model, two far forms and the maps into <piece>.glb and <piece>_far.glb
+The wood is scanned (fine/sources.json, all CC0). Each board gets its own place on the scan, its own dents, chips and cracks; those are real geometry.
+Metres. A part has its own axes: X along the grain, Z outwards."""
+import sys, os, json, math, runpy, time
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(R, 'tools'))
+import numpy as np, bpy
+SCANS = os.environ.get('PROPS_SCANS') or os.path.join(R, 'scans')
+STRIPS = {'wood_planks': (1.5, [.0007, .1362, .25, .3716, .4734, .5762, .6968, .7979, .8997, 1.0007]), 'weathered_brown_planks': (1.8, [.0391, .1162, .1919, .2698, .3469, .4231, .4998, .5769, .6543, .7305, .8071, .8853, .9641])}
+
+# ---- noise and scans
+def noise(p, f, seed):
+    """smooth noise, -1 to 1, at points p (n, 3); f = waves per metre, one number or three"""
+    q = (p*np.asarray(f, np.float32)+np.array([seed*3.17 % 91, seed*7.73 % 83, seed*1.91 % 97], np.float32)).astype(np.float32); i = np.floor(q).astype(np.int64); t = q-i; t = t*t*t*(t*(t*6-15)+10); r = np.zeros(len(p), np.float32)
+    for c in range(8):
+        o = np.array([c & 1, c >> 1 & 1, c >> 2 & 1]); j = i+o; h = (j[:, 0]*73856093 ^ j[:, 1]*19349663 ^ j[:, 2]*83492791 ^ (seed*2654435761 & 0xffffffff)) & 0xffffffff
+        h = ((h ^ (h >> 15))*2246822519) & 0xffffffff; h = ((h ^ (h >> 13))*3266489917) & 0xffffffff; w = np.prod(np.where(o, t, 1-t), axis=1); r += w*((h >> 8).astype(np.float32)/8388607.5-1)
+    return r
+CACHE = {}
+def scan(name, file):
+    k = name+'/'+file
+    if k not in CACHE:
+        im = bpy.data.images.load(os.path.join(SCANS, name, file)); im.colorspace_settings.name = 'Non-Color'; w, h = im.size; a = np.empty(w*h*im.channels, np.float32); im.pixels.foreach_get(a); a = a.reshape(h, w, im.channels)[..., 0]
+        # broad brightness out, only the relief of the grain stays
+        n = 64; b = a[:h//n*n, :w//n*n].reshape(h//n, n, w//n, n).mean((1, 3)); a = a-np.kron(b, np.ones((n, n), np.float32))[:h, :w] if a.shape[0] % n == 0 else a-a.mean(); CACHE[k] = a/(a.std()+1e-9); bpy.data.images.remove(im)
+    return CACHE[k]
+def look(a, uv):
+    h, w = a.shape; x = (uv[:, 0] % 1)*w-.5; y = (uv[:, 1] % 1)*h-.5; i = np.floor(x).astype(int); j = np.floor(y).astype(int); s = (x-i).astype(np.float32); t = (y-j).astype(np.float32); g = lambda j, i: a[j % h, i % w]
+    return (g(j, i)*(1-s)+g(j, i+1)*s)*(1-t)+(g(j+1, i)*(1-s)+g(j+1, i+1)*s)*t
+
+# ---- parts
+class Part:
+    def __init__(s, kind, size, warp, seed, wood='wood_planks', strip=None, mat='side', cap='end', shape=None, edge=.003, tone=(1, 0), nails=(), cracks=2, dents=6, segs=5, around=16, rough=1.0, cross=1, rings=1, wander=.0018):
+        s.__dict__.update(locals()); s.R = np.random.default_rng(seed*7919+13); s.extra = []
+        w, L = STRIPS[wood]; k = strip if strip is not None else int(s.R.integers(len(L)-1)); s.vc = 1-(L[k]+L[k+1])/2; s.vw = (L[k+1]-L[k])*w-.014; s.scanw = w; ln = size[0] if kind == 'box' else size[1] if mat == 'side' else size[0]; s.u0 = float(s.R.uniform(.03, max(.031, .97-size[0]/w))); s.fl = (1, -1)[int(s.R.integers(2))]; s.eo = s.R.uniform(-.09, .09, 2)
+        W = size[1] if kind == 'box' else .1
+        s.crk = [(int(s.R.integers(2))*2-1, float(s.R.uniform(-.38, .38))*W, float(s.R.uniform(.12, .45))*size[0], float(s.R.uniform(.0005, .0011)), float(s.R.uniform(.0015, .004)), int(s.R.integers(2))*2-1) for _ in range(cracks)]
+    def grids(s, step, high):
+        """[(section, base points (a, b, 3), direction outwards, uv in metres for the game model)]"""
+        out = []
+        if s.kind == 'box':
+            h = np.array(s.size)/2; r = min(s.edge, h.min()*.6)
+            def ax(i):
+                if high: e = np.linspace(0, r*1.6, max(3, int(r*1.6/step*1.6))); n = max(2, int((2*h[i]-3.2*r)/step)); return np.concatenate([-h[i]+e, np.linspace(-h[i]+1.6*r, h[i]-1.6*r, n+1)[1:-1], (h[i]-e)[::-1]])
+                n = s.segs if i == 0 else s.cross if i == 1 else 1; return np.r_[-h[i], np.linspace(-h[i]+r, h[i]-r, n+1), h[i]]
+            A = [ax(i) for i in range(3)]; L, W, T = s.size
+            for a in range(3):
+                b, c = (a+1) % 3, (a+2) % 3; B, C = np.meshgrid(A[b], A[c], indexing='ij')
+                for g in (1, -1):
+                    p = np.zeros(B.shape+(3,), np.float32); p[..., b] = B; p[..., c] = C; p[..., a] = g*h[a]; x, y, z = p[..., 0], p[..., 1], p[..., 2]
+                    uv = np.stack([x+L/2, y+W/2 if (a, g) == (2, 1) else W+T/2-z if (a, g) == (1, 1) else W+T+W/2-y if a == 2 else 2*W+T+z+T/2] if a else [g*y+W/2, z+T/2], -1); out.append(('side' if a else 'cap%d' % g, p, uv, (L, 2*W+2*T) if a else (W, T)))
+        else:
+            L, r0 = s.size[0], s.size[1]; r = min(s.edge, r0*.4, L*.4); nt = int(2*math.pi*r0/step) if high else s.around; th = np.linspace(0, 2*math.pi, nt+1)
+            na = max(4, int(r*1.6/step*1.6)) if high else 2; arc = np.linspace(0, math.pi/2, na+1); nc = max(4, int((r0-r)/step)) if high else s.rings; nl = max(2, int((L-2*r)/step)) if high else s.segs
+            m = na//2; sec = [('cap-1', [(q, -L/2) for q in np.linspace(0, r0-r, nc+1)[:-1]]+[(r0-r+r*math.sin(a), -L/2+r-r*math.cos(a)) for a in arc[:m+1]]), ('side', [(r0-r+r*math.sin(a), -L/2+r-r*math.cos(a)) for a in arc[m:-1]]+[(r0, z) for z in np.linspace(-L/2+r, L/2-r, nl+1)]+[(r0-r+r*math.cos(a), L/2-r+r*math.sin(a)) for a in arc[1:na-m+1]]), ('cap1', [(r0-r+r*math.cos(a), L/2-r+r*math.sin(a)) for a in arc[na-m:]]+[(q, L/2) for q in np.linspace(r0-r, 0, nc+1)[1:]])]
+            for n, l in sec:
+                l = np.array(l, np.float32); rho, x = l[:, 0][:, None], l[:, 1][:, None]; p = np.stack([np.broadcast_to(x, (len(l), nt+1)), rho*np.cos(th), rho*np.sin(th)], -1).astype(np.float32); p[:, -1] = p[:, 0]
+                if n == 'side': uv = np.stack([p[..., 0]+L/2, np.broadcast_to(2*math.pi*r0-th*r0, p.shape[:2])], -1); sz = (L, 2*math.pi*r0)
+                else: g = 1 if n == 'cap1' else -1; uv = np.stack([g*p[..., 1]+r0, p[..., 2]+r0], -1); sz = (2*r0, 2*r0)
+                out.append((n, p, uv, sz))
+        return out
+    def surf(s, sec, p, high):
+        """from the base point to the finished one: worn edge, grain, dents, cracks. returns points and what the material wants to know"""
+        n = len(p); r = np.full(n, min(s.edge, min(s.size)*.3), np.float32); sd = s.seed*31
+        if s.kind == 'box':
+            h = (np.array(s.size)/2).astype(np.float32)
+            if high or s.mat != 'iron': r = r*(1+.7*noise(p, 16, sd)+.35*noise(p, 60, sd+1))+np.clip(noise(p, (18, 45, 45), sd+2)-.42, 0, 1)*.022*s.rough+np.clip(noise(p, 7, sd+3)-.45, 0, 1)*.012*s.rough
+            r = np.clip(r, .0004, h.min()*.85)[:, None]; q = np.clip(p, -(h-r), h-r); d = p-q; l = np.linalg.norm(d, axis=1, keepdims=True); N = d/np.maximum(l, 1e-9); o = q+N*r; g1 = p*np.array([1, 0, 0]); o[:, 1] += s.wander*noise(g1+np.sign(p[:, 1:2])*np.array([0, 1, 0]), (5, 1, 1), sd+20)*np.clip(np.abs(p[:, 1])/h[1]*1.5-.5, 0, 1); edge = np.clip((1-np.abs(N).max(1))/.29, 0, 1)
+        else:
+            L, r0 = s.size[0], s.size[1]; rho = np.linalg.norm(p[:, 1:], axis=1); q = p.copy(); rr = min(s.edge, r0*.4, L*.4); k = np.minimum(1, (r0-rr)/np.maximum(rho, 1e-9)); q[:, 1:] *= k[:, None]; q[:, 0] = np.clip(p[:, 0], -(L/2-rr), L/2-rr); N = p-q; l = np.linalg.norm(N, axis=1, keepdims=True); N = np.where(l > 1e-7, N/np.maximum(l, 1e-9), 0); N[l[:, 0] <= 1e-7] = (0, 0, 0); edge = np.clip(np.abs(N[:, 0])*np.linalg.norm(N[:, 1:], axis=1)*2, 0, 1); o = p.copy()
+            if s.shape is not None: m = s.shape(np.arctan2(p[:, 2], p[:, 1]), p[:, 0]/L+.5); o[:, 1:] *= m[:, None]
+            if s.mat != 'iron': c = (np.clip(noise(p, 55, sd+2)-.35, 0, 1)*.02+np.clip(noise(p, 14, sd+3)-.3, 0, 1)*.008)*s.rough*edge; o -= N*c[:, None]
+        g = s.fl
+        if sec == 'side' and s.mat in ('side', 'plank'):
+            if s.kind == 'box': yb = np.abs(N[:, 1]) > np.abs(N[:, 2]); f = min(1, s.vw/s.size[1]); v = np.where(yb, p[:, 2]+np.sign(p[:, 1])*s.vw*.28, p[:, 1]*f*np.where(p[:, 2] > 0, 1, -1)); u = np.where(yb, p[:, 0]+.013, p[:, 0])+np.where((p[:, 2] < 0) & ~yb, .21, 0)
+            else: v = np.arctan2(p[:, 2], p[:, 1])*min(s.size[1], s.vw/2/math.pi*.98); u = p[:, 0]
+            suv = np.stack([s.u0+(u+s.size[0]/2)/s.scanw, s.vc+g*v/s.scanw], 1)
+        elif s.mat == 'plank': suv = np.stack([s.u0+(p[:, 1]+s.size[1])/s.scanw, s.vc+(p[:, 2]+s.vw*.5)/s.scanw], 1)
+        else: suv = np.stack([.5+s.eo[0]+p[:, 1]/.45, .5+s.eo[1]+p[:, 2]/.45], 1)
+        if s.mat != 'side' or sec == 'side': t = (suv[:, 0]-.03) % 1.88; suv[:, 0] = .03+np.where(t > .94, 1.88-t, t)      # never over the ends of the scanned boards
+        suv = suv.astype(np.float32); cav = np.zeros(n, np.float32); stain = np.zeros(n, np.float32)
+        if high and s.mat in ('side', 'plank'):
+            flat = np.clip(1-edge*1.6, 0, 1); wood = sec == 'side' or s.mat == 'plank'; D = .0009*s.rough*noise(p, (3, 11, 11), sd+5)+.00035*noise(p, (9, 40, 40), sd+6)
+            D += flat*(np.clip(look(scan(s.wood, 'disp.png'), suv), -4, 2.5)*.00022 if wood else np.clip(look(scan('TreeEnd004', 'TreeEnd004_2K-JPG_Displacement.jpg'), suv), -3, 3)*.00025)
+            S = s.size
+            for i in range(s.dents):
+                c = p[int(s.R.integers(n))] if n else 0; a, b = float(s.R.uniform(.003, .010)), float(s.R.uniform(.0004, .0016)); d2 = (((p-c)/np.array([2.6, 1, 1]))**2).sum(1)/a**2; D -= b*np.exp(-d2)*s.rough
+            if s.kind == 'box' and sec == 'side':
+                for e, y0, l, w, dep, side in s.crk:
+                    t = np.clip(1-(e*-p[:, 0]+S[0]/2)/l, 0, 1); t = np.clip(1-(S[0]/2-e*p[:, 0])/l, 0, 1); line = y0+.0035*noise(np.stack([p[:, 0], p[:, 0]*0, p[:, 0]*0], 1), 14, sd+9); wd = w*(.35+1.1*t); k = np.exp(-((p[:, 1]-line)/wd)**2)*np.sqrt(t)*(np.abs(N[:, 2]) > .8)*(p[:, 2]*side > 0); D -= dep*k; cav = np.maximum(cav, k)
+            if s.kind == 'box' and sec.startswith('cap'): D += -.0012*np.clip(noise(p, (1, 120, 30), sd+11)-.1, 0, 1)*flat
+            for x, y, z in s.nails:
+                d = np.hypot(p[:, 0]-x, p[:, 1]-y); on = p[:, 2]*z > 0; D -= .0011*np.exp(-(d/.0075)**2)*on; dn = np.array(s.down); al = (p[:, 0]-x)*dn[0]+(p[:, 1]-y)*dn[1]; ac = (p[:, 0]-x)*-dn[1]+(p[:, 1]-y)*dn[0]; stain = np.maximum(stain, on*np.maximum(np.exp(-(d/.010)**2), .75*np.exp(-(ac/.0045)**2)*np.exp(-np.maximum(al, 0)/.030)*(al > 0)))
+            o = o+N*D[:, None]
+        if high and s.mat == 'iron': o = o+N*(.0005*noise(p, 70, sd)+.00025*noise(p, 240, sd+1)+.0006*noise(p, 25, sd+2))[:, None]
+        return o, suv, np.stack([edge, cav, stain], 1).astype(np.float32)
+    down = (0, -1)
+    def mesh(s, step, high, name):
+        V, F, U, X, S, M, K, isl = [], [], [], [], [], [], [], []; n = 0
+        for sec, p, uv, sz in s.grids(step, high):
+            a, b = p.shape[:2]; b0 = p.reshape(-1, 3); o, suv, at = s.surf(sec, b0, high); w = s.warp(o.astype(np.float64)); i = np.arange(a*b).reshape(a, b); f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)
+            e1 = w[f[:, 2]]-w[f[:, 0]]; e2 = w[f[:, 3]]-w[f[:, 1]]; fn = np.cross(e1, e2); c = np.linalg.norm(fn, axis=1) > 1e-14; out = w[f].mean(1)-s.warp(s.core(b0[f].mean(1)).astype(np.float64))
+            if (fn*out).sum() < 0: f = f[:, ::-1]
+            V.append(w); F.append(f+n); U.append(uv.reshape(-1, 2)); X.append(suv); S.append(at); K.append(np.round(b0*2e5).astype(np.int64)); M.append(np.full(len(f), {'side': 0, 'plank': 0, 'iron': 2}[s.mat] if sec == 'side' or s.mat in ('plank', 'iron') else 1)); isl.append((sec, n, n+a*b, sz)); n += a*b
+        return make(name, *[np.concatenate(q) for q in (V, F, U, X, S, M, K)], s.tone), isl
+    def core(s, p):
+        q = p.copy()
+        if s.kind == 'box': h = np.array(s.size)/2; m = h.min()*.7; return np.clip(q, -(h-m), h-m)
+        q[:, 1:] *= .5; q[:, 0] = np.clip(q[:, 0], -s.size[0]*.3, s.size[0]*.3); return q
+
+def make(name, V, F, U, X, S, M, K, tone):
+    """mesh with soft normals over the borders of its sections"""
+    P = V[F]; fn = np.cross(P[:, 2]-P[:, 0], P[:, 3]-P[:, 1]); _, k = np.unique(K, axis=0, return_inverse=True); k = k.ravel(); N = np.zeros((k.max()+1, 3))
+    for c in range(4):
+        for a in range(3): N[:, a] += np.bincount(k[F[:, c]], fn[:, a], len(N))
+    N = N[k]; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
+    dead = np.array([(F[:, i] == F[:, (i+1) % 4]) | (np.abs(P[:, i]-P[:, (i+1) % 4]).max(1) < 1e-9) for i in range(4)]).T      # quads that close to a point
+    keep = np.ones(F.shape, bool); keep[dead] = False; ok = keep.sum(1) >= 3; F, keep, M = F[ok], keep[ok], M[ok]; cnt = keep.sum(1); L = F[keep]
+    me = bpy.data.meshes.new(name); me.vertices.add(len(V)); me.vertices.foreach_set('co', V.astype(np.float32).ravel()); me.loops.add(len(L)); me.loops.foreach_set('vertex_index', L.astype(np.int32)); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start', np.concatenate([[0], np.cumsum(cnt)[:-1]]).astype(np.int32)); me.polygons.foreach_set('material_index', M.astype(np.int32)); me.update(calc_edges=True)
+    uv = me.uv_layers.new(name='UVMap'); uv.data.foreach_set('uv', U[L].astype(np.float32).ravel()); a = me.attributes.new('suv', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', np.c_[X, np.zeros(len(X))].astype(np.float32).ravel()); a = me.attributes.new('mark', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', S.astype(np.float32).ravel())
+    me.polygons.foreach_set('use_smooth', np.ones(len(F), bool)); me.normals_split_custom_set_from_vertices(N.astype(np.float32)); o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); o['tone'] = float(tone[0]); o['grey'] = float(tone[1]); return o
+
+class Rope:
+    """three laid strands along a line; the game model is one tube"""
+    def __init__(s, line, r, seed, tone=1.0, pitch=None): s.line, s.r, s.seed, s.tone, s.pitch, s.extra = np.array(line, float), r, seed, (tone, 0), pitch or r*7.5, []
+    def path(s, step):
+        P = s.line; d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; n = max(4, int(d[-1]/step)); t = np.linspace(0, d[-1], n+1); Q = np.stack([np.interp(t, d, P[:, i]) for i in range(3)], 1)
+        for _ in range(int(.004/step)*2 if step < .003 else 0): Q[1:-1] = (Q[:-2]+2*Q[1:-1]+Q[2:])/4
+        T = np.gradient(Q, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); u = np.cross(T[0], (0, 0, 1.) if abs(T[0][2]) < .9 else (1., 0, 0)); u /= np.linalg.norm(u); B = []
+        for k in T: u = u-k*u.dot(k); u = u/np.linalg.norm(u); B.append(u)
+        B = np.array(B); return Q, B, np.cross(T, B), t, d[-1]
+    def mesh(s, step, high, name):
+        rs = s.r/2.1
+        Q, B, C, t, L = s.path(step if high else .009); V = []; F = []; U = []; X = []; S = []; K = []; n = 0; isl = []
+        for j in range(3 if high else 1):
+            if high:
+                w = 2*math.pi*(t/s.pitch+j/3); c = Q+(B*np.cos(w)[:, None]+C*np.sin(w)[:, None])*rs*1.12; m = max(16, int(2*math.pi*rs/step*1.3)); a = np.linspace(0, 2*math.pi, m+1); f = 5*(a[None]+2*math.pi*t[:, None]/(s.pitch*.55)); rr = rs*(1+.10*np.abs(np.cos(f/2))-.05); pt = c[:, None]+rr[..., None]*(B[:, None]*np.cos(a)[None, :, None]+C[:, None]*np.sin(a)[None, :, None])
+                q = pt.reshape(-1, 3); pt = (q+np.stack([noise(q, 260, s.seed+i+j*5) for i in range(3)], 1)*.00035).reshape(pt.shape); pt[:, -1] = pt[:, 0]
+            else: m = 8; a = np.linspace(0, 2*math.pi, m+1); pt = Q[:, None]+s.r*.98*(B[:, None]*np.cos(a)[None, :, None]+C[:, None]*np.sin(a)[None, :, None])
+            k = pt.shape[0]; i = np.arange(k*(m+1)).reshape(k, m+1); f = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4); uv = np.stack([np.broadcast_to(t[:, None], (k, m+1)), np.broadcast_to(a[None]*s.r, (k, m+1))], -1).reshape(-1, 2); W = pt.reshape(-1, 3)
+            e = np.cross(W[f[:, 2]]-W[f[:, 0]], W[f[:, 3]]-W[f[:, 1]]); cc = np.repeat(pt[:-1, :-1].mean(1), m, axis=0)
+            if (e*(W[f].mean(1)-cc)).sum() < 0: f = f[:, ::-1]
+            key = np.stack([np.full((k, m+1), j), np.broadcast_to(np.arange(k)[:, None], (k, m+1)), np.broadcast_to((np.arange(m+1) % m)[None], (k, m+1))], -1).reshape(-1, 3); isl.append(('side', n, n+len(W), (L, 2*math.pi*s.r)))
+            V.append(W); F.append(f+n); U.append(uv); X.append(uv*0+uv); S.append(np.zeros((len(W), 3))); K.append(key); n += len(W)
+            for end, idx in ((0, i[0]), (1, i[-1])):              # closed ends
+                g = pt[0 if end == 0 else -1]; mid = g[:-1].mean(0); W2 = np.vstack([g[:-1], mid]); ff = np.array([(q, (q+1) % m, m, m) for q in range(m)]); nn = np.cross(W2[ff[0, 1]]-W2[ff[0, 0]], mid-W2[ff[0, 0]]); dr = Q[0]-Q[1] if end == 0 else Q[-1]-Q[-2]
+                if nn.dot(dr) < 0: ff = ff[:, [1, 0, 2, 3]]
+                an = np.linspace(0, 2*math.pi, m, endpoint=False); uu = np.vstack([np.stack([s.r+s.r*np.cos(an), s.r+s.r*np.sin(an)], 1), [[s.r, s.r]]]); isl.append(('cap%d' % end, n, n+m+1, (2*s.r, 2*s.r))); V.append(W2); F.append(ff+n); U.append(uu); X.append(uu); S.append(np.zeros((m+1, 3))); K.append(np.stack([np.full(m+1, 9+end+j*3), np.arange(m+1), np.zeros(m+1, int)], 1)); n += m+1
+        F = np.concatenate(F); return make(name, np.concatenate(V), F, np.concatenate(U), np.concatenate(X), np.concatenate(S), np.full(len(F), 3), np.concatenate(K), s.tone), isl
+
+# ---- helpers for the pieces
+def at(x, y, z, o, bow=0.0, twist=0.0, L=1.0):
+    """rigid place: where the three axes of the part point to and where its middle lies; bow and twist in metres and degrees over the length"""
+    M = np.stack([np.asarray(q, float)/np.linalg.norm(q) for q in (x, y, z)], 1); o = np.asarray(o, float)
+    def f(p):
+        t = 2*p[:, 0]/L; a = math.radians(twist)*t; q = np.stack([p[:, 0], p[:, 1]*np.cos(a)-p[:, 2]*np.sin(a), p[:, 1]*np.sin(a)+p[:, 2]*np.cos(a)+bow*(t*t-.35)], 1); return q@M.T+o
+    return f
+def nail(board, x, y, z, seed, r=.0058):
+    """a forged head, driven into the board; it goes along with the bend of the board"""
+    T = board.size[2]/2; ang = seed*1.7; c, s = math.cos(ang), math.sin(ang)
+    def w(p): return board.warp(np.stack([x+p[:, 1]*c-p[:, 2]*s, y+p[:, 1]*s+p[:, 2]*c, z*(T-.0006+p[:, 0])], 1))
+    def sh(th, t): return (.93+.09*np.cos(4*th)+.05*np.cos(th*3+seed))*(1-.30*np.clip(t, 0, 1))
+    board.extra.append(Part('cyl', (.0046, r), w, seed, mat='iron', shape=sh, edge=.0014, around=9, segs=1))
+
+# ---- materials
+def nodes(name):
+    m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); return m, t
+class G:
+    """a few words for shader nodes"""
+    def __init__(s, t): s.t = t
+    def n(s, k, **p):
+        x = s.t.nodes.new(k)
+        for a, b in p.items(): setattr(x, a, b)
+        return x
+    def l(s, a, b): s.t.links.new(a, b)
+    def put(s, sock, v):
+        if hasattr(v, 'is_output'): s.l(v, sock)
+        else: sock.default_value = v if not isinstance(v, tuple) or len(v) != 3 or sock.type == 'VECTOR' else (*v, 1)
+    def m(s, op, a, b=0.0, c=0.0, clamp=False): x = s.n('ShaderNodeMath', operation=op, use_clamp=clamp); s.put(x.inputs[0], a); s.put(x.inputs[1], b); s.put(x.inputs[2], c); return x.outputs[0]
+    def mix(s, f, a, b, kind='MIX'): x = s.n('ShaderNodeMix', data_type='RGBA', blend_type=kind); s.put(x.inputs[0], f); s.put(x.inputs[6], a); s.put(x.inputs[7], b); return x.outputs[2]
+    def ramp(s, v, a, b, c=0.0, d=1.0): x = s.n('ShaderNodeMapRange', interpolation_type='SMOOTHSTEP'); [s.put(x.inputs[i], q) for i, q in enumerate((v, a, b, c, d))]; return x.outputs[0]
+    def noise(s, scale, detail=6, vec=None, rough=.6): x = s.n('ShaderNodeTexNoise'); x.inputs['Scale'].default_value = scale; x.inputs['Detail'].default_value = detail; x.inputs['Roughness'].default_value = rough; s.l(vec or s.pos, x.inputs['Vector']); return x.outputs[0]
+    def img(s, d, f, vec, data=False): x = s.n('ShaderNodeTexImage'); x.image = bpy.data.images.load(os.path.join(SCANS, d, f), check_existing=True); x.interpolation = 'Cubic'; x.image.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; s.l(vec, x.inputs[0]); return x.outputs[0]
+def materials(wood, foot, samples):
+    out = []
+    for kind in ('side', 'end', 'iron', 'rope'):
+        m, t = nodes(kind); g = G(t); geo = g.n('ShaderNodeNewGeometry'); g.pos = geo.outputs['Position']; suv = g.n('ShaderNodeAttribute', attribute_name='suv').outputs['Vector']; mk = g.n('ShaderNodeSeparateXYZ'); g.l(g.n('ShaderNodeAttribute', attribute_name='mark').outputs['Vector'], mk.inputs[0]); edge, cav, stain = mk.outputs
+        tone = g.n('ShaderNodeAttribute', attribute_type='OBJECT', attribute_name='tone').outputs['Fac']; grey = g.n('ShaderNodeAttribute', attribute_type='OBJECT', attribute_name='grey').outputs['Fac']; z = g.n('ShaderNodeSeparateXYZ'); g.l(g.pos, z.inputs[0]); z = z.outputs[2]
+        ao = g.n('ShaderNodeAmbientOcclusion', samples=16, only_local=False); ao.inputs['Distance'].default_value = .030; joint = g.ramp(ao.outputs['AO'], .85, .25); blot = g.noise(7, 5); fine = g.noise(90, 6); big = g.noise(2.6, 3)
+        if kind in ('side', 'end'):
+            if kind == 'side': c = g.img(wood, 'diff.jpg', suv); ro = g.img(wood, 'rough.jpg', suv, True); hi = g.img(wood, 'disp.png', suv, True)
+            else: c = g.mix(1.0, g.img('TreeEnd004', 'TreeEnd004_2K-JPG_Color.jpg', suv), (.38, .29, .21), 'MULTIPLY'); ro = .85; hi = g.img('TreeEnd004', 'TreeEnd004_2K-JPG_Displacement.jpg', suv, True)
+            hs = g.n('ShaderNodeHueSaturation'); g.l(c, hs.inputs['Color']); g.l(g.m('SUBTRACT', 1.05, grey), hs.inputs['Saturation']); g.l(tone, hs.inputs['Value']); c = hs.outputs[0]
+            c = g.mix(1.0, c, g.mix(g.ramp(blot, .35, .68), (.62, .60, .58), (1.12, 1.10, 1.06)), 'MULTIPLY')
+            worn = g.m('MULTIPLY', g.ramp(edge, .35, .95), g.ramp(fine, .36, .60)); c = g.mix(g.m('MULTIPLY', worn, .55), c, g.mix(1.0, c, (2.0, 1.85, 1.65), 'MULTIPLY'))
+            dirt = g.m('MULTIPLY', joint, g.ramp(blot, .25, .6, .55, .95)); c = g.mix(dirt, c, (.020, .015, .010)); c = g.mix(g.m('MULTIPLY', cav, .85), c, (.012, .009, .006)); c = g.mix(g.m('MULTIPLY', stain, .72), c, (.040, .017, .009))
+            up = g.n('ShaderNodeSeparateXYZ'); g.l(geo.outputs['Normal'], up.inputs[0]); dust = g.m('MULTIPLY', g.ramp(up.outputs[2], .6, .98), g.ramp(big, .40, .66, 0, .22)); c = g.mix(dust, c, (.30, .25, .19))
+            wet = g.ramp(g.m('ADD', z, g.m('MULTIPLY', g.m('SUBTRACT', big, .5), foot*2.2)), foot*1.25, foot*.45) if foot else 0.0
+            c = g.mix(g.m('MULTIPLY', wet, .9) if foot else 0.0, c, g.mix(1.0, c, (.36, .33, .30), 'MULTIPLY')); r = g.m('ADD', g.m('MULTIPLY', ro, .55), .36, clamp=True); r = g.m('SUBTRACT', r, g.m('MULTIPLY', worn, .16)); r = g.m('SUBTRACT', r, g.m('MULTIPLY', wet, .34) if foot else 0.0, clamp=True); r = g.m('MAXIMUM', r, g.m('MULTIPLY', dirt, .92)); d = .0007 if kind == 'side' else .0004
+        elif kind == 'iron': f = g.ramp(g.noise(60, 8), .42, .66); c = g.mix(f, (.030, .027, .026), (.135, .052, .020)); c = g.mix(g.m('MULTIPLY', g.ramp(edge, .4, 1), .5), c, (.075, .068, .064)); c = g.mix(g.m('MULTIPLY', joint, .7), c, (.025, .013, .008)); r = g.ramp(f, 0, 1, .52, .90); hi = g.noise(420, 6); d = .0003
+        else: f = g.noise(700, 4); c = g.mix(g.ramp(f, .3, .7), (.20, .135, .070), (.44, .33, .19)); c = g.mix(1.0, c, g.mix(g.ramp(blot, .35, .65), (.68, .64, .58), (1.05, 1.03, 1.0)), 'MULTIPLY'); c = g.mix(g.ramp(ao.outputs['AO'], .8, .3, 0, .8), c, (.035, .022, .012)); r = .93; hi = f; d = .0005
+        bu = g.n('ShaderNodeBump'); bu.inputs['Distance'].default_value = d; bu.inputs['Strength'].default_value = .8; g.l(hi, bu.inputs['Height']); pb = g.n('ShaderNodeBsdfPrincipled'); g.put(pb.inputs['Base Color'], c); g.put(pb.inputs['Roughness'], r); g.l(bu.outputs[0], pb.inputs['Normal']); em = g.n('ShaderNodeEmission'); o = g.n('ShaderNodeOutputMaterial'); m['x'] = 1
+        out.append((m, g, dict(colour=c, roughness=r), pb, em, o))
+    return out
+
+# ---- game model
+def pack(isl, px, gap=9):
+    """rectangles into one square by shelves; the greatest scale that fits. isl = [(w, h)] in metres -> places and pixels per metre"""
+    def tryit(k):
+        P = [None]*len(isl); shelves = []; top = gap
+        for i in sorted(range(len(isl)), key=lambda i: -min(isl[i])):
+            w, h = isl[i]; tu = h > w; w, h = (h*k, w*k) if tu else (w*k, h*k); fit = next((s for s in shelves if s[0]+w+gap <= px and h <= s[2]), None)
+            if fit is None:
+                if top+h+gap > px or 2*gap+w > px: return None
+                fit = [gap, top, h]; shelves.append(fit); top += h+gap
+            P[i] = (fit[0], fit[1], tu); fit[0] += w+gap
+        return P
+    a, b = 1.0, px*4.0
+    for _ in range(40):
+        c = (a+b)/2; a, b = (c, b) if tryit(c) else (a, c)
+    return tryit(a), a
+def low(parts, px):
+    O, I = [], []
+    for i, q in enumerate(parts):
+        o, isl = q.mesh(1, False, f'game_{i:02d}'); O.append(o); g = {}
+        for sec, a, b, sz in isl: g.setdefault((sec, sz), []).append((a, b))
+        I += [(o, k[1], v) for k, v in g.items()]
+    N = [x.mesh(1, False, f'nail_{i:02d}_{j}') for i, q in enumerate(parts) for j, x in enumerate(q.extra)]; first = len(I)
+    for o, isl in N[:1]: I += [(o, (s[0]*1.6, s[1]*1.6), [(a, b)]) for sec, a, b, s in isl]
+    P, k = pack([s for _, s, _ in I], px)
+    for o, isl in N[1:]: I += [(o, (s[0]*1.6, s[1]*1.6), [(a, b)]) for sec, a, b, s in isl]; P += P[first:first+len(isl)]
+    nails = {id(o) for o, _ in N}
+    for (o, s, R_), (x, y, tu) in zip(I, P):
+        me = o.data; n = len(me.loops); uv = np.empty(n*2, np.float32); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); vi = np.empty(n, np.int32); me.loops.foreach_get('vertex_index', vi)
+        for a, b in R_: w = (vi >= a) & (vi < b); q = uv[w]*(1.6 if id(o) in nails else 1); q = np.stack([s[1]-q[:, 1], q[:, 0]], 1) if tu else q; uv[w] = (q*k+(x, y))/px+10
+        me.uv_layers[0].data.foreach_set('uv', uv.ravel())
+    O += [o for o, _ in N]
+    for o in O: me = o.data; uv = np.empty(len(me.loops)*2, np.float32); me.uv_layers[0].data.foreach_get('uv', uv); me.uv_layers[0].data.foreach_set('uv', uv-10); me.update()
+    return O, k
+
+if __name__ == '__main__':
+    a = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:]; opt = lambda n, d: a[a.index(n)+1] if n in a else d
+    do, name = a[0], a[1]; OUT = os.path.abspath(opt('--out', 'results')); px = int(opt('--px', 2048)); step = float(opt('--step', .001)); os.makedirs(OUT, exist_ok=True); t0 = time.time()
+    sys.modules['fine'] = sys.modules['__main__']; bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; piece = runpy.run_path(os.path.join(R, 'fine', name+'.py')); parts = piece['parts'](); L, k = low(parts, px)
+    if do == 'bake':
+        what = a[2]; mats = materials(piece['WOOD'], piece['FOOT'], 1); H = []; tri = 0
+        for i, q in enumerate(parts):
+            H.append([x.mesh(step if n == 0 else .0004, True, f'high_{i:02d}_{n}')[0] for n, x in enumerate([q]+q.extra)])
+            for o in H[-1]: [o.data.materials.append(m[0]) for m in mats]; tri += sum(len(p.vertices)-2 for p in o.data.polygons) if len(o.data.polygons) < 5000 else 2*len(o.data.polygons)
+        print(f'HIGH {tri} triangles, {len(parts)} parts, {k:.0f} pixels a metre, {time.time()-t0:.0f} s', flush=True)
+        for m, g, ch, pb, em, o in mats:
+            if what in ch: g.put(em.inputs[0], (ch[what],)*3+(1,) if isinstance(ch[what], float) else ch[what]); g.l(em.outputs[0], o.inputs[0])
+            else: g.l(pb.outputs[0], o.inputs[0])
+        sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = {'colour': 48, 'roughness': 24, 'normal': 24, 'occlusion': 160}[what]; sc.cycles.use_denoising = False; sc.cycles.seed = 1; w = bpy.data.worlds.new('w'); sc.world = w; w.light_settings.distance = .25
+        if os.environ.get('PROPS_THREADS'): sc.render.threads_mode = 'FIXED'; sc.render.threads = int(os.environ['PROPS_THREADS'])
+        im = bpy.data.images.new(what, px, px, float_buffer=False); im.colorspace_settings.name = 'sRGB' if what == 'colour' else 'Non-Color'; gm, t = nodes('game'); x = t.nodes.new('ShaderNodeTexImage'); x.image = im; t.nodes.active = x
+        for o in L: o.data.materials.append(gm); o.data.polygons.foreach_set('material_index', np.zeros(len(o.data.polygons), np.int32)); o.hide_render = True
+        b = sc.render.bake; b.use_selected_to_active = True; b.cage_extrusion = piece.get('CAGE', .010); b.max_ray_distance = .035; b.margin = 4; b.margin_type = 'EXTEND'; b.use_clear = False
+        one = next(((i, 1) for i, q in enumerate(parts) if q.extra), None); todo = [(o, H[i]) for i, o in enumerate(L[:len(parts)])]+([(L[len(parts)], [H[one[0]][1]])] if one else [])
+        for i, (o, src) in enumerate(todo):
+            for q in sc.objects: q.select_set(False)
+            o.hide_render = False; [q.select_set(True) for q in src]; o.select_set(True); bpy.context.view_layer.objects.active = o
+            bpy.ops.object.bake(type={'normal': 'NORMAL', 'occlusion': 'AO'}.get(what, 'EMIT')); o.hide_render = True; print(f'BAKED {what} {i+1} of {len(todo)} {time.time()-t0:.0f} s', flush=True)
+        im.filepath_raw = f'{OUT}/{name}_{what}.png'; im.file_format = 'PNG'; im.save(); json.dump(dict(piece=name, map=what, triangles_high=tri, pixels_a_metre=round(k), minutes=round((time.time()-t0)/60, 1), px=px, step=step), open(f'{OUT}/{name}_{what}.json', 'w'))
+    else:
+        for o in sc.objects: o.select_set(True)
+        bpy.context.view_layer.objects.active = L[0]; bpy.ops.object.join(); o = bpy.context.object; o.name = o.data.name = name
+        for n in ('suv', 'mark'): o.data.attributes.remove(o.data.attributes[n])
+        m, t = nodes('M_'+name); g = G(t); out = g.n('ShaderNodeOutputMaterial'); pb = g.n('ShaderNodeBsdfPrincipled'); g.l(pb.outputs[0], out.inputs[0]); A = {}
+        for q in ('colour', 'roughness', 'normal', 'occlusion'): A[q] = bpy.data.images.load(f'{OUT}/{name}_{q}.png')
+        r, c = [np.empty(px*px*4, np.float32) for _ in range(2)]
+        for q, v in (('roughness', r), ('occlusion', c)): A[q].colorspace_settings.name = 'Non-Color'; A[q].pixels.foreach_get(v)
+        c = c.reshape(-1, 4); c[:, 1] = r.reshape(-1, 4)[:, 0]; c[:, 2] = 0; orm = bpy.data.images.new(name+'_orm', px, px); orm.colorspace_settings.name = 'Non-Color'; orm.pixels.foreach_set(c.ravel()); orm.filepath_raw = f'{OUT}/{name}_orm.png'; orm.file_format = 'PNG'; orm.save()
+        x = g.n('ShaderNodeTexImage'); x.image = A['colour']; g.l(x.outputs[0], pb.inputs['Base Color']); x = g.n('ShaderNodeTexImage'); x.image = orm; s = g.n('ShaderNodeSeparateColor'); g.l(x.outputs[0], s.inputs[0]); g.l(s.outputs[1], pb.inputs['Roughness']); g.l(s.outputs[2], pb.inputs['Metallic'])
+        x = g.n('ShaderNodeTexImage'); x.image = A['normal']; A['normal'].colorspace_settings.name = 'Non-Color'; nm = g.n('ShaderNodeNormalMap'); g.l(x.outputs[0], nm.inputs['Color']); g.l(nm.outputs[0], pb.inputs['Normal'])
+        ng = bpy.data.node_groups.new('glTF Material Output', 'ShaderNodeTree'); ng.interface.new_socket('Occlusion', in_out='INPUT', socket_type='NodeSocketFloat'); gn = g.n('ShaderNodeGroup'); gn.node_tree = ng; g.l(s.outputs[0], gn.inputs['Occlusion'])
+        o.data.materials.clear(); o.data.materials.append(m); o.data.polygons.foreach_set('material_index', np.zeros(len(o.data.polygons), np.int32)); me = o.data; me.calc_loop_triangles(); T = [len(me.loop_triangles)]
+        def save(objs, f, jpg):
+            for q in sc.objects: q.select_set(q in objs)
+            bpy.ops.export_scene.gltf(filepath=f, export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_tangents=True, export_image_format='JPEG' if jpg else 'AUTO', export_jpeg_quality=92)
+        save([o], f'{OUT}/{name}.glb', True); far = []
+        for i, sh in enumerate((.45, .16)):
+            c = o.copy(); c.data = o.data.copy(); c.name = c.data.name = f'{name}_LOD{i+1}'; sc.collection.objects.link(c); w = c.modifiers.new('w', 'WELD'); w.merge_threshold = 1e-5; d = c.modifiers.new('d', 'DECIMATE'); d.ratio = sh; e = c.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); e.calc_loop_triangles(); T.append(len(e.loop_triangles)); far.append(c)
+        save(far, f'{OUT}/{name}_far.glb', True); json.dump(dict(piece=name, triangles=T), open(f'{OUT}/{name}.json', 'w')); print('JOINED', name, T)

@@ -4,13 +4,13 @@ Fails on any file that is not on the list below, on keys, mail addresses, privat
 import os, re, sys, subprocess
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FAMILIES = 'baskets beehives buckets crates fences jars ladders lamps mushrooms ropes seats sheaves stones woodpiles'.split()
-ALLOWED = {'README.md', '.gitattributes', '.gitignore', '.github/workflows/families.yml', 'families/order.txt', 'setup/install.sh', 'setup/run.sh', 'setup/requirements.txt'} \
-    | {f'tools/{t}.py' for t in 'check collect family gate more parts plan'.split()} | {f'families/{f}/{n}' for f in FAMILIES for n in ('build.py', 'family.json')}
+ALLOWED = {'README.md', '.gitattributes', '.gitignore', '.github/workflows/families.yml', '.github/workflows/fine.yml', 'fine/order.txt', 'fine/sources.json', 'fine/crate.py', 'fine/bucket.py', 'fine/stool.py', 'families/order.txt', 'setup/install.sh', 'setup/run.sh', 'setup/requirements.txt'} \
+    | {f'tools/{t}.py' for t in 'check collect family fine gate more parts plan scans'.split()} | {f'families/{f}/{n}' for f in FAMILIES for n in ('build.py', 'family.json')}
 MAIL_OK = rb'(?:users\.noreply\.github\.com|noreply@anthropic\.com)'
 K = {'key': rb'PRIVATE[ ]KEY-----|\bsk-[\w-]{20}|\bAIza[\w-]{30}|\bAQ\.[\w-]{30}|\bhf_[A-Za-z0-9]{25}|\bgh[pousr]_\w{30}|\bgithub_pat_\w{20}|\bAKIA[A-Z0-9]{16}|\bxai-\w{20}|(?i:password|passwd|secret|token|api_?key)\s*[:=]\s*["\'][^"\'\s]{8,}',
      'mail address': rb'[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}',
      'private path': rb'(?i)(?<![A-Za-z])[A-Z]:[\\/]+\w|/home/\w+/|/Users/\w+/|\\\\\w+\\\w',
-     'computer address': rb'(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|https?://(?!github\.com|docs\.github\.com|pypi\.org)[\w.-]+'}
+     'computer address': rb'(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|https?://(?!github\.com|docs\.github\.com|pypi\.org|polyhaven\.com/|dl\.polyhaven\.org/|ambientcg\.com/)[\w.-]+'}
 a = sys.argv[1:]; bad = []; seen = 0; words = None
 if '--words' in a:
     L = [w.strip() for w in open(a[a.index('--words')+1], encoding='utf8') if w.strip() and not w.startswith('#')]
