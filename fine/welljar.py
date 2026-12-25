@@ -5,7 +5,7 @@ from shapes import Bench, Lathe, Strands, soft, weave, braid, handle, up
 WOOD, FOOT, CLAY, CAGE = 'wood_planks', .05, True, .008
 H = .30
 def parts():
-    l = Life(103); l.runs(H-.01, .22, .7, 34, DARK).ground(.07, .9).add(DARK, lambda w, n: .65*np.clip(1-w[:, 2]/(.13+.03*noise(w, 9, 2)), 0, 1)).add(BLEACH, lambda w, n: .8*np.exp(-((w[:, 2]-.14)/.02)**2)*np.clip(noise(w, 30, 4)*1.8+.3, 0, 1))
+    l = Life(103); l.runs(H-.01, .22, .7, 34, DARK).ground(.07, .9).add(DARK, lambda w, n: .65*np.clip(1-w[:, 2]/(.13+.03*noise(w, 9, 2)), 0, 1)).add(BLEACH, lambda w, n: .45*np.exp(-((w[:, 2]-.14)/.02)**2)*np.clip(noise(w, 30, 4)*1.8+.3, 0, 1))
     for _ in range(14): a = l.R.uniform(-3.1, 3.1); z = l.R.uniform(.05, .28); r = .115; l.knock((r*math.cos(a), r*math.sin(a), z), l.R.uniform(.006, .014), .0012)
     O = soft([(.085, 0), (.092, .008), (.110, .09), (.122, .20), (.116, .27), (.120, .285), (.130, .292), (.130, H)], 3)
     P = [Lathe(O, .011, .018, 1031, (.90, .22), l, segs=(24, 11), around=44, bands=((.235, .246),), chips=((1.2, 'rim', .018), (-2.2, 'rim', .010), (.3, 'foot', .015)))]

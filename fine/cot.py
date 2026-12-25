@@ -17,4 +17,6 @@ def parts():
         y = np.linspace(-Y/2+.012, Y/2-.012, 40); z = sag(x, y)+.0060*np.cos(np.arange(40)/39*13*math.pi+k*math.pi); z[[0, -1]] = H+.012; L = [(x, -Y/2-.026, H-.02), (x, -Y/2-.018, H+.022)]+list(zip([x]*40, y, z))+[(x, Y/2+.018, H+.022), (x, Y/2+.026, H-.02)]; B.add(Rope(np.array(L), .0068, 1250+k, .95))
     for k, y in enumerate(np.linspace(-Y/2+.09, Y/2-.09, 8)):
         x = np.linspace(-X/2+.012, X/2-.012, 90); z = sag(x, y)-.0060*np.cos(np.arange(90)/89*18*math.pi+k*math.pi); z[[0, -1]] = H+.012; L = [(-X/2-.026, y, H-.02), (-X/2-.018, y, H+.022)]+list(zip(x, [y]*90, z))+[(X/2+.018, y, H+.022), (X/2+.026, y, H-.02)]; B.add(Rope(np.array(L), .0068, 1280+k, .9))
+    for q in B.P:
+        if isinstance(q, Rope): q.gstep = .024
     return B.P

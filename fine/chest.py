@@ -23,4 +23,4 @@ def parts():
     for b in (-1, 1):
         th = .24; y = np.array((0, b*math.cos(th), -math.sin(th))); B.board((X+.045, .245, .030), (0, b*.118, H+.040), (1, 0, 0), y*b if b > 0 else -y, segs=28, cross=7, dents=18, edge=.005, tone=(u(.72, .9), .08))
     B.board((X+.02, .040, .022), (0, 0, H+.078), (1, 0, 0), (0, 1, 0), segs=12, edge=.008, tone=(.6, .12))
-    B.hoop((0, -Y/2-.005, .43), (0, 1, 0), .030, .008, .008, segs=30, tone=(1, .7)); return B.P
+    B.hoop((0, -Y/2+.001, .43), (0, 1, 0), .030, .008, .008, segs=30, tone=(1, .7)); return B.P

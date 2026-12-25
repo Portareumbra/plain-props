@@ -167,7 +167,8 @@ class Part:
             else: v = np.arctan2(p[:, 2], p[:, 1])*min(s.size[1], s.vw/2/math.pi*.98); u = p[:, 0]
             suv = np.stack([s.u0+(u+s.size[0]/2)/s.scanw, s.vc+g*v/s.scanw], 1)
         elif s.mat == 'plank': suv = np.stack([s.u0+(p[:, 1]+s.size[1])/s.scanw, s.vc+(p[:, 2]+s.vw*.5)/s.scanw], 1)
-        else: suv = np.stack([.5+s.eo[0]+p[:, 1]/.45, .5+s.eo[1]+p[:, 2]/.45], 1)
+        else:        # the photographed end is a disc in a black square: a wide log is scaled down and kept off the edge
+            big = s.size[1]*1.15 if s.kind == 'cyl' else .0; D0 = max(.45, big/.37); lim = max(.0, .40-big/D0) if big > .11 else .09; e = np.clip(s.eo, -lim, lim); suv = np.stack([.5+e[0]+p[:, 1]/D0, .5+e[1]+p[:, 2]/D0], 1)
         if s.mat != 'side' or sec == 'side': t = (suv[:, 0]-.03) % 1.88; suv[:, 0] = .03+np.where(t > .94, 1.88-t, t)      # never over the ends of the scanned boards
         suv = suv.astype(np.float32); cav = np.zeros(n, np.float32); stain = np.zeros(n, np.float32); bk = np.zeros((n, 3), np.float32)
         if high and s.bark is not None and sec == 'side':        # mirrored at the seam; it has come off in places
@@ -258,7 +259,7 @@ class Rope:
         B = np.array(B); return Q, B, np.cross(T, B), t, d[-1]
     def mesh(s, step, high, name):
         rs = s.r/2.1
-        Q, B, C, t, L = s.path(step if high else .009); V = []; F = []; U = []; X = []; S = []; K = []; n = 0; isl = []
+        Q, B, C, t, L = s.path(step if high else getattr(s, 'gstep', .009)); V = []; F = []; U = []; X = []; S = []; K = []; n = 0; isl = []
         for j in range(3 if high else 1):
             if high:
                 w = 2*math.pi*(t/s.pitch+j/3); c = Q+(B*np.cos(w)[:, None]+C*np.sin(w)[:, None])*rs*1.12; m = max(16, int(2*math.pi*rs/step*1.3)); a = np.linspace(0, 2*math.pi, m+1); f = 5*(a[None]+2*math.pi*t[:, None]/(s.pitch*.55)); rr = rs*(1+.10*np.abs(np.cos(f/2))-.05); pt = c[:, None]+rr[..., None]*(B[:, None]*np.cos(a)[None, :, None]+C[:, None]*np.sin(a)[None, :, None])
