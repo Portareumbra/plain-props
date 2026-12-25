@@ -96,3 +96,39 @@ def pile(R, z, dome, rad, count, make, base, below=None):
         t = math.sqrt((i+.5)/count); a = i*g+.25*n1(i*1.7, 5); d = min(rr*t, max(rr-rad*.75, rr*.5)*(.98+.04*n1(i, 6))) if t > .5 else rr*t; h = dome*math.sqrt(max(0, 1-(d/rr)**2))
         B.append(make(i, (d*math.cos(a), d*math.sin(a), z+h+rad*.30), (math.degrees(3*n1(i*2.1, 7)), math.degrees(3*n1(i*1.3, 8)), math.degrees(6*n1(i*.9, 9)))))
     return B
+
+def even(o, size):
+    """the skin made anew from small even squares: overlapping or pointed bodies become one closed body"""
+    d = o.modifiers.new('r', 'REMESH'); d.mode = 'VOXEL'; d.voxel_size = size; bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); o.data = me; return o
+
+def rock(size, mat, R, seed, cuts=16, voxel=None, rough=1.0):
+    """a stone: a ball cut flat by random planes, then weathered. size = (x, y, z), middle at 0"""
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=3, radius=.62)
+    for _ in range(cuts):
+        n = Vector((R.gauss(0, 1), R.gauss(0, 1), R.gauss(0, 1))).normalized(); q = bmesh.ops.bisect_plane(bm, geom=bm.verts[:]+bm.edges[:]+bm.faces[:], plane_co=n*R.uniform(.40, .52), plane_no=n, clear_outer=True)
+        e = [x for x in q['geom_cut'] if isinstance(x, bmesh.types.BMEdge)]
+        if e: bmesh.ops.contextual_create(bm, geom=e)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4]); lo = [min(v.co[i] for v in bm.verts) for i in range(3)]; hi = [max(v.co[i] for v in bm.verts) for i in range(3)]
+    for v in bm.verts: v.co = Vector([(v.co[i]-(lo[i]+hi[i])/2)/(hi[i]-lo[i])*size[i] for i in range(3)])
+    return weather(even(p.obj(bm, 'stone', mat), voxel or max(size)/38), seed, max(size), rough)
+
+def weather(o, seed, big, rough=1.0):
+    """broad dents, small knocks and grain on a finely divided stone"""
+    N = [v.normal.copy() for v in o.data.vertices]
+    for v, n in zip(o.data.vertices, N):
+        c = v.co/big; v.co += n*big*rough*(.030*n3(c, seed, 2.6)+.014*n3(c, seed+1, 7)-.012*max(0, abs(n3(c, seed+2, 4))-.28)*3+.004*n3(c, seed+3, 24))
+    return o
+
+def mossy(r, h, mat, R, seed, blades=260):
+    """a cushion of moss: uneven outline, small humps, fine blades. Foot at z 0"""
+    o = p.lathe('moss', [(r*k, h*(1-k**2.4)**.8) for k in (1, .985, .95, .9, .82, .74, .66, .58, .5, .42, .34, .26, .18, .1)]+[(0, h)], mat, steps=64)
+    def top(x, y): a = math.atan2(y, x); q = math.hypot(x, y); w = 1+.16*n1(a*1.1+4, seed)+.07*math.sin(5*a+seed); k = min(1, q/(r*w)); return w, h*(1-k**2.4)**.8*(1+.55*n3(Vector((x, y, 0)), seed, 28)+.25*n3(Vector((x, y, 0)), seed+1, 70))
+    for v in o.data.vertices:
+        w = top(v.co.x, v.co.y)[0]; f = v.co.z > 1e-6; v.co.x *= w; v.co.y *= w
+        if f: v.co.z = max(.0004, top(v.co.x, v.co.y)[1])
+    B = [o]
+    for i in range(blades):
+        t = R.uniform(0, 6.283); q = r*math.sqrt(R.random())*.93; x, y = q*math.cos(t), q*math.sin(t); z = top(x, y)[1]; l = R.uniform(.006, .015); b = R.uniform(.0014, .0026); d = R.uniform(0, 6.283); k = R.uniform(.1, .7)*l
+        B.append(p.tube('blade', [(x, y, max(.0005, z-.012)), (x+k*.3*math.cos(d), y+k*.3*math.sin(d), z+l*.55), (x+k*math.cos(d), y+k*math.sin(d), z+l)], [b, b*.8, b*.2], mat, steps=3))
+    return p.join(B, 'moss')

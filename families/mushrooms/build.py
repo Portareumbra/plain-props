@@ -46,8 +46,7 @@ def make(seed):
             bm.faces.new(rows[0][::-1]).material_index = 1; bm.faces.new(rows[-1]); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4]); o = p.obj(bm, 'shelf', cap); o.data.materials.append(gill); p.place(o, tuple(C+Vector((math.cos(a), math.sin(a), 0))*r*.35), (u(-6, 6), u(-6, 6), math.degrees(a)+90)); B.append(o); z += u(.045, .11)
     else:
         n = R.randint(5, 11); K = u(.09, .17)
-        base = p.lathe('moss', [(K*1.25, 0), (K*1.22, .008), (K*1.0, .020), (K*.55, .030), (0, .033)], moss, steps=60, wobble=.012, seed=s())
-        for v in base.data.vertices: v.co.z = max(0, v.co.z)
+        base = m.mossy(K*1.25, .034, moss, R, seed, 420)
         B.append(base); done = []
         for i in range(n*8):
             if len(done) >= n: break

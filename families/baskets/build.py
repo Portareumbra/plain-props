@@ -6,7 +6,7 @@ W = {'pale': (.47, .34, .17), 'brown': (.24, .135, .062), 'grey': (.30, .27, .21
 
 def make(seed):
     R = random.Random(seed*6151+5); u = R.uniform; kind = ('round', 'wide', 'tall', 'tub')[seed % 4]; c = R.choice(('pale', 'pale', 'brown', 'grey'))
-    wil = p.material('willow_'+c, tuple(x*u(.88, 1.12) for x in W[c]), .75); second = p.material('willow_brown', W['brown'], .75) if u(0, 1) < .45 else wil
+    wil = p.material('willow_'+c, p.tint(W[c], u(.85, 1.15)), .75); second = p.material('willow_brown', W['brown'], .75) if u(0, 1) < .45 else wil
     H, r0, r1 = {'round': (u(.18, .27), u(.13, .18), u(.18, .25)), 'wide': (u(.11, .17), u(.17, .25), u(.25, .36)), 'tall': (u(.36, .55), u(.13, .18), u(.17, .24)), 'tub': (u(.25, .36), u(.19, .25), u(.21, .28))}[kind]
     belly = u(0, .10); th = u(.0036, .0048) if H < .35 else u(.0048, .0058); B = []; ov = u(0, .05); ph = u(0, 6)
     def rad(z): t = z/H; return r0+(r1-r0)*t+r0*belly*math.sin(math.pi*min(1, t))
@@ -48,7 +48,7 @@ def make(seed):
         mat = p.material(*col); stalk = p.material('stalk', (.20, .14, .06), .9)
         s = {'figs': .023, 'apples': .033, 'onions': .034, 'eggs': .025, 'bread': .075, 'olives': .0105}[goods]
         if goods == 'bread': s = min(s, rf*.52)
-        count = max(5, min(110, int((rf/s)**2*.98)))
+        count = max(5, min(110 if goods != 'olives' else 420, int((rf/s)**2*.98)))
         SH = {'figs': [(0, -1), (.62, -.82), (.98, -.30), (.88, .22), (.46, .72), (.20, 1.05), (.12, 1.30), (0, 1.32)], 'apples': [(0, -.72), (.42, -.88), (.88, -.55), (1, .05), (.84, .62), (.42, .84), (0, .62)], 'onions': [(0, -.86), (.50, -.80), (.97, -.25), (.95, .15), (.55, .62), (.18, .92), (.10, 1.5), (0, 1.52)], 'eggs': [(0, -1), (.55, -.80), (.86, -.25), (.82, .25), (.52, .85), (.25, 1.10), (0, 1.16)], 'olives': [(0, -1.2), (.60, -.9), (.85, 0), (.60, .9), (0, 1.2)]}
         def one(i, a, t):
             k = 1+.13*m.n1(i*1.37, seed+4)

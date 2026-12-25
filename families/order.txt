@@ -1,5 +1,5 @@
 # What the next build makes. A push that changes this file starts it.
 # families: names with commas, or: all. first: first seed. count: pieces of each family, 60 at most, and 300 in one run.
-families=all
+families=stones,sheaves,mushrooms,woodpiles,jars,baskets,ropes
 first=0
-count=21
+count=35

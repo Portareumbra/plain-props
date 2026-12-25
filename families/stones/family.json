@@ -1,8 +1,9 @@
 {
  "family": "stones",
- "what": "Plain standing stones, round, flat or pointed at the top.",
+ "what": "Plain stones: standing stones, boulders, flat stepping stones, small piles.",
  "options": {
   "top": [
+   "none",
    "round",
    "flat",
    "peak"
@@ -11,21 +12,27 @@
    "stone_lime",
    "stone_grey",
    "stone_lava"
+  ],
+  "kind": [
+   "standing",
+   "boulder",
+   "step",
+   "pile"
   ]
  },
  "size_from": [
-  0.18,
-  0.08,
-  0.1
+  0.2,
+  0.12,
+  0.05
  ],
  "size_to": [
-  0.8,
-  0.8,
+  1.7,
+  1.7,
   1.35
  ],
  "triangles": [
   1500,
-  80000
+  120000
  ],
  "materials": [
   "stone_lime",

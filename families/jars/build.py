@@ -5,7 +5,7 @@ CLAY = {'red': (.42, .17, .085), 'pale': (.56, .44, .29), 'brown': (.27, .15, .0
 
 def make(seed):
     R = random.Random(seed*7919+11); kind = ('amphora', 'storage', 'waterjar', 'jug', 'cookpot', 'bowl', 'storage', 'amphora')[seed % 8]
-    c = R.choice(('red', 'red', 'pale', 'brown', 'grey') if kind != 'cookpot' else ('brown', 'grey', 'red')); clay = p.material('clay_'+c, tuple(x*R.uniform(.88, 1.1) for x in CLAY[c]), .85)
+    c = R.choice(('red', 'red', 'pale', 'brown', 'grey') if kind != 'cookpot' else ('brown', 'grey', 'red')); clay = p.material('clay_'+c, p.tint(CLAY[c], R.uniform(.85, 1.12)), .85)
     u = R.uniform; B = []; bands = []; wall = .009; chips = R.choice((0, 0, 1, 2, 3)); lean = u(-.03, .03)
     if kind == 'storage':
         H = u(.62, 1.02); w = H*u(.29, .36); f = w*u(.42, .55); n = w*u(.55, .72); wall = .016
@@ -64,13 +64,13 @@ def make(seed):
     if what == 'wine': fill('wine', (.10, .008, .015), .1, 0, 0)
     if what == 'grain': fill('grain', (.58, .40, .15), .95, rf*.28, .003)
     if what == 'olives':
-        mat = [p.material('olive', (.10, .11, .03), .35)]; count = min(90, max(14, int((rf/.0125)**2*.62)))
+        mat = [p.material('olive', (.10, .11, .03), .35)]; count = min(260, max(14, int((rf/.0125)**2*.95)))
         def one(i, a, t): k = .95+.12*m.n1(i*1.1, seed); return p.place(p.lathe('o', [(0, -.0125*k), (.0062, -.0095*k), (.0088, 0), (.0062, .0095*k), (0, .0125*k)], mat[0], steps=9), a, t)
         for o in m.pile(rf, zf-.012, rf*.25, .010, count, one, mat[0], rin(zf-.042)): B.append(p.place(o, (ox, 0, 0)))
     if what == 'lid':
         r = line[-1][0]; oz = lean*H*H
         if kind == 'amphora':  # a stopper of wood under a cloth of pitch, with cord
-            w0 = p.material('wood_lid', (.30, .19, .10), .85); B.append(p.place(p.lathe('stop', [(r*.60, H-.05), (r*.80, H-.012), (r*.86, H+.012), (r*.80, H+.024), (0, H+.027)], w0, steps=36, wobble=.0015, seed=seed), (oz, 0, 0)))
+            w0 = p.material('wood_lid', (.30, .19, .10), .85); B.append(p.place(p.lathe('stop', [(r*.60, H-.05), (r*.80, H-.012), (r*.99, H+.010), (r*.93, H+.024), (0, H+.027)], w0, steps=36, wobble=.0015, seed=seed), (oz, 0, 0)))
             B.append(m.ring('cord', [((at(H*.90)+.0035)*math.cos(k*math.pi/36)+lean*(H*.9)**2, (at(H*.90)+.0035)*math.sin(k*math.pi/36), H*.90+.002*math.sin(k*.9)) for k in range(72)], .0045, p.material('cord', (.42, .32, .18), .95)))
         else:
             z = H+wall*.2; B.append(p.place(p.lathe('lid', m.smooth([(r*.985, z), (r*1.03, z+.008), (r*.80, z+.022), (r*.25, z+.036), (r*.11, z+.045), (r*.15, z+.062), (r*.10, z+.070)], 5)+[(0, z+.0705)], clay if kind == 'cookpot' or u(0, 1) < .5 else p.material('wood_lid', (.30, .19, .10), .85), steps=56, wobble=.001, seed=seed), (oz, 0, 0)))

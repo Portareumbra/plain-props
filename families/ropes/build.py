@@ -5,7 +5,7 @@ from mathutils import Vector
 C = {'hemp': (.41, .32, .19), 'grey': (.33, .30, .25), 'tar': (.075, .052, .034)}
 
 def make(seed):
-    R = random.Random(seed*4603+17); u = R.uniform; kind = ('flat', 'stack', 'hank')[seed % 3]; c = R.choice(('hemp', 'hemp', 'grey', 'tar')); mat = p.material('rope_'+c, tuple(x*u(.9, 1.1) for x in C[c]), .92); B = []; r = {'flat': u(.011, .018), 'stack': u(.012, .021), 'hank': u(.008, .012)}[kind]
+    R = random.Random(seed*4603+17); u = R.uniform; kind = ('flat', 'stack', 'hank')[seed % 3]; c = R.choice(('hemp', 'hemp', 'grey', 'tar')); mat = p.material('rope_'+c, p.tint(C[c], u(.85, 1.15)), .92); B = []; r = {'flat': u(.011, .018), 'stack': u(.012, .021), 'hank': u(.008, .012)}[kind]
     def laid(L, r, closed=False):
         """L = dense middle line; three strands turn round it"""
         P = [Vector(q) for q in L]; D = [0]

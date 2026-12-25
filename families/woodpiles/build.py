@@ -30,7 +30,7 @@ def make(seed):
             for j in range(n):
                 part = R.choice((1, 2, 2, 4, 4)); rr = r*(1 if part == 1 else 1.18 if part == 2 else 1.5)*u(.9, 1.06); o = log(L*u(.92, 1.06), rr, part, s()); y = (j-(n-1)/2)*d+(d/2 if i % 2 and kind == 'stack' else 0)*.6
                 p.place(o, (0, 0, 0), (R.choice((0, 90, 180, 270))+u(-22, 22), 0, 0)); B.append(p.place(o, (u(-.02, .02), y+u(-.006, .006), z+u(-.005, .005)), (0, u(-1.5, 1.5) if kind == 'stack' else u(-5, 5), u(-2, 2) if kind == 'stack' else u(-9, 9))))
-            z += d*.86
+            z += d*.82
         if kind == 'stack':
             for a in (-1, 1):
                 for x in (-L*.3, L*.3): P = [Vector((x+.01*m.n1(k*.5, seed+a), a*(W/2+r*.35+.02*k/8), z*1.12*k/8)) for k in range(9)]; B.append(p.tube('stake', P, [.021*(1.1-.2*k/8) for k in range(9)], bark, steps=10, wobble=.0015, seed=s()))
@@ -47,7 +47,7 @@ def make(seed):
     else:
         H = u(.34, .5); r = u(.17, .25); L = [(r*1.10, 0), (r*1.04, .03), (r, .09), (r*.99, H*.5), (r*1.0, H-.02), (r*.975, H-.004)]; o = p.lathe('block', L+[(r*.7, H-.002), (r*.35, H-.005), (0, H-.006)], bark, steps=56, wobble=.012, seed=s()); o.data.materials.append(cut)
         for f in o.data.polygons: f.material_index = 1 if f.normal.z > .8 else 0
-        B.append(o); l = u(.28, .36); o = log(l, .06, R.choice((2, 4)), s()); p.place(o, (0, 0, 0), (0, 90, 0)); B.append(p.place(o, (r*.2, r*.1, H-.012+l/2), (0, 0, u(0, 360))))
+        B.append(o); l = u(.20, .26); o = log(l, u(.075, .10), R.choice((1, 2)), s()); p.place(o, (0, 0, 0), (0, 90, 0)); B.append(p.place(o, (r*.2, r*.1, H-.012+l/2), (0, 0, u(0, 360))))
         for i in range(R.randint(4, 9)):
             a = u(0, 2*math.pi); q = r+u(.16, .42); part = R.choice((2, 4, 4)); o = log(u(.28, .38), .06*(1 if part == 2 else 1.25), part, s()); p.place(o, (0, 0, 0), (R.choice((0, 180, 135)), 0, u(0, 360))); d = Vector((math.cos(a), math.sin(a), 0)); lo = min(v.co.z for v in o.data.vertices); q = r*.98-min(v.co.dot(d) for v in o.data.vertices); B.append(p.place(o, (q*d.x, q*d.y, -lo)))      # lies against the block
     return p.join(B, 'x'), dict(kind=kind, grey=grey)

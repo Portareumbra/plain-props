@@ -17,6 +17,10 @@ def material(name, colour=(0.5, 0.4, 0.3), rough=0.8, metal=0.0):
         m.diffuse_color = (*colour, 1)
     return m
 
+def tint(colour, f):
+    """lighter or darker, the hue stays"""
+    return tuple(min(1, x*f) for x in colour)
+
 def obj(bm, name, mat):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()

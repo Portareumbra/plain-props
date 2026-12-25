@@ -1,35 +1,34 @@
-"""Plain standing stones: round, flat or pointed at the top, some with moss at the foot. Foot at z 0. make(seed) -> one object."""
+"""Plain stones: a standing stone, a boulder, a flat stepping stone, a small pile. Foot at z 0. make(seed) -> one object."""
 import math, random, bmesh
 import parts as p, more as m
 from mathutils import Vector
 
 def make(seed):
-    R = random.Random(seed*5449+17); u = R.uniform; k0 = [seed*47]; B = []
-    def s(): k0[0] += 1; return k0[0]
-    tone, c = R.choice((('stone_lime', (.46, .42, .35)), ('stone_grey', (.27, .265, .25)), ('stone_lava', (.09, .08, .078)))); st = p.material(tone, c, .9)
-    def rough(o, much, f=1.0):
-        for v in o.data.vertices: q = v.co.copy(); v.co += Vector((m.n3(q*4*f, seed), m.n3(q*4*f, seed+1), m.n3(q*4*f, seed+2)))*much+Vector((m.n3(q*22*f, seed+3), m.n3(q*22*f, seed+4), m.n3(q*22*f, seed+5)))*much*.28
+    R = random.Random(seed*5449+17); u = R.uniform; kind = ('standing', 'boulder', 'step', 'pile')[seed % 4]; B = []; top = 'none'
+    tone, c = R.choice((('stone_lime', (.46, .42, .35)), ('stone_grey', (.27, .265, .25)), ('stone_lava', (.09, .08, .078)))); st = p.material(tone, c, .9); moss = p.material('moss', (.06, .10, .025), .95)
+    def flat_foot(o, share):
+        """sinks a stone by a share of its height and cuts it flat at the ground"""
+        z = [v.co.z for v in o.data.vertices]; g = min(z)+(max(z)-min(z))*share
+        for v in o.data.vertices: v.co.z = max(0, v.co.z-g)
         return o
-    def slab(out, t, mat=st):
-        """flat stone from an outline (x, z), thickness t along Y with rounded edges"""
-        S = len(out); C = Vector((0, 0, sum(z for x, z in out)/S)); bm = bmesh.new(); prof = [(.0, -.5), (.965, -.5), (1, -.36), (1.006, 0), (1, .36), (.965, .5), (.0, .5)]
-        K = 7
-        def pt(k, f, y): x, z = out[k]; d = Vector((x-C.x, 0, z-C.z)); w = d*f; return bm.verts.new((C.x+w.x, y*t, C.z+w.z))
-        F = [[pt(k, f, -.5) for k in range(S)] for f in [i/K*.965 for i in range(1, K+1)]]; E = [[pt(k, q, y) for k in range(S)] for q, y in prof[2:5]]; G = [[pt(k, f, .5) for k in range(S)] for f in [i/K*.965 for i in range(K, 0, -1)]]; A = F+E+G
-        for a, b in zip(A, A[1:]):
-            for k in range(S): bm.faces.new((a[k], a[(k+1) % S], b[(k+1) % S], b[k]))
-        for a, y in ((A[0], -.5), (A[-1], .5)):
-            v = bm.verts.new((C.x, y*t, C.z))
-            for k in range(S): bm.faces.new((a[k], a[(k+1) % S], v))
-        return p.obj(bm, 'stone', mat)
-    W = u(.24, .42); H = u(.65, 1.25); t = u(.10, .17); N = 26; top = R.choice(('round', 'flat', 'peak')); out = []
-    def xw(z): return W/2*(1-.10*z/H)
-    zt = H*(.80 if top != 'flat' else .97)
-    for k in range(N): out.append((-xw(0)+2*xw(0)*k/N, 0))
-    for k in range(N): z = zt*k/N; out.append((xw(z), z))
-    for k in range(N): a = k/N; x = xw(zt)*(1-2*a); out.append((x, zt+((H-zt)*math.sin(math.pi*a)**.7 if top == 'round' else (H-zt)*(1-abs(1-2*a)) if top == 'peak' else 0)))
-    for k in range(N): z = zt*(1-k/N); out.append((-xw(z), z))
-    o = slab(out, t); rough(o, .016)
-    B.append(o)
-    if u(0, 1) < .6: h = u(.03, .06); o = p.lathe('foot', [(W*.80, 0), (W*.72, h), (W*.35, h*1.8), (0, h*2)], p.material('moss', (.06, .10, .025), .95), steps=48, wobble=.02, seed=s()); [setattr(v.co, 'z', max(0, v.co.z)) for v in o.data.vertices]; B.append(o)
-    return p.join(B, 'x'), dict(top=top, tone=tone)
+    if kind == 'standing':
+        W = u(.26, .46); H = u(.65, 1.25); t = W*u(.38, .60); top = R.choice(('round', 'flat', 'peak')); lean = u(-.05, .05); bm = bmesh.new(); N = 14
+        for i in range(N+1):
+            f = i/N; z = H*f; e = max(0, (f-.72)/.28); w = W/2*(1-.16*f)*({'round': max(.12, 1-e**3.2)**.6, 'flat': 1-.12*e, 'peak': 1-.80*e}[top])*(1+.10*m.n1(f*3, seed)); d = t/2*(1-.22*f)*(1-.25*e)
+            for k in range(12): a = 2*math.pi*k/12; x, y = math.cos(a), math.sin(a); q = (abs(x)**3+abs(y)**3)**(-1/3); bm.verts.new((x*q*w+lean*z, y*q*d, z))
+        bm.verts.ensure_lookup_table(); V = bm.verts
+        for i in range(N):
+            for k in range(12): j = (k+1) % 12; bm.faces.new((V[i*12+k], V[i*12+j], V[i*12+12+j], V[i*12+12+k]))
+        bm.faces.new([V[k] for k in range(12)][::-1]); bm.faces.new([V[N*12+k] for k in range(12)]); o = m.weather(m.even(p.obj(bm, 'stone', st), H/70), seed, W*1.6, .8); B.append(flat_foot(o, .02))
+        if u(0, 1) < .6: B.append(m.mossy(W*.85, u(.035, .06), moss, R, seed))
+    elif kind == 'boulder':
+        s = u(.35, .85); B.append(flat_foot(m.rock((s*u(.95, 1.3), s*u(.8, 1.0), s*u(.62, .85)), st, R, seed, voxel=s/42), .12))
+        if u(0, 1) < .5: B.append(p.place(m.mossy(s*.42, u(.03, .05), moss, R, seed), (s*u(.2, .35), -s*.38, 0)))
+    elif kind == 'step': s = u(.42, .75); B.append(flat_foot(m.rock((s*u(1, 1.35), s, u(.11, .18)), st, R, seed, cuts=9, voxel=s/48, rough=.55), .15))
+    else:
+        s = u(.22, .34); n = R.randint(5, 8)
+        for i in range(n):
+            a = 2*math.pi*i/n+u(-.2, .2); q = s*n*.155; k = s*u(.75, 1.1); B.append(p.place(flat_foot(m.rock((k*1.15, k*.95, k*.8), st, R, seed*31+i, voxel=k/22), .08), (q*math.cos(a), q*math.sin(a), 0), (0, 0, u(0, 360))))
+        B.append(p.place(flat_foot(m.rock((s*n*.27, s*n*.27, s*.95), st, R, seed*31+20, voxel=s/18), .05), (0, 0, 0)))
+        for i in range(max(2, n-4)): a = 2*math.pi*i/max(2, n-4)+u(-.3, .3); k = s*u(.65, .85); B.append(p.place(m.rock((k*1.15, k, k*.62), st, R, seed*31+40+i, voxel=k/20), (s*.45*math.cos(a), s*.45*math.sin(a), s*.95), (u(-12, 12), u(-12, 12), u(0, 360))))
+    return p.join(B, 'x'), dict(kind=kind, top=top, tone=tone)
