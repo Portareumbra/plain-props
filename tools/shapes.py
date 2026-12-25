@@ -8,7 +8,7 @@ class Bench:
     def add(s, p): s.P.append(p); return p
     def board(s, size, o, x, y, bow=.0014, twist=.35, **k):
         """length along x, width along y, middle at o"""
-        s.k += 1; k = {'strip': int(s.use[s.k % 9]), 'dents': int(s.R.integers(6, 14)), 'cracks': int(s.R.integers(0, 3)), 'edge': .003, 'segs': max(3, int(size[0]/.06)), 'tool': 'adze', 'tone': (s.u(*s.tone), s.u(*s.grey)), 'wander': .0012, **k}
+        s.k += 1; k = {'strip': int(s.use[s.k % 9]), 'dents': int(s.R.integers(6, 14)), 'cracks': int(s.R.integers(0, 3)), 'edge': .003, 'segs': max(3, int(size[0]/.06)), 'tool': 'adze', 'tone': (s.u(*s.tone), s.u(*s.grey)), 'wander': .0012, 'back': .75, **k}
         return s.add(Part('box', size, at(x, y, np.cross(x, y), o, s.u(-bow, bow), s.u(-twist, twist), size[0]), s.k, wood=s.wood, life=s.life, **k))
     def pole(s, a, b, r0, r1, bow=.004, knots=2, **k): s.k += 1; return s.add(stick(a, b, r0, r1, s.k, bow, knots, **{'wood': s.wood, 'tool': 'knife', 'life': s.life, 'tone': (s.u(*s.tone), s.u(*s.grey)), **k}))
     def peg(s, o, d, r=.008, long=.02, **k):
@@ -21,7 +21,7 @@ class Bench:
         for _ in range(3 if len(Q) > 2 else 0): C[1:-1] = (C[:-2]+2*C[1:-1]+C[2:])/4
         T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); S = np.asarray(side, float); S = S-(T@S)[:, None]*T; S /= np.linalg.norm(S, axis=1, keepdims=True); N = np.cross(T, S); W = w if callable(w) else (lambda q: q*0+w); H = t if callable(t) else (lambda q: q*0+t); q = np.linspace(0, 1, 60); w0, t0 = float(np.max(W(q))), float(np.max(H(q))); lerp = lambda A, x: np.stack([np.interp(x, g, A[:, i]) for i in range(3)], 1); sd = s.k
         def warp(p): x = p[:, 0]+L/2; a = np.clip(x/L, 0, 1); f = np.stack([a*L, a*0, a*0], 1); return lerp(C, x)+lerp(S, x)*(p[:, 1]*W(a)/w0*(1+.025*noise(f, 30, sd)))[:, None]+lerp(N, x)*(p[:, 2]*H(a)/t0)[:, None]
-        return s.add(Part('box', (L, w0, t0), warp, s.k, wood=s.wood, life=s.life, segs=segs or max(4, int(L/.02)), **{'mat': 'iron', 'edge': min(.0016, t0*.3), 'cross': 1, **k}))
+        return s.add(Part('box', (L, w0, t0), warp, s.k, wood=s.wood, life=s.life, segs=segs or max(4, int(L/.02)), **{'mat': 'iron', 'tone': (1, .85), 'edge': min(.0016, t0*.3), 'cross': 1, **k}))
     def hoop(s, o, axis, r, w, t, segs=40, start=0.0, over=.03, **k):
         """an iron band round an axis, its ends lapped"""
         s.k += 1; o, axis = np.asarray(o, float), np.asarray(axis, float)/np.linalg.norm(axis); a = np.cross(axis, (0, 0, 1.) if abs(axis[2]) < .9 else (1., 0, 0)); a /= np.linalg.norm(a); b = np.cross(axis, a); L = 2*math.pi*r+over; rr = r+t/2
@@ -105,3 +105,14 @@ class Strands:
             if (np.cross(W[f[:, 2]]-W[f[:, 0]], W[f[:, 3]]-W[f[:, 1]])*nn[f].mean(1)).sum() < 0: f = f[:, ::-1]
             loc = np.stack([np.repeat(tt, m)+u, np.tile(np.cos(a), k)*float(r.mean())+q*.37 % 3, np.full(k*m, R.uniform(0, 9))], 1); V.append(W); F.append(f+n); U.append(np.stack([np.repeat(tt, m), np.tile(a, k)], 1)); S.append(np.concatenate([np.stack([C[:, 0]*0, C[:, 6], C[:, 0]*0], 1), C[:, :6], loc, loc*0], 1)); ks = np.stack([np.full(k*m, q), np.repeat(np.arange(k), m), np.tile(np.arange(m), k)], 1); K.append(ks); n += k*m
         F = np.concatenate(F); return make(name, np.concatenate(V), F, np.concatenate(U), np.concatenate(U), np.concatenate(S).astype(np.float32), np.full(len(F), s.mat), np.concatenate(K), s.tone), []
+def weave(rad, heights, ns, rr, amp, R, wob=.0008, tail=.012, step=.0035):
+    """rows of willow laid in and out round ns uprights: rad(height, angle) = middle of the wall. each row begins and ends somewhere, its ends stick out"""
+    out = []
+    for k, h in enumerate(heights):
+        a0 = R.uniform(0, 6.28); r0 = float(rad(h, 0)); n = max(60, int(2*math.pi*r0/step)); a = np.linspace(a0, a0+2*math.pi*1.03, n); p = np.linspace(0, 1, n); s = R.uniform(0, 50); q = np.stack([a*2, a*0+k, a*0], 1); e = tail*(np.exp(-p/.012)+np.exp(-(1-p)/.012))*(R.random() < .35)
+        r = rad(h, a)+amp*np.cos(ns/2*a+(k % 2)*math.pi)+wob*noise(q, 3, k)+e; z = h+wob*1.3*noise(q, 2, k+500)+.35*rr*np.sin(a*ns/2+s); out.append((np.stack([r*np.cos(a), r*np.sin(a), z], 1), rr*R.uniform(.86, 1.12)*np.clip(np.minimum(p, 1-p)*60+.35, 0, 1)))
+    return out
+def braid(line, r, seed, n=3, pitch=6.5):
+    """rods laid round each other along a closed or open line: for rims and handles"""
+    P = np.asarray(line, float); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; B = np.cross(T, (0, 0, 1.)); bad = np.linalg.norm(B, axis=1) < .15; B[bad] = np.cross(T[bad], (0, 1., 0)); B /= np.linalg.norm(B, axis=1, keepdims=True); N = np.cross(B, T); w = r*.56; t = 2*math.pi*np.round(d[-1]/(pitch*r))*d/d[-1]
+    return [(P+w*(np.cos(t+2*math.pi*j/n)[:, None]*B+np.sin(t+2*math.pi*j/n)[:, None]*N), r*.52) for j in range(n)]

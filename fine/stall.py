@@ -28,8 +28,8 @@ def parts():
     for i, w in enumerate((.215, .190, .230, .205, .200)):
         m = y+w/2; y += w+.006
         if i == 4: w -= .02
-        inner = i in (1, 2, 3); L = X+.16 if inner else X-.085
-        b = B.board((L+u(-.03, .03), w, .028), (u(-.015, .015), m, C-.014-.024), (1, 0, 0), (0, 1, 0), segs=26, cross=3, edge=.0035, dents=18, strip=(3, 1, 6, 2, 7)[i], form=lambda p, k=i: np.stack([p[:, 0], p[:, 1]+.004*noise(np.stack([p[:, 0], p[:, 0]*0+k, p[:, 0]*0], 1), 4, k), p[:, 2]], 1), splits=[(L/2-.015, u(-.05, .05), L/2-u(.2, .4), .002, .012)])
+        inner = i > 0; L = X+.16 if inner else X-.085
+        b = B.board((L+u(-.03, .03), w, .028), (u(-.015, .015), m, C-.014-.024), (1, 0, 0), (0, 1, 0), segs=26, cross=3, edge=.0035, back=.4, dents=18, strip=(3, 1, 6, 2, 7)[i], form=lambda p, k=i: np.stack([p[:, 0], p[:, 1]+.004*noise(np.stack([p[:, 0], p[:, 0]*0+k, p[:, 0]*0], 1), 4, k), p[:, 2]], 1), splits=[(L/2-.015, u(-.05, .05), L/2-u(.2, .4), .002, .012)])
     f = B.board((X-.09, .24, .022), (0, -Y/2-.004, C-.185), (1, 0, 0), (0, 0, 1), segs=18, cross=3, tone=(.78, .32)); s = B.board((X-.09, .20, .022), (0, -Y/2-.004, C-.41), (1, 0, 0), (0, 0, 1), segs=18, cross=2, tone=(.68, .28))
     for a in (-1, 1): B.board((.56, .06, .024), (a*(X/2-.13), -Y/2+.019, C-.31), (0, 0, 1), (1, 0, 0), segs=6); [nail(q, a*(X/2-.13), e*.05, 1, 8800+int(e*3)+a*7+j*40, .0062) for j, q in enumerate((f, s)) for e in (-1, 1)]; [B.pole((a*(X/2-.13), -Y/2+.02, z), (a*X/2, -Y/2, z), .011, .011, .001, 0, around=9) for z in (C-.10, C-.50)]
     return B.P

@@ -18,7 +18,7 @@ def parts():
     for i, w in enumerate(W):
         m = x+w/2; x += w+.003; mids.append(m); h = H-(.018 if i == 2 else 0)
         def form(p, i=i, h=h): q = p.copy(); c = np.stack([p[:, 1]+i, p[:, 1]*0, p[:, 2]*.4], 1); s = np.clip(1-(p[:, 0]+h/2)/.05, 0, 1); q[:, 0] += s*AGE['deep']*(.010*np.clip(noise(c, 22, 4)+.3, 0, 1)+.006*np.clip(noise(c, 75, 5), 0, 1)); return q          # 3
-        B.board((h, w, T), (m, 0, H-h/2), (0, 0, 1), (1, 0, 0), form=form, segs=30, cross=6, strip=(1, 4, 7, 3, 9)[i], dents=22, edge=.0035, splits=[(-h/2, u(-.05, .05), -h/2+u(.2, .5), .0022, .016)]+([(h/2, u(-.04, .04), h/2-u(.12, .3), .0016, .010)] if i % 2 else []))
+        B.board((h, w, T), (m, 0, H-h/2), (0, 0, 1), (1, 0, 0), form=form, segs=30, cross=6, strip=(1, 4, 7, 3, 9)[i], dents=22, back=1.0, edge=.0035, splits=[(-h/2, u(-.05, .05), -h/2+u(.2, .5), .0022, .016)]+([(h/2, u(-.04, .04), h/2-u(.12, .3), .0016, .010)] if i % 2 else []))
     for j, z in enumerate((.25, .98, 1.72)):
         b = B.board((X-.07, .115, .026), (0, T/2+.013, z), (1, 0, 0), (0, 0, -1), segs=14)
         for i, m in enumerate(mids):

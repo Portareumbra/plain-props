@@ -21,7 +21,7 @@ def parts():
         B.board((H, Y, T), (a*(X/2-T/2), 0, H/2), (0, 0, 1), (0, -a, 0), form=form, segs=22, cross=4, strip=(2, 7)[a > 0], tone=((.80, .16), (.70, .22))[a > 0], splits=[(-H/2, .05*a, -H/2+.22, .0019, .012), (H/2, -.03, H/2-.12, .0013, .008)])
     for j, z in enumerate(Z):
         def form(p, j=j): q = p.copy(); q[:, 2] -= .006*AGE['deep']*(1-(p[:, 0]/X*2)**2); return q          # 6: it sags under the jars
-        B.board((X-2*T+.016, Y-.012, .022), (0, .004, z), (1, 0, 0), (0, 1, 0), form=form, segs=18, cross=3, edge=.0032, dents=16)
+        B.board((X-2*T+.016, Y-.012, .022), (0, .004, z), (1, 0, 0), (0, 1, 0), form=form, segs=18, cross=3, back=.5, edge=.0032, dents=16)
         for a in (-1, 1):
             for y in (-.08, .07): B.peg((a*(X/2+.0006), y, z), (a, 0, 0), .0065)
     for z in (.30, 1.31): b = B.board((X-.004, .085, .018), (0, Y/2+.009, z), (1, 0, 0), (0, 0, -1)); [nail(b, e*(X/2-.016), y, 1, 9000+int(z*100)+i) for i, (e, y) in enumerate(((-1, .02), (-1, -.02), (1, .02), (1, -.02)))]

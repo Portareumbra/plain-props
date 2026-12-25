@@ -12,7 +12,7 @@ def life():
 def parts():
     B = Bench(33, life()); a, b = np.array([-.045, 0, .172]), np.array([1.36, 0, .0165]); d = (b-a)/np.linalg.norm(b-a); B.pole(a, b, .0155, .0165, .006, 3, around=14, segs=22, tone=(.78, .22)); m = B.P[-1]; q = m.warp; ax = lambda s: a+d*s
     k = Part('cyl', (.052, .0205), at(d, (0, 1, 0), np.cross(d, (0, 1, 0)), ax(.046)), 3390, mat='iron', edge=.002, around=18, segs=3, life=B.life, shape=lambda th, t: 1+.02*np.cos(3*th)-.06*t); B.add(k)
-    w = lambda t: np.interp(t, [0, .14, .3, .8, 1], [.034, .040, .118, .158, .150]); h = lambda t: np.interp(t, [0, .2, 1], [.0085, .0058, .0016]); c = ax(.030)
+    w = lambda t: np.interp(t, [0, .10, .18, .25, .33, .45, .65, .85, 1], [.034, .036, .052, .080, .108, .132, .150, .157, .152]); h = lambda t: np.interp(t, [0, .2, 1], [.0085, .0058, .0016]); c = ax(.030)
     b1 = B.iron([c+(-.004, 0, -.010), c+(.018, 0, -.040), c+(.034, 0, -.090), c+(.040, 0, -c[2]+.0006)], (0, 1, 0), w, h, segs=22, cross=8, edge=.0008); f0 = b1.warp
     def warp(p): q = f0(p); lo = np.clip(1-q[:, 2]/.06, 0, 1); q[:, 2] += lo*(np.abs(q[:, 1]/.075)**3*.016+.0016*np.sin(q[:, 1]*95)*np.clip(np.abs(q[:, 1])*30, 0, 1)); return q          # worn round, with small nicks
     b1.warp = warp; settle(b1); return B.P
