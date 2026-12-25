@@ -2,4 +2,4 @@
 # families: names with commas, or: all. first: first seed. count: pieces of each family, 60 at most, and 300 in one run.
 families=all
 first=0
-count=2
+count=21
