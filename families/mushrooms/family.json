@@ -1,0 +1,49 @@
+{
+ "family": "mushrooms",
+ "what": "Mushrooms: capped ones out of moss, shelves on bark.",
+ "options": {
+  "kind": [
+   "caps",
+   "shelves"
+  ],
+  "tone": [
+   "cap_brown",
+   "cap_red",
+   "cap_pale"
+  ]
+ },
+ "size_from": [
+  0.1,
+  0.08,
+  0.05
+ ],
+ "size_to": [
+  0.7,
+  0.6,
+  0.85
+ ],
+ "triangles": [
+  3000,
+  150000
+ ],
+ "materials": [
+  "cap_brown",
+  "cap_red",
+  "cap_pale",
+  "stem",
+  "gill",
+  "moss",
+  "bark"
+ ],
+ "origin_check": {
+  "foot": true
+ },
+ "max_piece_gap": 0.003,
+ "near": 0.5,
+ "light": [
+  0.3,
+  0.08
+ ],
+ "seconds": 60,
+ "strike": []
+}

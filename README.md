@@ -1,0 +1,14 @@
+# Plain props
+
+Small everyday things as 3D models, built by code in Blender: baskets, beehives, buckets, crates, fences, jars, ladders, lamps, mushrooms, ropes, stools and benches, sheaves, standing stones, firewood.
+
+Every family is one script. A number (the seed) gives one piece, another number gives another piece, and the same number always gives the same piece. Sizes are in metres.
+
+    bash setup/install.sh                               # Linux: Blender as a Python module
+    bash setup/run.sh tools/family.py baskets 0 5       # pieces 0 to 4, results in results/baskets
+
+Each piece comes as a full `.glb`, a `_light.glb` with two lighter versions and a simple hull, and two pictures. `tools/gate.py` opens the finished file again and tests it: holes, loose parts, faces inside out, size, materials.
+
+To build on GitHub's machines, change `families/order.txt` on `main`, or start the workflow `families` by hand. The results lie at the run as the artifact `pieces` for some days.
+
+`tools/check.py` lists what may be in this repository. It runs before every build.

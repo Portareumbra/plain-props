@@ -1,0 +1,44 @@
+{
+ "family": "crates",
+ "what": "Wooden crates and slatted boxes: boards on corner posts, held by wooden pegs, rope handles, some with a lid.",
+ "options": {
+  "kind": [
+   "crate",
+   "slats"
+  ],
+  "old": "grey weathered wood",
+  "lid": "with a lid",
+  "pushed": "lid pushed aside"
+ },
+ "size_from": [
+  0.48,
+  0.32,
+  0.08
+ ],
+ "size_to": [
+  1.3,
+  0.9,
+  0.72
+ ],
+ "triangles": [
+  2500,
+  60000
+ ],
+ "materials": [
+  "wood",
+  "wood_old",
+  "wood_bare",
+  "cord"
+ ],
+ "origin_check": {
+  "foot": true
+ },
+ "max_piece_gap": 0.003,
+ "near": 1.0,
+ "light": [
+  0.4,
+  0.12
+ ],
+ "seconds": 45,
+ "strike": []
+}

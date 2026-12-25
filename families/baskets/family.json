@@ -1,0 +1,69 @@
+{
+ "family": "baskets",
+ "what": "Baskets of willow and reed, round, wide or tall, some with a hoop or two ears, empty or full of figs, olives, onions, apples, eggs or bread.",
+ "options": {
+  "kind": [
+   "round",
+   "wide",
+   "tall",
+   "tub"
+  ],
+  "handle": [
+   "none",
+   "ears",
+   "hoop"
+  ],
+  "goods": [
+   "empty",
+   "figs",
+   "apples",
+   "onions",
+   "eggs",
+   "bread",
+   "olives"
+  ],
+  "willow": [
+   "pale",
+   "brown",
+   "grey"
+  ]
+ },
+ "size_from": [
+  0.22,
+  0.22,
+  0.1
+ ],
+ "size_to": [
+  0.85,
+  0.85,
+  0.85
+ ],
+ "triangles": [
+  15000,
+  90000
+ ],
+ "materials": [
+  "willow_pale",
+  "willow_brown",
+  "willow_grey",
+  "basket_inside",
+  "fig",
+  "apple",
+  "onion",
+  "egg",
+  "crust",
+  "olive",
+  "stalk"
+ ],
+ "origin_check": {
+  "foot": true
+ },
+ "max_piece_gap": 0.003,
+ "near": 1.0,
+ "light": [
+  0.3,
+  0.08
+ ],
+ "seconds": 45,
+ "strike": []
+}

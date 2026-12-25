@@ -1,0 +1,44 @@
+{
+ "family": "seats",
+ "what": "Stools and benches: hewn tops, splayed legs set through the top and wedged, rungs.",
+ "options": {
+  "kind": [
+   "stool",
+   "bench",
+   "round"
+  ],
+  "old": "grey weathered wood",
+  "through": "legs show in the top"
+ },
+ "size_from": [
+  0.24,
+  0.2,
+  0.22
+ ],
+ "size_to": [
+  2.1,
+  0.98,
+  0.8
+ ],
+ "triangles": [
+  1500,
+  40000
+ ],
+ "materials": [
+  "wood",
+  "wood_old",
+  "wood_dark",
+  "wood_bare"
+ ],
+ "origin_check": {
+  "foot": true
+ },
+ "max_piece_gap": 0.003,
+ "near": 1.0,
+ "light": [
+  0.4,
+  0.12
+ ],
+ "seconds": 45,
+ "strike": []
+}

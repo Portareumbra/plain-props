@@ -1,0 +1,44 @@
+{
+ "family": "woodpiles",
+ "what": "Firewood: a stack between stakes, a bundle of branches, a heap, a chopping block with split pieces.",
+ "options": {
+  "kind": [
+   "stack",
+   "bundle",
+   "heap",
+   "block"
+  ],
+  "grey": "old grey wood"
+ },
+ "size_from": [
+  0.25,
+  0.22,
+  0.2
+ ],
+ "size_to": [
+  1.7,
+  2.2,
+  1.6
+ ],
+ "triangles": [
+  1500,
+  120000
+ ],
+ "materials": [
+  "bark",
+  "wood_cut",
+  "wood_cut_old",
+  "withy"
+ ],
+ "origin_check": {
+  "foot": true
+ },
+ "max_piece_gap": 0.015,
+ "near": 1.0,
+ "light": [
+  0.35,
+  0.1
+ ],
+ "seconds": 50,
+ "strike": []
+}

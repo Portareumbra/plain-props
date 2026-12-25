@@ -1,0 +1,46 @@
+{
+ "family": "ropes",
+ "what": "Coils of three-strand laid rope: a flat spiral, a stacked coil with ties, a hank bound in the middle.",
+ "options": {
+  "kind": [
+   "flat",
+   "stack",
+   "hank"
+  ],
+  "colour": [
+   "hemp",
+   "grey",
+   "tar"
+  ]
+ },
+ "size_from": [
+  0.2,
+  0.1,
+  0.015
+ ],
+ "size_to": [
+  1.1,
+  1.1,
+  0.45
+ ],
+ "triangles": [
+  8000,
+  200000
+ ],
+ "materials": [
+  "rope_hemp",
+  "rope_grey",
+  "rope_tar"
+ ],
+ "origin_check": {
+  "foot": true
+ },
+ "max_piece_gap": 0.003,
+ "near": 1.0,
+ "light": [
+  0.25,
+  0.06
+ ],
+ "seconds": 60,
+ "strike": []
+}

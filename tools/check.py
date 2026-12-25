@@ -1,0 +1,51 @@
+"""check.py - may everything here be public? python tools/check.py [--words FILE] [--history]
+Fails on any file that is not on the list below, on keys, mail addresses, private paths and computer addresses, and on every word of FILE (one a line).
+--history also looks through every version in git: file names, contents, authors and messages."""
+import os, re, sys, subprocess
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FAMILIES = 'baskets beehives buckets crates fences jars ladders lamps mushrooms ropes seats sheaves stones woodpiles'.split()
+ALLOWED = {'README.md', '.gitattributes', '.gitignore', '.github/workflows/families.yml', 'families/order.txt', 'setup/install.sh', 'setup/run.sh', 'setup/requirements.txt'} \
+    | {f'tools/{t}.py' for t in 'check collect family gate more parts plan'.split()} | {f'families/{f}/{n}' for f in FAMILIES for n in ('build.py', 'family.json')}
+MAIL_OK = rb'(?:users\.noreply\.github\.com|noreply@anthropic\.com)'
+K = {'key': rb'PRIVATE[ ]KEY-----|\bsk-[\w-]{20}|\bAIza[\w-]{30}|\bAQ\.[\w-]{30}|\bhf_[A-Za-z0-9]{25}|\bgh[pousr]_\w{30}|\bgithub_pat_\w{20}|\bAKIA[A-Z0-9]{16}|\bxai-\w{20}|(?i:password|passwd|secret|token|api_?key)\s*[:=]\s*["\'][^"\'\s]{8,}',
+     'mail address': rb'[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}',
+     'private path': rb'(?i)(?<![A-Za-z])[A-Z]:[\\/]+\w|/home/\w+/|/Users/\w+/|\\\\\w+\\\w',
+     'computer address': rb'(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|https?://(?!github\.com|docs\.github\.com|pypi\.org)[\w.-]+'}
+a = sys.argv[1:]; bad = []; seen = 0; words = None
+if '--words' in a:
+    L = [w.strip() for w in open(a[a.index('--words')+1], encoding='utf8') if w.strip() and not w.startswith('#')]
+    if not L: sys.exit('CHECK: the list of words is empty')
+    words = re.compile('|'.join(r'(?<![a-z])'+re.escape(w.lower())+r'(?![a-z])' if len(w) < 6 else re.escape(w.lower()) for w in L))
+def look(where, data, name=None):
+    global seen
+    seen += 1
+    if name is not None and name not in ALLOWED: bad.append((where, 'not on the list', name))
+    if b'\0' in data: bad.append((where, 'not a text file', '')); return
+    if len(data) > 60000: bad.append((where, 'larger than 60 kB', ''))
+    for k, r in K.items():
+        for m in re.finditer(r, data):
+            if k == 'mail address' and re.search(MAIL_OK, m[0]): continue
+            bad.append((where, k, m[0][:12].decode('latin1')+'...'))
+    if words:
+        for m in words.finditer((where+'\n').lower()+data.decode('utf8', 'replace').lower()): bad.append((where, 'private word', m[0]))
+def git(*c, **k): return subprocess.run(['git', '-C', R, *c], capture_output=True, check=True, **k).stdout
+for d, sub, fs in os.walk(R):
+    if '.git' in sub: sub.remove('.git')
+    for f in fs:
+        p = os.path.join(d, f); n = os.path.relpath(p, R).replace('\\', '/')
+        if '__pycache__' in n.split('/') and git('ls-files', '--', n) == b'': continue
+        if os.path.islink(p): bad.append((n, 'is a link', '')); continue
+        look(n, open(p, 'rb').read(), n)
+files = seen
+if '--history' in a:
+    C = git('rev-list', '--all').decode().split()
+    if not C: bad.append(('history', 'no commits found', ''))
+    for c in C:
+        look('commit '+c[:8], git('cat-file', 'commit', c))
+        for l in git('ls-tree', '-r', '-z', c).split(b'\0'):
+            if l: meta, n = l.split(b'\t', 1); n = n.decode('utf8', 'replace'); look(f'{c[:8]}:{n}', git('cat-file', 'blob', meta.split()[2].decode()), n)
+    for t in git('for-each-ref', '--format=%(refname) %(objecttype)').decode().splitlines(): look('ref '+t, git('cat-file', '-p', t.split()[0]))
+    print(f'CHECK: {len(C)} commits looked through')
+for b in bad: print('CHECK fault:', *b)
+print(f'CHECK {"FAIL, "+str(len(bad))+" faults" if bad else "PASS"}: {files} files, {len(ALLOWED)} on the list, {seen} texts read'+('' if words else ', no list of words'))
+sys.exit(1 if bad else 0)

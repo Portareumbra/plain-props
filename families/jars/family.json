@@ -1,0 +1,67 @@
+{
+ "family": "jars",
+ "what": "Plain clay jars, jugs, cooking pots and bowls, empty or filled.",
+ "options": {
+  "kind": [
+   "storage",
+   "amphora",
+   "waterjar",
+   "jug",
+   "cookpot",
+   "bowl"
+  ],
+  "clay": [
+   "red",
+   "pale",
+   "brown",
+   "grey"
+  ],
+  "content": [
+   "empty",
+   "oil",
+   "wine",
+   "grain",
+   "olives",
+   "lid"
+  ],
+  "worn": "0 to 3 broken places at the lip"
+ },
+ "size_from": [
+  0.09,
+  0.09,
+  0.07
+ ],
+ "size_to": [
+  0.8,
+  0.8,
+  1.1
+ ],
+ "triangles": [
+  3000,
+  45000
+ ],
+ "materials": [
+  "clay_red",
+  "clay_pale",
+  "clay_brown",
+  "clay_grey",
+  "soot",
+  "oil",
+  "wine",
+  "grain",
+  "olive",
+  "wood_lid",
+  "cord"
+ ],
+ "origin_check": {
+  "foot": true
+ },
+ "max_piece_gap": 0.002,
+ "near": 1.0,
+ "light": [
+  0.35,
+  0.1
+ ],
+ "seconds": 45,
+ "strike": []
+}

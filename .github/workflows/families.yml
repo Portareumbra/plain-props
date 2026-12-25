@@ -1,0 +1,59 @@
+# Builds and tests the models of this repository, nothing else.
+# Never runs for pull requests. The token may only read; results are artifacts of the run.
+name: families
+on:
+  push:
+    branches: [main]
+    paths: ['families/order.txt']
+  workflow_dispatch:
+    inputs:
+      families: {description: 'names with commas, or: all', default: all}
+      first: {description: 'first seed', default: '0'}
+      count: {description: 'pieces of each family, 60 at most', default: '10'}
+permissions: {contents: read}
+concurrency: {group: families, cancel-in-progress: false}
+env: {PROPS_VENV: /tmp/pv, UV_PYTHON_INSTALL_DIR: /tmp/pv-python}
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs: {matrix: '${{ steps.p.outputs.matrix }}'}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - run: python3 tools/check.py
+      - id: p
+        env: {FAMILIES: '${{ inputs.families }}', FIRST: '${{ inputs.first }}', COUNT: '${{ inputs.count }}'}
+        run: python3 tools/plan.py | tee -a "$GITHUB_OUTPUT"
+  build:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy: {fail-fast: false, max-parallel: 14, matrix: '${{ fromJSON(needs.plan.outputs.matrix) }}'}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: {path: '/tmp/pv*', key: "blender-${{ runner.os }}-${{ hashFiles('setup/**') }}"}
+      - run: bash setup/install.sh
+      - name: Build, test, photograph
+        env: {FAM: '${{ matrix.family }}', A: '${{ matrix.first }}', N: '${{ matrix.count }}'}
+        run: |
+          set -o pipefail; mkdir -p /tmp/out
+          timeout 30m bash setup/run.sh tools/family.py "$FAM" "$A" "$N" --out /tmp/out 2>&1 | grep -v '^Fra:\|^Saved:\|^ Time:\|^$' | tee "/tmp/out/log_$FAM-$A.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: {name: 'part-${{ matrix.family }}-${{ matrix.first }}', path: /tmp/out, retention-days: 1, compression-level: 1}
+  collect:
+    needs: build
+    if: always() && needs.build.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {pattern: 'part-*', path: /tmp/parts}
+      - run: python3 -m pip install -q --user --break-system-packages pillow==13.0.0 && python3 tools/collect.py /tmp/parts /tmp/res
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: pieces, path: /tmp/res, retention-days: 5, compression-level: 1}

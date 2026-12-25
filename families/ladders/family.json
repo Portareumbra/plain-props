@@ -1,0 +1,43 @@
+{
+ "family": "ladders",
+ "what": "Ladders: poles with rungs set in, poles with rungs lashed on by rope, an old trunk with steps cut into it. Upright.",
+ "options": {
+  "kind": [
+   "set_in",
+   "lashed",
+   "trunk"
+  ],
+  "old": "grey weathered wood"
+ },
+ "size_from": [
+  0.18,
+  0.05,
+  1.9
+ ],
+ "size_to": [
+  0.8,
+  0.4,
+  4.2
+ ],
+ "triangles": [
+  2000,
+  120000
+ ],
+ "materials": [
+  "wood",
+  "wood_old",
+  "wood_bare",
+  "rope_hemp"
+ ],
+ "origin_check": {
+  "foot": true
+ },
+ "max_piece_gap": 0.003,
+ "near": 1.0,
+ "light": [
+  0.35,
+  0.1
+ ],
+ "seconds": 50,
+ "strike": []
+}

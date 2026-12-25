@@ -1,0 +1,47 @@
+{
+ "family": "stones",
+ "what": "Plain standing stones, round, flat or pointed at the top.",
+ "options": {
+  "top": [
+   "round",
+   "flat",
+   "peak"
+  ],
+  "tone": [
+   "stone_lime",
+   "stone_grey",
+   "stone_lava"
+  ]
+ },
+ "size_from": [
+  0.18,
+  0.08,
+  0.1
+ ],
+ "size_to": [
+  0.8,
+  0.8,
+  1.35
+ ],
+ "triangles": [
+  1500,
+  80000
+ ],
+ "materials": [
+  "stone_lime",
+  "stone_grey",
+  "stone_lava",
+  "moss"
+ ],
+ "origin_check": {
+  "foot": true
+ },
+ "max_piece_gap": 0.003,
+ "near": 1.0,
+ "light": [
+  0.35,
+  0.1
+ ],
+ "seconds": 60,
+ "strike": []
+}

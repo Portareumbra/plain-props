@@ -1,0 +1,48 @@
+{
+ "family": "lamps",
+ "what": "Plain clay oil lamps: open saucer with pinched lip, closed lamp with nozzle and handle. Unlit, with wick.",
+ "options": {
+  "kind": [
+   "closed",
+   "saucer"
+  ],
+  "tone": [
+   "clay_red",
+   "clay_buff",
+   "clay_dark"
+  ]
+ },
+ "size_from": [
+  0.07,
+  0.06,
+  0.015
+ ],
+ "size_to": [
+  0.3,
+  0.3,
+  0.25
+ ],
+ "triangles": [
+  2000,
+  60000
+ ],
+ "materials": [
+  "clay_red",
+  "clay_buff",
+  "clay_dark",
+  "soot",
+  "wick",
+  "oil"
+ ],
+ "origin_check": {
+  "foot": true
+ },
+ "max_piece_gap": 0.003,
+ "near": 0.4,
+ "light": [
+  0.3,
+  0.08
+ ],
+ "seconds": 50,
+ "strike": []
+}

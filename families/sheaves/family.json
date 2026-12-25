@@ -1,0 +1,42 @@
+{
+ "family": "sheaves",
+ "what": "Barley harvest: a standing sheaf, a stook of sheaves, a lying sheaf.",
+ "options": {
+  "kind": [
+   "sheaf",
+   "stook",
+   "lying"
+  ],
+  "ripe": "golden"
+ },
+ "size_from": [
+  0.25,
+  0.25,
+  0.25
+ ],
+ "size_to": [
+  1.9,
+  1.9,
+  1.4
+ ],
+ "triangles": [
+  8000,
+  120000
+ ],
+ "materials": [
+  "straw",
+  "ear",
+  "straw_band"
+ ],
+ "origin_check": {
+  "foot": true
+ },
+ "max_piece_gap": 0.02,
+ "near": 1.0,
+ "light": [
+  0.35,
+  0.12
+ ],
+ "seconds": 60,
+ "strike": []
+}

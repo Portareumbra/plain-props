@@ -1,0 +1,43 @@
+{
+ "family": "fences",
+ "what": "One length of fence: woven wattle, split rails tied to posts, hewn pales on two rails. Runs along X, neighbours overlap a little.",
+ "options": {
+  "kind": [
+   "wattle",
+   "rails",
+   "pales"
+  ],
+  "grey": "old weathered wood"
+ },
+ "size_from": [
+  1.5,
+  0.03,
+  0.7
+ ],
+ "size_to": [
+  2.9,
+  0.4,
+  1.5
+ ],
+ "triangles": [
+  1500,
+  95000
+ ],
+ "materials": [
+  "wood",
+  "wood_old",
+  "wood_bare",
+  "bark"
+ ],
+ "origin_check": {
+  "foot": true
+ },
+ "max_piece_gap": 0.003,
+ "near": 1.2,
+ "light": [
+  0.35,
+  0.1
+ ],
+ "seconds": 60,
+ "strike": []
+}

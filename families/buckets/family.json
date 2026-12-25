@@ -1,0 +1,44 @@
+{
+ "family": "buckets",
+ "what": "Wooden buckets: staves with withy hoops, or hollowed from one log.",
+ "options": {
+  "kind": [
+   "staves",
+   "hollow"
+  ],
+  "old": "grey weathered wood"
+ },
+ "size_from": [
+  0.2,
+  0.2,
+  0.2
+ ],
+ "size_to": [
+  2.1,
+  0.7,
+  0.65
+ ],
+ "triangles": [
+  2000,
+  60000
+ ],
+ "materials": [
+  "wood",
+  "wood_old",
+  "wood_bare",
+  "rope_hemp",
+  "withy",
+  "water"
+ ],
+ "origin_check": {
+  "foot": true
+ },
+ "max_piece_gap": 0.003,
+ "near": 1.0,
+ "light": [
+  0.35,
+  0.1
+ ],
+ "seconds": 50,
+ "strike": []
+}
