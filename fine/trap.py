@@ -10,9 +10,9 @@ def parts():
     R = np.random.default_rng(121); P = []; k = 0
     def rod(C, r, tone): nonlocal k; k += 1; handle(P, C, r, 12100+k, l, mat='straw', swell=0, around=7, tone=(tone, .9))
     for i in range(NS):
-        a = 2*math.pi*i/NS; h = np.linspace(.004, H, 16); b = a+R.uniform(-.03, .03)+.10*(h/H-.5)*R.uniform(-.3, 1.0)
+        a = 2*math.pi*i/NS; h = np.linspace(.0047, H, 16); b = a+R.uniform(-.03, .03)+.10*(h/H-.5)*R.uniform(-.3, 1.0)
         rod(np.stack([rad(h, b)*np.cos(b), rad(h, b)*np.sin(b), h], 1), .0046, R.uniform(.45, .65))
-    for j, z in enumerate((.012, .058, .102, .148, .196, .244, .292, .340, .388, .436, .486, .540, .590)):
+    for j, z in enumerate((.0086, .058, .102, .148, .196, .244, .292, .340, .388, .436, .486, .540, .590)):
         a = np.linspace(0, 2*math.pi*1.03, 40)+R.uniform(0, 6.3); r = rad(z, a)+(.0062 if j % 2 else -.0060); edge = j in (0, 12)
         rod(np.stack([r*np.cos(a), r*np.sin(a), z+R.uniform(-.006, .006)*(not edge)+.004*np.sin(a*3+j)*(not edge)], 1), .0085 if edge else .0040, R.uniform(.35, .6))
     for i in range(14):
