@@ -296,6 +296,9 @@ def stick(a, b, r0, r1, seed, bow=.01, knots=3, **k):
         for h, z, s in K: m = m+s*np.exp(-(((th-h+math.pi) % (2*math.pi)-math.pi)/.55)**2-((t-z)*L/(rm*1.1))**2)
         return m
     return Part('cyl', (L, rm), warp, seed, shape=shape, **{'edge': .003, 'around': 12, 'segs': max(4, int(L/.075)), 'rough': .7, 'dents': 8, **k})
+def settle(q, z=0.0):
+    """lay a finished part down: its lowest point comes to the height z"""
+    lo = min(float(q.warp(q.surf(g[0], g[1].reshape(-1, 3), False)[0].astype(np.float64))[:, 2].min()) for g in q.grids(1, False)); q.warp = lambda p, f=q.warp: f(p)+(0, 0, z-lo); return q
 def turns(o, u, v, n, side=(0, 0, 0), sq=.6, m=22):
     """a cord n times round something: middle o, half axes u and v, `side` = the way to go in each turn"""
     o, u, v, side = [np.asarray(q, float) for q in (o, u, v, side)]; F = np.linspace(0, 2*math.pi*n, int(m*n)+1); g = lambda q: np.sign(q)*np.abs(q)**sq; return [o+u*g(math.cos(f))+v*g(math.sin(f))+side*(f/2/math.pi-n/2) for f in F]
