@@ -9,6 +9,6 @@ Every family is one script. A number (the seed) gives one piece, another number 
 
 Each piece comes as a full `.glb`, a `_light.glb` with two lighter versions and a simple hull, and two pictures. `tools/gate.py` opens the finished file again and tests it: holes, loose parts, faces inside out, size, materials.
 
-To build on GitHub's machines, change `families/order.txt` on `main`, or start the workflow `families` by hand. The results lie at the run as the artifact `pieces` for some days.
+To build on GitHub's machines, change `families/order.txt` on `main`, or start the workflow `families` by hand. The pieces of the last run lie on the branch `results`, which is written anew by every run, and at the run as the artifact `pieces` for some days.
 
 `tools/check.py` lists what may be in this repository. It runs before every build.
