@@ -44,12 +44,12 @@ def wheel(B, c, r, n=10, m=5, hub=(.078, .25), fell=(.072, .052), spoke=.0165, t
     for i in range(m):
         a0 = turn+2*math.pi*i/m; L = 2*math.pi*rm/m-.0016
         def warp(p, a0=a0, o=B.u(-.0012, .0012)): t = a0+p[:, 0]/rm; q = rm+p[:, 1]; return c+np.stack([q*np.cos(t), p[:, 2]+o, q*np.sin(t)], 1)
-        B.k += 1; B.add(Part('box', (L, fw, ft), warp, B.k, wood=B.wood, strip=int(B.use[i]), tone=(B.u(.66, .92), B.u(.1, .3)), edge=.005, segs=max(8, int(L/.05)), cross=1, life=B.life, tool='adze', cracks=1, dents=10, splits=[(L/2, B.u(-.015, .015), L/2-B.u(.06, .13), .0015, .009)]))
+        B.k += 1; B.add(Part('box', (L, fw, ft), warp, B.k, wood=B.wood, strip=int(B.use[i]), tone=(B.u(.66, .92), B.u(.1, .3)), edge=.003, segs=max(8, int(L/.05)), cross=1, life=B.life, tool='adze', cracks=1, dents=10, splits=[(L/2, B.u(-.015, .015), L/2-B.u(.06, .13), .0015, .009)]))
     for i in range(n): a = turn+2*math.pi*(i+.5)/n; w = B.u(-.006, .006); B.pole(c+e(a)*hr*.80, c+e(a)*(rm-fw*.35)+y*w*.3, spoke*1.08, spoke*.86, .0012, 1 if i % 3 else 0, around=12, segs=5, dents=5, **({'tone': (1.28, .06)} if i == new else {}))
     sh = lambda th, t: (.70+.30*np.exp(-(np.abs(t-.5)/.27)**4))*(1+.006*np.cos(3*th)); B.k += 1
     B.add(Part('cyl', (hl, hr), at(y, (1, 0, 0), (0, 0, -1.), c), B.k, wood=B.wood, mat='side', shape=sh, edge=.005, around=28, segs=12, rings=2, life=B.life, tone=(.62, .12), cracks=0, dents=10, tool='knife'))
     for a in (-1, 1): B.hoop(c+y*a*hl*.36, y, hr*float(sh(0, .5+a*.36))-.0006, .024, .0036, segs=28, over=.02, start=1.3*a)
-    if tyre: b = B.hoop(c, y, r-tt, tyre, tt, segs=64, over=.05, start=.7); L = b.size[0]; [__import__('fine').nail(b, L*(k/9.-.46), .004*(-1)**k, 1, 9900+B.k+k, .0068) for k in range(9)]
+    if tyre: b = B.hoop(c, y, r-tt, tyre, tt, segs=64, over=.05, start=.7, tone=(1, .6)); L = b.size[0]; [__import__('fine').nail(b, L*(k/9.-.46), .004*(-1)**k, 1, 9900+B.k+k, .0068) for k in range(9)]
 
 # ---- turned and woven things
 from fine import make, LONG

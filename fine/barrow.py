@@ -9,7 +9,7 @@ hy = lambda x: .085+(XW-x)*.150
 def life():
     L = Life(43); d = lambda w: np.hypot(w[:, 0]-XW, w[:, 2]-R0)
     for a in (-1, 1): L.rub([(-.88, a*hy(-.88), hz(-.88)), (-.70, a*hy(-.70), hz(-.70))], .045, 1.0, .0006)                                                               # 1
-    L.add(GRIME, lambda w, n: .9*np.clip((d(w)-R0+.07)/.05+.9*noise(w, 16, 5), 0, 1)*(np.abs(w[:, 1]) < .06)*(d(w) < R0+.02), 0, .4)                                          # 2
+    L.add(GRIME, lambda w, n: .9*np.clip((d(w)-R0+.07)/.05+.9*noise(w, 16, 5), 0, 1)*(np.abs(w[:, 1]) < .06)*(d(w) < R0-.008), 0, .4)                                          # 2
     L.add(GRIME, lambda w, n: .85*np.clip(noise(w, 8, 8)*1.7+.35, 0, 1)*(w[:, 0] < .45)*(w[:, 0] > -.38)*(n[:, 2] > .3), 0, .4).drag((0, 0, .33), (1, 0, 0), (0, .16, 0), (0, 0, 1), 36, .30, (.001, .0018), (.0003, .001), .3)      # 3
     L.ground(.09, .9).add(WEAR, lambda w, n: np.clip(1-w[:, 2]/.014, 0, 1)*np.clip(.3+1.5*noise(w, 50, 7), 0, 1), .003); return L.sun((0, -.3, 1), .7)
 def parts():
@@ -27,6 +27,6 @@ def parts():
     for a in (-1, 1):
         for j in (0, 1):
             h = .055+j*.118; p, q = P(.43, a), P(-.345, a); o = lambda c: c+np.array([0, a*(.010+.42*h), h+.040]); p, q = o(p), o(q); L = np.linalg.norm(p-q); d = (p-q)/L; v = np.array([0, a*.42, 1.]); v -= d*(v@d); v /= np.linalg.norm(v); b = B.board((L, .114, .018), (p+q)/2, d, v, segs=12, cross=2, strip=(5, 8, 4, 1)[j*2+(a > 0)], splits=[(L/2, u(-.03, .03), L/2-u(.1, .2), .0016, .010)])
-        for x in (.36, -.27): p = P(x, a, -.01); B.board((.265, .034, .026), p+np.array([0, a*(.0305+.42*.115), .135]), (0, a*.42, 1), (1, 0, 0), segs=5)
-    for j in (0, 1): h = .055+j*.118; B.board((2*(hy(.43)+.42*h)+.012, .114, .018), (.448, 0, hz(.43)+h+.034), (0, 1, 0), (.05, 0, 1), segs=6, cross=2)
+        for x in (.36, -.27): p = P(x, a, -.01); B.board((.265, .034, .026), p+np.array([0, a*(.0180+.42*.115), .135]), (0, a*.42, 1), (1, 0, 0), segs=5)
+    for j in (0, 1): h = .055+j*.118; B.board((2*(hy(.43)+.42*h)+.012, .114, .018), (.436, 0, hz(.43)+h+.034), (0, 1, 0), (.05, 0, 1), segs=6, cross=2)
     return B.P

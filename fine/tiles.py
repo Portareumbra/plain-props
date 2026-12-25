@@ -4,7 +4,8 @@ from fine import AGE, Part, Rope, Life, at, nail, noise, turns, POLISH, GRIME, B
 from shapes import Bench, Lathe, soft
 WOOD, FOOT, CLAY = 'wood_planks', .02, True
 X, Y, T = .46, .34, .019
-def life(): L = Life(55); L.add(BLEACH, lambda w, n: .8*np.clip(noise(w, 11, 3)*1.9-.15, 0, 1)*np.clip(noise(w, 60, 4)*1.5+.5, 0, 1)*(n[:, 2] > .2)).add(DARK, lambda w, n: .6*np.clip(noise(w, 5, 5)*1.8, 0, 1)); L.drag((0, 0, .1), (1, .1, 0), (0, .15, 0), (0, 0, 1), 20, .2, (.0007, .0012), (.0002, .0006), .3); return L.ground(.03, .8)          # 1 2 3
+TURN = np.array([[.8, .36, .48], [-.6, .48, .64], [0, -.8, .6]])
+def life(): L = Life(55); L.add(BLEACH, lambda w, n: .85*np.clip((noise(w, 9, 3)+.55*noise(w@TURN, 27, 4)+.45*noise(w, 71, 8)+.40*noise(w@TURN, 190, 9)-.30)*3, 0, 1)*(n[:, 2] > .2)).add(DARK, lambda w, n: .6*np.clip(noise(w, 5, 5)*1.8, 0, 1)); L.drag((0, 0, .1), (1, .1, 0), (0, .15, 0), (0, 0, 1), 20, .2, (.0007, .0012), (.0002, .0006), .3); return L.ground(.03, .8)          # 1 2 3
 def parts():
     l = life(); B = Bench(55, l); u = B.u; P = B.P
     for i in range(3):
@@ -13,7 +14,7 @@ def parts():
         P.append(Part('box', (X, Y, T), at(x, y, (0, 0, 1), o, 0, u(-.15, .15), X), 5500+i, mat='clay', form=form, edge=.0045, segs=12, cross=26, tone=tone, life=l, dents=8))
     z = 3*(T+.0215)
     for j, (yy, a) in enumerate(((-.085, .05), (.088, -.09))):
-        W, r = .235, .078; x = (math.cos(a), math.sin(a), 0); y = (-math.sin(a), math.cos(a), 0); f = at(x, y, (0, 0, 1), (u(-.02, .02), yy, z), 0, 0, X)
+        W, r = .235, .078; x = (math.cos(a), math.sin(a), 0); y = (-math.sin(a), math.cos(a), 0); f = at(x, y, (0, 0, 1), (u(-.02, .02), yy, z-.0100), 0, 0, X)
         def warp(p, f=f): t = -p[:, 1]/r; k = r*(1-.10*(p[:, 0]/X))+p[:, 2]; return f(np.stack([p[:, 0], -k*np.sin(t), k*np.cos(t)-r*math.cos(W/2/r)+.0085], 1))
         def fm(p, j=j): q = p.copy(); c = np.stack([p[:, 1], p[:, 0]*0+j, p[:, 0]*0], 1); q[:, 0] += np.clip((-p[:, 0]-X/2+.03)/.03, 0, 1)*.030*np.clip(noise(c, 13, 17+j)-.1, 0, 1); return q
         P.append(Part('box', (X, W, .014), warp, 5510+j, mat='clay', form=fm, edge=.004, segs=8, cross=16, tone=(u(.85, 1.1), u(.05, .3)), life=l, dents=6))

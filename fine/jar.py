@@ -16,7 +16,7 @@ def parts():
     l = life(); B = Bench(51, l); O = soft([(.105, 0), (.112, .004), (.150, .06), (.222, .20), (R*1.02, .36), (.246, .50), (.196, .61), (.150, .665), (.146, .690), (.178, .712), (.182, .728), (.172, H)], 3)
     def form(p): q = p.copy(); t = np.arctan2(p[:, 1], p[:, 0]); k = np.sin(np.clip(p[:, 2]/H, 0, 1)*math.pi); q[:, :2] *= (1+.014*np.cos(2*t+.5)*k+.008*np.cos(3*t+2)*k)[:, None]; q[:, 0] += .012*(p[:, 2]/H)**2; q[:, 2] += .004*np.cos(t-1)*(p[:, 2]/H)**6; return q
     J = B.add(Lathe(O, .013, .018, 511, (.95, .12), l, form=form, segs=(26, 12), around=48, bands=((.545, .566), (.528, .534)), chips=((-.9, 'rim', .020), (-2.0, 'rim', .011), (1.9, 'rim', .015), (-1.4, 'foot', .022), (.6, 'foot', .016), (-2.7, 'foot', .013)), pitch=.016, ridges=.0011))
-    for a in (-1, 1): s = Part('cyl', (.17, .0150), None, 520+a, mat='clay', edge=.003, around=12, segs=14, tone=(.95, .12), life=l); F = np.linspace(-1.35, 1.35, 60); C = np.stack([a*(.222+.052*np.cos(F)), F*0, .575+.050*np.sin(F)-.026*np.cos(F)], 1)+np.array([a*.004+.008, 0, 0]); s.warp = bar(C, s.size[0], a); B.add(s)
+    for a in (-1, 1): s = Part('cyl', (.17, .0150), None, 520+a, mat='clay', edge=.003, around=12, segs=14, tone=(.95, .12), life=l); F = np.linspace(-1.35, 1.35, 60); C = np.stack([a*(.222-.026*(F+1.35)/2.7*2+.052*np.cos(F)), F*0, .575+.050*np.sin(F)-.026*np.cos(F)], 1)+np.array([a*.004+.008, 0, 0]); s.warp = bar(C, s.size[0], a); B.add(s)
     return B.P
 def bar(C, L, a):
     g = np.linspace(0, 1, len(C)); T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); S = np.array([0, 1., 0]); N = np.cross(T, S); f = lambda A, x: np.stack([np.interp(x, g, A[:, i]) for i in range(3)], 1)
