@@ -26,8 +26,8 @@ def parts():
             for _ in range(1): v = f(np.array([[a*L0/2, rr*u(-.2, .3), rr*u(-.2, .2)]]))[0]; s.split(v, v-a*d*u(.05, .13), u(.0010, .0020), .007, y2)
         P.append(Part('cyl', (L0, rr), f, 1010+i, wood=WOOD, tone=tone, life=s, shape=g, bark=bk, edge=.004, around=26, segs=7, rings=2, dents=16, rough=1.4, form=lambda p, i=i, L0=L0: p+np.stack([np.sign(p[:, 0])*np.clip(np.abs(p[:, 0])/L0*8-3, 0, 1)*.007*noise(p*[0, 1, 1], 45, i), p[:, 0]*0, p[:, 0]*0], 1)))
     billet(0, .068, 2, .27, 90, 25, (.035, .02, H-.0085+.135)); billet(1, .078, 4, .34, 0, 12, (.02, -.315, 0), .5); billet(2, .070, 2, .36, 0, -38, (.40, -.17, 0), math.pi, (1.10, .2)); billet(3, .080, 4, .33, 0, 74, (-.335, -.10, 0), 2.6); billet(4, .066, 4, .35, 0, 28, (.40, .10, 0), .2, (1.25, .08)); billet(5, .072, 2, .32, 0, 100, (-.42, .19, 0), 0.0)
-    for q in P[2:]: settle(q)
+    for b in P[2:]: settle(b)
     for i in range(15):                                                                                                                                                                                                          # 6
         a = u(-2.9, .4); d = u(.23, .55); k = u(0, 3.1); s = (u(.025, .065), u(.010, .026), u(.003, .006)); x = (math.cos(k), math.sin(k), 0); P.append(Part('box', s, at(x, (-x[1], x[0], 0), U, (d*math.cos(a), d*math.sin(a), s[2]*.5+.0008), u(.001, .004), u(-12, 12), s[0]), 1040+i, wood=WOOD, tone=(u(1.1, 1.4), u(0, .2)), edge=.0008, cracks=0, dents=1, segs=2, rough=.5, wander=.002, fine=.8, form=lambda p, s=s, i=i: p*[1, 1, 1]-np.stack([p[:, 0]*0, np.sign(p[:, 1])*np.abs(p[:, 0]/s[0]*2)*s[1]*.28, p[:, 0]*0], 1)))
-    for q in P[7:]: settle(q)
+    for b in P[7:]: settle(b)
     return P

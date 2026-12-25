@@ -12,10 +12,13 @@ jobs:
   scans: # brought once from their own sites, then kept for all machines
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs: {pieces: "${{ steps.p.outputs.pieces }}"}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
       - run: python3 tools/check.py
+      - id: p # the line `pieces` in fine/order.txt
+        run: python3 -c "import re,json; print('pieces='+json.dumps(re.findall('[a-z]+', open('fine/order.txt').read().split('pieces:')[1].splitlines()[0])))" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with: {path: /tmp/scans, key: "scans-${{ hashFiles('fine/sources.json') }}"}
       - run: python3 tools/scans.py /tmp/scans
@@ -26,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 20
-      matrix: {piece: [crate, bench, ladder, fence, block, hive, bucket, stool], map: [colour, roughness, normal, occlusion]}
+      matrix: {piece: "${{ fromJSON(needs.scans.outputs.pieces) }}", map: [colour, roughness, normal, occlusion]}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
@@ -56,7 +59,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: {pattern: 'map-*', path: /tmp/res, merge-multiple: true}
       - run: |
-          for p in crate bucket stool bench ladder fence block hive; do bash setup/run.sh tools/fine.py join "$p" --out /tmp/res $(tail -1 fine/order.txt) 2>&1 | grep '^JOINED\|rror' || true; done; ls -la /tmp/res
+          for p in $(ls /tmp/res | sed -n 's/_colour.png$//p'); do bash setup/run.sh tools/fine.py join "$p" --out /tmp/res $(tail -1 fine/order.txt) 2>&1 | grep '^JOINED\|rror' || true; done; ls -la /tmp/res
       - name: The branch `results`, one fresh commit
         if: github.ref == 'refs/heads/main'
         env: {GH_TOKEN: '${{ github.token }}', RUN: '${{ github.run_id }}'}
