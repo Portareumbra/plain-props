@@ -141,7 +141,7 @@ class Part:
             def ax(i):
                 if high: e = np.linspace(0, r*1.6, max(3, int(r*1.6/step*1.6))); n = max(2, int((2*h[i]-3.2*r)/step)); return np.concatenate([-h[i]+e, np.linspace(-h[i]+1.6*r, h[i]-1.6*r, n+1)[1:-1], (h[i]-e)[::-1]])
                 n = max(2, int(2*h[i]/s.grid)) if s.kind == 'rock' else s.segs if i == 0 else s.cross if i == 1 else 1; return np.r_[-h[i], np.linspace(-h[i]+r, h[i]-r, n+1), h[i]]
-            A = [ax(i) for i in range(3)]; L, W, T = s.size
+            A = [np.union1d(ax(i), getattr(s, 'lines', {}).get(i, [])) for i in range(3)]; L, W, T = s.size
             for a in range(3):
                 b, c = (a+1) % 3, (a+2) % 3; B, C = np.meshgrid(A[b], A[c], indexing='ij')
                 for g in (1, -1):
@@ -440,7 +440,7 @@ def low(parts, px):
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:]; opt = lambda n, d: a[a.index(n)+1] if n in a else d
     do, name = a[0], a[1]; OUT = os.path.abspath(opt('--out', 'results')); px = int(opt('--px', 2048)); step = float(opt('--step', .001)); os.makedirs(OUT, exist_ok=True); t0 = time.time()
-    sys.modules['fine'] = sys.modules['__main__']; bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; piece = load(name); parts = piece['parts'](); L, k = low(parts, px); step = max(step, (.9 if k > 700 else 1.4)/k) if do == 'bake' else step          # finer than a pixel only costs memory: stall and cart burst
+    sys.modules['fine'] = sys.modules['__main__']; bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; piece = load(name); px = piece.get('PX', px); parts = piece['parts'](); L, k = low(parts, px); g = k*2048/px; step = max(step, (.9 if g > 700 else 1.4)/g) if do == 'bake' else step          # finer than a pixel only costs memory: stall and cart burst
     if do in ('bake', 'high'):
         what = a[2] if do == 'bake' else 'look'; mats = materials(piece['WOOD'], piece['FOOT'], 1, piece.get('BARK', False), piece.get('CLAY', False), piece.get('STONE', False)); H = []; tri = 0
         for i, q in enumerate(parts):
@@ -451,7 +451,7 @@ if __name__ == '__main__':
             if what in ch: g.put(em.inputs[0], (ch[what],)*3+(1,) if isinstance(ch[what], float) else ch[what]); g.l(em.outputs[0], o.inputs[0])
             else: g.l(pb.outputs[0], o.inputs[0])
         if do == 'high': [bpy.data.objects.remove(o) for o in L]; bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/{name}.blend'); print(f'SAVED {time.time()-t0:.0f} s'); sys.exit(0)
-        sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = {'colour': 16, 'roughness': 12, 'normal': 24, 'occlusion': 160}[what]; sc.cycles.use_denoising = False; sc.cycles.seed = 1; w = bpy.data.worlds.new('w'); sc.world = w; w.light_settings.distance = .25
+        sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = {'colour': 16, 'roughness': 12, 'normal': 24, 'occlusion': 160*2048//px}[what]; sc.cycles.use_denoising = False; sc.cycles.seed = 1; w = bpy.data.worlds.new('w'); sc.world = w; w.light_settings.distance = .25
         if os.environ.get('PROPS_THREADS'): sc.render.threads_mode = 'FIXED'; sc.render.threads = int(os.environ['PROPS_THREADS'])
         im = bpy.data.images.new(what, px, px, float_buffer=False); im.colorspace_settings.name = 'sRGB' if what == 'colour' else 'Non-Color'; gm, t = nodes('game'); x = t.nodes.new('ShaderNodeTexImage'); x.image = im; t.nodes.active = x
         for o in L: o.data.materials.append(gm); o.data.polygons.foreach_set('material_index', np.zeros(len(o.data.polygons), np.int32)); o.hide_render = True

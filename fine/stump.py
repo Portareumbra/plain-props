@@ -11,7 +11,13 @@ def parts():
     def top(p): o = p.copy(); w = np.clip(p[:, 0]/H*4-1, 0, 1); o[:, 0] += w*(.035*p[:, 2]/r+.012*noise(p, (1, 14, 14), 5)); return o
     P = [Part('cyl', (H, r), at((0, 0, 1), (1, 0, 0), (0, 1, 0), (0, 0, H/2)), 5300, wood=WOOD, tone=(.85, .35), life=L, form=top, bark=lambda th, t: np.clip((.97-t)*60, 0, 1), edge=.008, around=96, segs=8, rings=5, dents=24, rough=1.2,
              shape=lambda th, t: 1+.04*np.cos(2*th+.4)+.03*np.cos(5*th+2)+.30*np.clip(1-t*2.6, 0, 1)**2*(np.clip(np.cos(5*th+.9), 0, 1)**2+.15))]
+    def root(a0, a1, z0, far, r0, r1, seed, drop, tone):
+        """from the trunk out and down: it dips fast, runs along the ground and goes into it, thinning; never an open end above the ground"""
+        q = stick(a0, a1, r0, r1, seed, .022, 6, bark=lambda th, t: np.clip((.9-t)*5, 0, 1), wood=WOOD, tone=(tone, .45), life=L, around=20, segs=10)
+        q.warp = lambda p, f=q.warp, s=q.size[0]: np.stack([(w := f(p))[:, 0], w[:, 1], np.maximum(w[:, 2]-drop*np.sin(math.pi*np.clip(p[:, 0]/s+.5, 0, 1))*.85, .0)], 1)
+        P.append(q)
     for i in range(5):
-        a = (-.9+2*math.pi*i)/5+u(-.15, .15); d = np.array([math.cos(a), math.sin(a), 0]); rr = u(.065, .085); far = u(.31, .40)
-        P.append(stick(d*r*.45+(0, 0, .11), d*far+(u(-.02, .02), u(-.02, .02), .004), rr, rr*.40, 5310+i, .026, 6, bark=lambda th, t: np.clip((.80-t)*5, 0, 1), wood=WOOD, tone=(u(.55, .72), .45), life=L, form=lambda p: np.stack([p[:, 0], p[:, 1], np.maximum(p[:, 2], 0)*.9], 1)))
+        a = (-.9+2*math.pi*i)/5+u(-.12, .12); d = np.array([math.cos(a), math.sin(a), 0]); rr = u(.075, .095); far = u(.42, .56); side = np.array([-d[1], d[0], 0])
+        e = d*far+side*u(-.09, .09)
+        root(d*r*.35+(0, 0, .14), e+(0, 0, .006), .14, far, rr, rr*.14, 5310+i, .042, u(.55, .72))
     return P
