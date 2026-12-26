@@ -17,7 +17,11 @@ def inside(what, piece, out):
     bpy.context.view_layer.update(); P = [o.matrix_world @ V(c) for o in M for c in o.bound_box]; lo = V([min(p[i] for p in P) for i in range(3)]); hi = V([max(p[i] for p in P) for i in range(3)])
     bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, lo.z)); f = bpy.context.object; m = bpy.data.materials.new('f'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.42, .40, .37, 1); b.inputs['Roughness'].default_value = .95; f.data.materials.append(m)
     l = bpy.data.lights.new('s', 'SUN'); l.energy = 3.2; l.angle = .03; l.color = (1, .94, .84); o = bpy.data.objects.new('s', l); o.rotation_euler = (math.radians(50), 0, -.75); sc.collection.objects.link(o)
-    w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; g = w.node_tree.nodes['Background']; g.inputs[0].default_value = (.75, .85, 1, 1); g.inputs[1].default_value = .55
+    w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; g = w.node_tree.nodes['Background']; g.inputs[1].default_value = .7
+    t_ = w.node_tree; tc = t_.nodes.new('ShaderNodeTexCoord'); sx = t_.nodes.new('ShaderNodeSeparateXYZ'); mr = t_.nodes.new('ShaderNodeMapRange'); cr = t_.nodes.new('ShaderNodeValToRGB'); mr.inputs['From Min'].default_value = -1      # sky above, ground below: a flat one-colour sky hides a wrong metal map
+    e = cr.color_ramp.elements; e[0].position = 0; e[0].color = (.10, .07, .04, 1); e[1].position = 1; e[1].color = (.22, .42, .85, 1)
+    for at, c_ in ((.48, (.30, .23, .15, 1)), (.52, (.85, .90, 1, 1))): e.new(at).color = c_
+    for a_, b_ in ((tc.outputs['Generated'], sx.inputs[0]), (sx.outputs['Z'], mr.inputs['Value']), (mr.outputs[0], cr.inputs[0]), (cr.outputs[0], g.inputs[0])): t_.links.new(a_, b_)
     r = sc.render; r.engine = 'CYCLES'; sc.cycles.samples = 24; sc.cycles.use_denoising = True; sc.view_settings.view_transform = 'AgX'; r.resolution_x = r.resolution_y = 800; r.image_settings.file_format = 'JPEG'; r.image_settings.quality = 93
     cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; cam.clip_start = .01; cam.angle = math.radians(46); D = bpy.context.evaluated_depsgraph_get(); views = {'m': (32, 24, .5, .5, .45)}; views.update({q[0]: tuple(map(float, q[2:].split(','))) for q in line(piece)[2:]})
     for v, (az, el, *q) in views.items():
