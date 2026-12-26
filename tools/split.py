@@ -199,6 +199,13 @@ def bake(piece_name, maps, out, o):
     w.mark('scans'); fine.scan(piece['WOOD'], 'disp.png'); fine.scan('TreeEnd004', 'TreeEnd004_2K-JPG_Displacement.jpg')
     if piece.get('BARK', False): fine.scan(fine.BARK, 'disp.png')
     w.mark('high model'); H, tri = high(parts, step, mats, o['build'])
+    if o['blendtest']:
+        # what it would cost to build the high model once and hand it to the others as a file
+        R_ = {}
+        for name, pack in (('plain', False), ('packed', True)):
+            w.mark('save '+name); f = f'{out}/{name}.blend'; a = time.time(); bpy.ops.wm.save_as_mainfile(filepath=f, compress=pack, copy=True); R_[name] = dict(save_sec=round(time.time()-a, 1), mb=round(os.path.getsize(f)/1e6))
+            w.mark('load '+name); r = subprocess.run([sys.executable, ME, 'load', f], capture_output=True, text=True, check=True); R_[name]['load_sec'] = float(r.stdout.split('LOAD ')[1].split()[0])
+        os.remove(f'{out}/plain.blend'); w.done(dict(piece=piece_name, triangles_high=tri, px=px, blend=R_)); return
     one = next(((i, 1) for i, q in enumerate(parts) if q.extra), None)
     todo = [(L[i], H[i]) for i in range(len(parts))]+([(L[len(parts)], [H[one[0]][-len(parts[one[0]].extra)]])] if one else [])
     samples = dict(colour=16, roughness=12, normal=24, occlusion=160*2048//px); samples.update(o['samples'])
@@ -284,7 +291,7 @@ def collect(inp, out):
         d = f'{out}/{i}'; os.makedirs(d, exist_ok=True); A = sorted(glob.glob(f'{inp}/r-{i}-*'))
         for a in A:
             for f in glob.glob(a+'/*'):
-                if not f.endswith('.npz'): shutil.copy(f, d)
+                if not f.endswith(('.npz', '.blend')): shutil.copy(f, d)
         if cmd == 'bake' and A: print(i, blender(ME, 'merge', piece, '--out', d, *A), flush=True)
         if cmd == 'today' and glob.glob(d+'/*.png'): ref.setdefault(piece, []).append(d)
     for piece, D in ref.items():
@@ -320,6 +327,9 @@ def diff(a, b, piece, file):
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:]
     if a[0] == 'sample': sample(a[1]); sys.exit(0)
+    if a[0] == 'load':
+        t = time.time(); import bpy
+        bpy.ops.wm.open_mainfile(filepath=a[1]); print('LOAD', round(time.time()-t, 1)); sys.exit(0)
     if a[0] == 'work':
         t = time.time(); import bpy
         s = json.load(open(a[1])); bpy.ops.wm.open_mainfile(filepath=s['blend']); load = round(time.time()-t, 1); times = []
@@ -337,7 +347,7 @@ if __name__ == '__main__':
     if a[0] == 'diff': diff(a[1], a[2], a[3], out); sys.exit(0)
     if a[0] == 'today': today(a[1], a[2].split(','), out, a[3:]); sys.exit(0)
     share = opt('--share', '1/1').split('/'); strips = opt('--strips')
-    o = dict(noadapt=flag('--noadapt'), noise=float(opt('--noise', 0)), lean=flag('--lean'), aos=int(opt('--aos', 0)), strips=(int(strips.split('/')[0])-1, int(strips.split('/')[1])) if strips else None, share=(int(share[0])-1, int(share[1])), procs=int(opt('--procs', 1)), build=int(opt('--build', 1)), cull=flag('--cull'), persist=flag('--persist'), fixed=flag('--fixed'), tile=int(opt('--tile', 0)), threads=int(opt('--threads', 0)), seed=int(opt('--seed', 1)), px=int(opt('--px', 2048)), step=float(opt('--step', .001)), limit=int(opt('--limit', 0)),
+    o = dict(blendtest=flag('--blendtest'), noadapt=flag('--noadapt'), noise=float(opt('--noise', 0)), lean=flag('--lean'), aos=int(opt('--aos', 0)), strips=(int(strips.split('/')[0])-1, int(strips.split('/')[1])) if strips else None, share=(int(share[0])-1, int(share[1])), procs=int(opt('--procs', 1)), build=int(opt('--build', 1)), cull=flag('--cull'), persist=flag('--persist'), fixed=flag('--fixed'), tile=int(opt('--tile', 0)), threads=int(opt('--threads', 0)), seed=int(opt('--seed', 1)), px=int(opt('--px', 2048)), step=float(opt('--step', .001)), limit=int(opt('--limit', 0)),
              samples={k: int(v) for k, v in (q.split('=') for q in opt('--samples', '').split(',') if q)})
     o['tag'] = opt('--tag', 'bake')+f'-{(o["strips"] or o["share"])[0]}'
     bake(a[1], MAPS if a[2] == 'all' else a[2].split(','), out, o)
