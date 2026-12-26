@@ -1,6 +1,5 @@
-# id  machines  command  piece  maps  options   (today = fine.py unchanged; bake = tools/split.py)
-ref 1 today cup_dark_old colour,roughness,normal,occlusion
-one 1 bake cup_dark_old all
-fast 1 bake cup_dark_old all --build 4 --procs 4 --cull
-two 2 bake cup_dark_old all --build 4 --cull
-noise 1 bake cup_dark_old all --build 4 --seed 7
+# id  machines  command  piece  maps  options   (today = fine.py unchanged; bake = tools/split.py; +strips = one strip of the map per machine)
+lean 1 bake cup_dark_old all --build 4 --lean
+noise 1 bake cup_dark_old all --build 4 --lean --seed 7
+strips 4 bake cup_dark_old all --build 4 --lean +strips
+cheap 1 bake cup_dark_old all --build 4 --lean --aos 4 --samples occlusion=80,normal=12

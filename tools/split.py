@@ -79,6 +79,7 @@ def one_part(job):
     i, step, folder = job
     import fine
     fine.make = prep
+    if 'shapes' in sys.modules: sys.modules['shapes'].make = prep          # it keeps a name of its own for make
     q = PARTS[i]; r = [x.mesh(step, True, f'high_{i:02d}_o{n}')[0] for n, x in enumerate(q.over or [q])]+[x.mesh(.0004, True, f'high_{i:02d}_{n+1}')[0] for n, x in enumerate(q.extra)]
     f = f'{folder}/part{i}.pkl'; pickle.dump(r, open(f, 'wb'), protocol=5); return i, f
 
@@ -94,6 +95,7 @@ def high(parts, step, mats, procs):
         make = fine.make
         for i in range(len(parts)): got[i] = one_part((i, step, folder))[1]
         fine.make = make
+        if 'shapes' in sys.modules: sys.modules['shapes'].make = make
     H = []; tri = 0
     for i in range(len(parts)):
         r = pickle.load(open(got[i], 'rb')); os.remove(got[i]); H.append([build(d) for d in r])
@@ -124,6 +126,15 @@ def work(cfg, jobs, out, tag, times):
     if cfg['threads']: sc.render.threads_mode = 'FIXED'; sc.render.threads = cfg['threads']
     w = bpy.data.worlds.new('w'); sc.world = w; w.light_settings.distance = .25
     low = [bpy.data.objects[n] for n, _ in todo]
+    if cfg['aos']:
+        for m in mats:
+            for n in m.node_tree.nodes:
+                if n.type == 'AMBIENT_OCCLUSION': n.samples = cfg['aos']
+    # one strip of the map per machine: the UVs are moved so that the strip fills a flat picture; the shapes and tangents stay
+    GUARD = 8; y0, y1 = cfg['strip'] or (0, px); tall = y1-y0+2*GUARD if cfg['strip'] else px
+    if cfg['strip']:
+        for o in {x.name: x for x in low}.values():
+            d = o.data.uv_layers[0].data; uv = np.empty(len(d)*2, np.float32); d.foreach_get('uv', uv); uv = uv.reshape(-1, 2); uv[:, 1] = (uv[:, 1]*px-y0+GUARD)/tall; d.foreach_set('uv', uv.ravel())
     for o in sc.objects:
         if o.name.startswith(('game_', 'nail_')): o.hide_render = True
     b = sc.render.bake; b.use_selected_to_active = True; b.cage_extrusion = cfg['cage']; b.max_ray_distance = max(.035, 2.5*b.cage_extrusion); b.margin = 4; b.margin_type = 'EXTEND'; b.use_clear = False
@@ -143,9 +154,14 @@ def work(cfg, jobs, out, tag, times):
                     v = sock.default_value; em.inputs[0].default_value = tuple(v) if what == 'colour' else (v, v, v, 1)
                 m.node_tree.links.new(em.outputs[0], out_.inputs[0])
             else: m.node_tree.links.new(pb.outputs[0], out_.inputs[0])
+        if cfg['lean'] and what in ('normal', 'occlusion'):      # colour and roughness cannot change these two maps, but were worked out at every sample
+            for name in cfg['materials']:
+                m = bpy.data.materials[name]; pb = next(x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED')
+                for k_ in ('Base Color', 'Roughness'):
+                    for l in list(pb.inputs[k_].links): m.node_tree.links.remove(l)
         sc.cycles.samples = cfg['samples'][what]
-        im = bpy.data.images.new(what, px, px, alpha=True, float_buffer=False); im.colorspace_settings.name = 'sRGB' if what == 'colour' else 'Non-Color'
-        im.pixels.foreach_set(np.zeros(px*px*4, np.float32)); tx.image = im
+        im = bpy.data.images.new(what, px, tall, alpha=True, float_buffer=False); im.colorspace_settings.name = 'sRGB' if what == 'colour' else 'Non-Color'
+        im.pixels.foreach_set(np.zeros(px*tall*4, np.float32)); tx.image = im
         for e in mine:
             a = time.time(); o = low[e]; src = [bpy.data.objects[n] for n in todo[e][1]]; seen = len(hi)
             if cfg['cull']:
@@ -156,8 +172,10 @@ def work(cfg, jobs, out, tag, times):
             o.hide_render = False; [q.select_set(True) for q in src]; o.select_set(True); bpy.context.view_layer.objects.active = o
             bpy.ops.object.bake(type={'normal': 'NORMAL', 'occlusion': 'AO'}.get(what, 'EMIT')); o.hide_render = True
             times.append(dict(map=what, entry=e, start=round(a, 1), sec=round(time.time()-a, 2), seen=seen))
-        v = np.empty(px*px*4, np.float32); im.pixels.foreach_get(v); v = np.rint(v*255).astype(np.uint8).reshape(-1, 4); at = np.flatnonzero(v.any(1))
-        np.savez_compressed(f'{out}/{tag}_{what}.npz', at=at, v=v[at]); bpy.data.images.remove(im)
+        v = np.empty(px*tall*4, np.float32); im.pixels.foreach_get(v); v = np.rint(v*255).astype(np.uint8).reshape(-1, 4)
+        if cfg['strip']: v = v[GUARD*px:(GUARD+y1-y0)*px]
+        at = np.flatnonzero(v.any(1))
+        np.savez_compressed(f'{out}/{tag}_{what}.npz', at=at+y0*px, v=v[at]); bpy.data.images.remove(im)
 
 def split_up(jobs, cost, n):
     """the longest first, each to whoever has least"""
@@ -180,7 +198,7 @@ def bake(piece_name, maps, out, o):
     todo = [(L[i], H[i]) for i in range(len(parts))]+([(L[len(parts)], [H[one[0]][-len(parts[one[0]].extra)]])] if one else [])
     samples = dict(colour=16, roughness=12, normal=24, occlusion=160*2048//px); samples.update(o['samples'])
     cfg = dict(px=px, cull=o['cull'], seed=o['seed'], persist=o['persist'], tile=o['tile'], threads=o['threads'], cage=piece.get('CAGE', .010), samples=samples,
-               todo=[(a.name, [x.name for x in b]) for a, b in todo], materials=[x[0].name for x in mats])
+               todo=[(a.name, [x.name for x in b]) for a, b in todo], materials=[x[0].name for x in mats], lean=o['lean'], aos=o['aos'], strip=None)
     # what a job will cost: pixels on the map times samples, plus a fixed part for bringing the triangles in
     def area(ob):
         me = ob.data; uv = np.empty(len(me.loops)*2, np.float32); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); s = 0.0
@@ -191,8 +209,17 @@ def bake(piece_name, maps, out, o):
     jobs = [(m, e) for m in maps for e in range(len(todo))]
     cost = {(m, e): A[e]*samples[m]*dict(colour=4.0, roughness=4.0, normal=1.0, occlusion=1.0)[m]*4e-6 + 3e-6*(T[e] if o['cull'] and m == 'normal' else allT) + .5 for m, e in jobs}
     i, n = o['share']; mine = split_up(jobs, cost, n)[i]
+    if o['strips']:
+        # boundaries at equal shares of covered pixels, counted row by row
+        rows = np.zeros(px); span = []
+        for a, _ in todo:
+            me = a.data; uv = np.empty(len(me.loops)*2, np.float32); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); span.append((float(uv[:, 1].min())*px, float(uv[:, 1].max())*px))
+            for p in me.polygons:
+                q = uv[p.loop_start:p.loop_start+p.loop_total]*px; ar = abs(float(np.dot(q[:, 0], np.roll(q[:, 1], 1))-np.dot(q[:, 1], np.roll(q[:, 0], 1))))/2; lo = max(0, int(q[:, 1].min())); hi = min(px, int(q[:, 1].max())+1); rows[lo:hi] += ar/max(1, hi-lo)
+        c = np.cumsum(rows+1e-3); i, n = o['strips']; edges = [0]+[int(np.searchsorted(c, c[-1]*k_/n)) for k_ in range(1, n)]+[px]; y0, y1 = edges[i], edges[i+1]; cfg['strip'] = (y0, y1)
+        mine = [(m, e) for m, e in jobs if span[e][1] > y0-8 and span[e][0] < y1+8]
     if o['limit']: mine = sorted(mine)[:o['limit']]
-    extra = dict(piece=piece_name, triangles_high=tri, px=px, step=step, pixels_a_metre=round(k), entries=len(todo), jobs=len(mine), share=f'{i+1} of {n}', opts={k_: o[k_] for k_ in ('procs', 'build', 'cull', 'persist', 'tile', 'threads', 'seed')}, samples=samples)
+    extra = dict(piece=piece_name, triangles_high=tri, px=px, step=step, pixels_a_metre=round(k), entries=len(todo), jobs=len(mine), share=f'{(o["strips"] or o["share"])[0]+1} of {(o["strips"] or o["share"])[1]}', opts={k_: o[k_] for k_ in ('procs', 'build', 'cull', 'persist', 'tile', 'threads', 'seed', 'lean', 'aos', 'strips')}, samples=samples)
     times = []
     if o['procs'] <= 1:
         w.mark('baking'); work(cfg, mine, out, o['tag'], times)
@@ -234,8 +261,8 @@ def plan():
 def matrix():
     J = []
     for i, n, *args in plan():
-        args = [x for x in args if x != '+look']
-        for k in range(int(n)): J.append(dict(id=i, n=k+1, args=' '.join(args+([] if args[0] == 'today' else ['--share', f'{k+1}/{n}']))))
+        how = '--strips' if '+strips' in args else '--share'; args = [x for x in args if x not in ('+look', '+strips')]
+        for k in range(int(n)): J.append(dict(id=i, n=k+1, args=' '.join(args+([] if args[0] == 'today' else [how, f'{k+1}/{n}']))))
     print('matrix='+json.dumps(dict(include=J)))
 
 def blender(*c):
@@ -301,8 +328,8 @@ if __name__ == '__main__':
     if a[0] == 'merge': merge(a[1], out, a[2:]); sys.exit(0)
     if a[0] == 'diff': diff(a[1], a[2], a[3], out); sys.exit(0)
     if a[0] == 'today': today(a[1], a[2].split(','), out, a[3:]); sys.exit(0)
-    share = opt('--share', '1/1').split('/')
-    o = dict(share=(int(share[0])-1, int(share[1])), procs=int(opt('--procs', 1)), build=int(opt('--build', 1)), cull=flag('--cull'), persist=flag('--persist'), fixed=flag('--fixed'), tile=int(opt('--tile', 0)), threads=int(opt('--threads', 0)), seed=int(opt('--seed', 1)), px=int(opt('--px', 2048)), step=float(opt('--step', .001)), limit=int(opt('--limit', 0)),
+    share = opt('--share', '1/1').split('/'); strips = opt('--strips')
+    o = dict(lean=flag('--lean'), aos=int(opt('--aos', 0)), strips=(int(strips.split('/')[0])-1, int(strips.split('/')[1])) if strips else None, share=(int(share[0])-1, int(share[1])), procs=int(opt('--procs', 1)), build=int(opt('--build', 1)), cull=flag('--cull'), persist=flag('--persist'), fixed=flag('--fixed'), tile=int(opt('--tile', 0)), threads=int(opt('--threads', 0)), seed=int(opt('--seed', 1)), px=int(opt('--px', 2048)), step=float(opt('--step', .001)), limit=int(opt('--limit', 0)),
              samples={k: int(v) for k, v in (q.split('=') for q in opt('--samples', '').split(',') if q)})
-    o['tag'] = opt('--tag', 'bake')+f'-{o["share"][0]}'
+    o['tag'] = opt('--tag', 'bake')+f'-{(o["strips"] or o["share"])[0]}'
     bake(a[1], MAPS if a[2] == 'all' else a[2].split(','), out, o)
