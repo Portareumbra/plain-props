@@ -1,8 +1,45 @@
 """One length of fence: three split rails tied to two posts with bark. Runs along X."""
 import math, numpy as np
-from fine import Rope, Life, noise, stick, turns, cloven, POLISH, GRIME, BLEACH, RAW, DARK, WEAR
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from fine import Rope, Life, noise, stick, cloven, POLISH, GRIME, BLEACH, RAW, DARK, WEAR
 WOOD, FOOT, BARK, CAGE = 'wood_planks', .10, True, .014
 X = 1.9
+def wood(*solids):
+    """the surfaces of the finished post and rail, to lay cords on"""
+    V, F = [], []
+    for s in solids:
+        for sec, p, uv, sz in s.grids(.004, True):
+            a, b = p.shape[:2]; o = s.surf(sec, p.reshape(-1, 3), True)[0]; i = np.arange(a*b).reshape(a, b)+len(V)
+            V += s.warp(o.astype(np.float64)).tolist(); F += np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4).tolist()
+    return BVHTree.FromPolygons(V, F)
+
+def wrap(T, o, u, v, n, shift, r, over=0.0, m=44):
+    """n turns of a cord of radius r drawn tight: each turn is the convex outline of the wood in its own plane, the cord lies on it"""
+    o, u, v, shift = [np.asarray(q, float) for q in (o, u, v, shift)]; u = u/np.linalg.norm(u); v = v/np.linalg.norm(v); A = np.linspace(0, 2*math.pi, m, endpoint=False); D = np.stack([np.cos(A), np.sin(A)], 1); rows = []
+    for turn in range(n+1):
+        c = o+shift*(turn-n/2); P = []
+        for x, y in D:
+            d = u*x+v*y; hit = T.ray_cast(Vector(c+d*.16), Vector(-d), .16)[0]
+            if hit is not None: q = np.array(hit)-c; P.append((float(q.dot(u)), float(q.dot(v))))
+        P.sort(); H = []
+        for seq in (P, P[::-1]):
+            h = []
+            for q in seq:
+                while len(h) > 1 and (h[-1][0]-h[-2][0])*(q[1]-h[-2][1])-(h[-1][1]-h[-2][1])*(q[0]-h[-2][0]) <= 0: h.pop()
+                h.append(q)
+            H += h[:-1]
+        H = np.array(H); E = np.roll(H, -1, 0)-H; rad = []
+        for d in D:
+            den = d[0]*E[:, 1]-d[1]*E[:, 0]; ok = np.abs(den) > 1e-12; t = np.where(ok, (H[:, 0]*E[:, 1]-H[:, 1]*E[:, 0])/np.where(ok, den, 1), -1); w = np.where(ok, (H[:, 0]*d[1]-H[:, 1]*d[0])/np.where(ok, den, 1), -1)
+            good = (t > 0) & (w >= -1e-6) & (w <= 1+1e-6); rad.append(t[good].max() if good.any() else .05)
+        rows.append(np.array(rad)+r*.8)
+    out = []
+    for i in range(m*n+1):
+        f = i/m; k = min(int(f), n-1); j = i % m; rad = rows[k][j]*(1-(f-k))+rows[k+1][j]*(f-k)+over*math.sin(A[j])**4
+        out.append(o+shift*(f-n/2)+(u*D[j, 0]+v*D[j, 1])*rad)
+    return out
+
 def parts():
     R = np.random.default_rng(17); u = lambda a, b: float(R.uniform(a, b)); L = Life(15); P = []; posts = []
     for i, a in enumerate((-1, 1)):
@@ -22,7 +59,7 @@ def parts():
         if i == 0: L.rub([f(-.7, 0), f(0, 0), f(.7, 0)], .040, .65).drag(f(0, 0)+(0, -r, 0), (1, 0, .02), (0, 0, .025), (0, -1, 0), 40, .5, (.0006, .001), (.0001, .0004), .04)          # 2
         for j in range(3): x = -.85+j*.58+u(0, .12); c = f(x, r*.5); L.split(c+(0, s*r*.6, 0), c+(u(.18, .42), s*r*.6, u(-.006, .006)), u(.0012, .0024), u(.005, .010), (0, s, .25), True)
         for m, xe in ((m0, a), (m1, b)):
-            m = m+(0, 0, (a if m is m0 else b)[2]-m[2]); Rp = .054-.008*z/posts[0].size[0]; far = abs(y)+r*.8; yc = s*(far-Rp)/2; dy = (far+Rp)/2+.004
-            for k in (-1, 1): t = Rope(turns(m+(0, yc, 0), (.053, 0, k*(r*1.02+.003)), (0, dy, 0), 2, (-.0085*k, 0, .0085), .62, 30), .0052, 960+i*8+k*2+(m[0] > 0), .72); t.life = Life(4).add(BLEACH, lambda w, n: .7*np.clip(.5+noise(w, 20, 2), 0, 1)); P.append(t)
+            m = m+(0, 0, (a if m is m0 else b)[2]-m[2]); Rp = .054-.008*z/posts[0].size[0]; far = abs(y)+r*.8; yc = s*(far-Rp)/2; T = wood(posts[0] if m[0] < 0 else posts[1], q)
+            for k in (-1, 1): t = Rope(wrap(T, m+(0, yc, 0), (.053, 0, k*(r*1.02+.003)), (0, 1, 0), 2, (-.0085*k, 0, .0085), .0052, .008 if k > 0 else 0), .0052, 960+i*8+k*2+(m[0] > 0), .72); t.life = Life(4).add(BLEACH, lambda w, n: .7*np.clip(.5+noise(w, 20, 2), 0, 1)); P.append(t)
             L.runs(m[2]-.04, .12, .8, 60, GRIME, lambda w, n, x0=m[0]: np.abs(w[:, 0]-x0) < .07)
     return P
