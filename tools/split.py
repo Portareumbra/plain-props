@@ -122,6 +122,9 @@ def work(cfg, jobs, out, tag, times):
     hi = [o for o in sc.objects if o.name.startswith('high_')]; B = {o.name: box(o) for o in hi} if cfg['cull'] else None
     sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.use_denoising = False; sc.cycles.seed = cfg['seed']
     sc.render.use_persistent_data = cfg['persist']
+    # fine.py leaves Blender's adaptive sampling on (noise limit .01): it, not the sample count, then ends the occlusion bake
+    if cfg['noadapt']: sc.cycles.use_adaptive_sampling = False
+    if cfg['noise']: sc.cycles.adaptive_threshold = cfg['noise']
     if cfg['tile']: sc.cycles.tile_size = cfg['tile']
     if cfg['threads']: sc.render.threads_mode = 'FIXED'; sc.render.threads = cfg['threads']
     w = bpy.data.worlds.new('w'); sc.world = w; w.light_settings.distance = .25
@@ -134,7 +137,9 @@ def work(cfg, jobs, out, tag, times):
     GUARD = 8; y0, y1 = cfg['strip'] or (0, px); tall = y1-y0+2*GUARD if cfg['strip'] else px
     if cfg['strip']:
         for o in {x.name: x for x in low}.values():
-            d = o.data.uv_layers[0].data; uv = np.empty(len(d)*2, np.float32); d.foreach_get('uv', uv); uv = uv.reshape(-1, 2); uv[:, 1] = (uv[:, 1]*px-y0+GUARD)/tall; d.foreach_set('uv', uv.ravel())
+            # a second UV layer for the placing only: the tangents are still read from the first, so that a strip is shaded exactly like the whole
+            me = o.data; uv = np.empty(len(me.loops)*2, np.float32); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); uv[:, 1] = (uv[:, 1]*px-y0+GUARD)/tall
+            me.uv_layers.new(name='strip').data.foreach_set('uv', uv.ravel()); me.uv_layers.active_index = 0; me.uv_layers[0].active_render = True
     for o in sc.objects:
         if o.name.startswith(('game_', 'nail_')): o.hide_render = True
     b = sc.render.bake; b.use_selected_to_active = True; b.cage_extrusion = cfg['cage']; b.max_ray_distance = max(.035, 2.5*b.cage_extrusion); b.margin = 4; b.margin_type = 'EXTEND'; b.use_clear = False
@@ -170,7 +175,7 @@ def work(cfg, jobs, out, tag, times):
                     hide = x.name not in names and (what == 'normal' or apart(B[x.name], sb) > r); x.hide_render = hide; seen += not hide
             for q in sc.objects: q.select_set(False)
             o.hide_render = False; [q.select_set(True) for q in src]; o.select_set(True); bpy.context.view_layer.objects.active = o
-            bpy.ops.object.bake(type={'normal': 'NORMAL', 'occlusion': 'AO'}.get(what, 'EMIT')); o.hide_render = True
+            bpy.ops.object.bake(type={'normal': 'NORMAL', 'occlusion': 'AO'}.get(what, 'EMIT'), uv_layer='strip' if cfg['strip'] else ''); o.hide_render = True
             times.append(dict(map=what, entry=e, start=round(a, 1), sec=round(time.time()-a, 2), seen=seen))
         v = np.empty(px*tall*4, np.float32); im.pixels.foreach_get(v); v = np.rint(v*255).astype(np.uint8).reshape(-1, 4)
         if cfg['strip']: v = v[GUARD*px:(GUARD+y1-y0)*px]
@@ -198,7 +203,7 @@ def bake(piece_name, maps, out, o):
     todo = [(L[i], H[i]) for i in range(len(parts))]+([(L[len(parts)], [H[one[0]][-len(parts[one[0]].extra)]])] if one else [])
     samples = dict(colour=16, roughness=12, normal=24, occlusion=160*2048//px); samples.update(o['samples'])
     cfg = dict(px=px, cull=o['cull'], seed=o['seed'], persist=o['persist'], tile=o['tile'], threads=o['threads'], cage=piece.get('CAGE', .010), samples=samples,
-               todo=[(a.name, [x.name for x in b]) for a, b in todo], materials=[x[0].name for x in mats], lean=o['lean'], aos=o['aos'], strip=None)
+               todo=[(a.name, [x.name for x in b]) for a, b in todo], materials=[x[0].name for x in mats], lean=o['lean'], aos=o['aos'], noadapt=o['noadapt'], noise=o['noise'], strip=None)
     # what a job will cost: pixels on the map times samples, plus a fixed part for bringing the triangles in
     def area(ob):
         me = ob.data; uv = np.empty(len(me.loops)*2, np.float32); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); s = 0.0
@@ -219,7 +224,7 @@ def bake(piece_name, maps, out, o):
         c = np.cumsum(rows+1e-3); i, n = o['strips']; edges = [0]+[int(np.searchsorted(c, c[-1]*k_/n)) for k_ in range(1, n)]+[px]; y0, y1 = edges[i], edges[i+1]; cfg['strip'] = (y0, y1)
         mine = [(m, e) for m, e in jobs if span[e][1] > y0-8 and span[e][0] < y1+8]
     if o['limit']: mine = sorted(mine)[:o['limit']]
-    extra = dict(piece=piece_name, triangles_high=tri, px=px, step=step, pixels_a_metre=round(k), entries=len(todo), jobs=len(mine), share=f'{(o["strips"] or o["share"])[0]+1} of {(o["strips"] or o["share"])[1]}', opts={k_: o[k_] for k_ in ('procs', 'build', 'cull', 'persist', 'tile', 'threads', 'seed', 'lean', 'aos', 'strips')}, samples=samples)
+    extra = dict(piece=piece_name, triangles_high=tri, px=px, step=step, pixels_a_metre=round(k), entries=len(todo), jobs=len(mine), share=f'{(o["strips"] or o["share"])[0]+1} of {(o["strips"] or o["share"])[1]}', opts={k_: o[k_] for k_ in ('procs', 'build', 'cull', 'persist', 'tile', 'threads', 'seed', 'lean', 'aos', 'strips', 'noadapt', 'noise')}, samples=samples)
     times = []
     if o['procs'] <= 1:
         w.mark('baking'); work(cfg, mine, out, o['tag'], times)
@@ -288,7 +293,8 @@ def collect(inp, out):
         d = f'{out}/{i}'
         if cmd == 'bake' and piece in ref: print(i, blender(ME, 'diff', ref[piece][0], d, piece, '--out', f'{d}/{piece}_diff.json'), flush=True)
         if '+look' in rest and all(os.path.exists(f'{d}/{piece}_{m}.png') for m in MAPS):
-            print(i, blender(os.path.join(R, 'tools', 'fine.py'), 'join', piece, '--out', d), flush=True)
+            px = next(json.load(open(f))['px'] for f in glob.glob(d+'/*.json') if '"px"' in open(f).read())
+            print(i, blender(os.path.join(R, 'tools', 'fine.py'), 'join', piece, '--out', d, '--px', str(px)), flush=True)
             wrap = '/tmp/blender'; open(wrap, 'w').write('#!/bin/bash\nwhile [ "$1" != -P ]; do shift; done; s="$2"; shift 2; [ "$1" = -- ] && shift; exec bash setup/run.sh "$s" "$@"\n'); os.chmod(wrap, 0o755)
             subprocess.run([sys.executable, os.path.join(R, 'tools', 'trial.py'), piece, d, 'baked'], env=dict(os.environ, BLENDER=wrap), timeout=1500)
             for f in glob.glob(d+'/*.glb'): os.remove(f)
@@ -329,7 +335,7 @@ if __name__ == '__main__':
     if a[0] == 'diff': diff(a[1], a[2], a[3], out); sys.exit(0)
     if a[0] == 'today': today(a[1], a[2].split(','), out, a[3:]); sys.exit(0)
     share = opt('--share', '1/1').split('/'); strips = opt('--strips')
-    o = dict(lean=flag('--lean'), aos=int(opt('--aos', 0)), strips=(int(strips.split('/')[0])-1, int(strips.split('/')[1])) if strips else None, share=(int(share[0])-1, int(share[1])), procs=int(opt('--procs', 1)), build=int(opt('--build', 1)), cull=flag('--cull'), persist=flag('--persist'), fixed=flag('--fixed'), tile=int(opt('--tile', 0)), threads=int(opt('--threads', 0)), seed=int(opt('--seed', 1)), px=int(opt('--px', 2048)), step=float(opt('--step', .001)), limit=int(opt('--limit', 0)),
+    o = dict(noadapt=flag('--noadapt'), noise=float(opt('--noise', 0)), lean=flag('--lean'), aos=int(opt('--aos', 0)), strips=(int(strips.split('/')[0])-1, int(strips.split('/')[1])) if strips else None, share=(int(share[0])-1, int(share[1])), procs=int(opt('--procs', 1)), build=int(opt('--build', 1)), cull=flag('--cull'), persist=flag('--persist'), fixed=flag('--fixed'), tile=int(opt('--tile', 0)), threads=int(opt('--threads', 0)), seed=int(opt('--seed', 1)), px=int(opt('--px', 2048)), step=float(opt('--step', .001)), limit=int(opt('--limit', 0)),
              samples={k: int(v) for k, v in (q.split('=') for q in opt('--samples', '').split(',') if q)})
     o['tag'] = opt('--tag', 'bake')+f'-{(o["strips"] or o["share"])[0]}'
     bake(a[1], MAPS if a[2] == 'all' else a[2].split(','), out, o)

@@ -25,7 +25,7 @@ jobs:
   run:
     needs: scans
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       max-parallel: 5
@@ -40,7 +40,7 @@ jobs:
       - run: python3 tools/scans.py /tmp/scans && bash setup/install.sh
       - env: {ARGS: '${{ matrix.args }}'}
         run: |
-          code=0; timeout 110m bash setup/run.sh tools/split.py $ARGS --out /tmp/out > /tmp/log.txt 2>&1 || code=$?
+          code=0; timeout 170m bash setup/run.sh tools/split.py $ARGS --out /tmp/out > /tmp/log.txt 2>&1 || code=$?
           grep '^HIGH\|^BAKED\|rror\|File ' /tmp/log.txt | tail -60
           [ $code = 0 ] || { mkdir -p /tmp/out; tail -40 /tmp/log.txt > /tmp/out/failed.txt; exit 1; }
       - if: always()
