@@ -1,0 +1,35 @@
+{
+ "name": "stool_dark_old",
+ "result": "PASS",
+ "faults": [],
+ "triangles": 5692,
+ "size_m": [
+  0.3632,
+  0.3663,
+  0.438
+ ],
+ "megabytes": 4.51,
+ "parts": {
+  "stool_dark_old": {
+   "triangles": 5692,
+   "size_m": [
+    0.3632,
+    0.3663,
+    0.438
+   ],
+   "lowest_z": 0.0,
+   "pieces": 11,
+   "open_edges": 0,
+   "edges_over_two_faces": 0,
+   "inside_out": 0,
+   "floating": 0,
+   "materials": [
+    "M_stool_dark_old"
+   ]
+  }
+ },
+ "blender": "5.2.6 LTS",
+ "notes": [
+  "sheet.jpg, upper row: front, right, eye height; lower row: back, left, above"
+ ]
+}

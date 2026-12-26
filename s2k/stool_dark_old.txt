@@ -1,0 +1,1 @@
+GATE PASS stool_dark_old: 5692 triangles, 0.363 x 0.366 x 0.438 m, 1 parts
