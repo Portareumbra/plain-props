@@ -174,15 +174,17 @@ class Part:
         if sec == 'side' and s.mat in ('side', 'plank'):
             if s.kind == 'box': yb = np.abs(N[:, 1]) > np.abs(N[:, 2]); f = min(1, s.vw/s.size[1]); v = np.where(yb, p[:, 2]+np.sign(p[:, 1])*s.vw*.28, p[:, 1]*f*np.where(p[:, 2] > 0, 1, -1)); u = np.where(yb, p[:, 0]+.013, p[:, 0])+np.where((p[:, 2] < 0) & ~yb, .21, 0)
             else: v = np.arctan2(p[:, 2], p[:, 1])*min(s.size[1], s.vw/2/math.pi*.98); u = p[:, 0]
-            suv = np.stack([s.u0+(u+s.size[0]/2)/s.scanw, s.vc+g*v/s.scanw], 1)
+            span = (s.size[0]+.23)/s.scanw; k = min(1, .91/span) if span < 1.3 else 1   # a board starts where it fits the scan whole (squeezed a little if need be): nothing is folded back
+            u0 = .03+(s.u0-.03) % max(.91-span*k, 1e-6) if span < 1.3 else s.u0
+            suv = np.stack([u0+(u+s.size[0]/2)/s.scanw*k, s.vc+g*v/s.scanw], 1)
         elif s.mat == 'plank': suv = np.stack([s.u0+(p[:, 1]+s.size[1])/s.scanw, s.vc+(p[:, 2]+s.vw*.5)/s.scanw], 1)
         else:        # the photographed end is a disc in a black square: a wide log is scaled down and kept off the edge
             big = s.size[1]*1.15 if s.kind == 'cyl' else .0; D0 = max(.45, big/.37); lim = max(.0, .40-big/D0) if big > .11 else .09; e = np.clip(s.eo, -lim, lim); suv = np.stack([.5+e[0]+p[:, 1]/D0, .5+e[1]+p[:, 2]/D0], 1)
         if s.mat != 'side' or sec == 'side': t = (suv[:, 0]-.03) % 1.88; suv[:, 0] = .03+np.where(t > .94, 1.88-t, t)      # never over the ends of the scanned boards
         if s.mat == 'stone': suv = p[:, :2]/STONEW
         suv = suv.astype(np.float32); cav = np.zeros(n, np.float32); stain = np.zeros(n, np.float32); bk = np.zeros((n, 3), np.float32)
-        if high and s.bark is not None and sec == 'side':        # mirrored at the seam; it has come off in places
-            th = np.arctan2(p[:, 2], p[:, 1]); bk[:, 0] = .11+np.abs(th)*s.size[1]/BARKW+s.seed*.137 % .5; bk[:, 1] = p[:, 0]/BARKW+s.seed*.291 % 1; bk[:, 2] = s.bark(th, p[:, 0]/s.size[0]+.5)*np.clip((noise(p, (4, 13, 13), sd+50)+.35*noise(p, (18, 40, 40), sd+51)+.34)*14, 0, 1)
+        if high and s.bark is not None and sec == 'side':        # one joint at the back, no mirror; it has come off in places
+            th = np.arctan2(p[:, 2], p[:, 1]); bk[:, 0] = .11+th*s.size[1]/BARKW+s.seed*.137 % .5; bk[:, 1] = p[:, 0]/BARKW+s.seed*.291 % 1; bk[:, 2] = s.bark(th, p[:, 0]/s.size[0]+.5)*np.clip((noise(p, (4, 13, 13), sd+50)+.35*noise(p, (18, 40, 40), sd+51)+.34)*14, 0, 1)
         if high and s.mat in ('side', 'plank'):
             flat = np.clip(1-edge*1.6, 0, 1); wood = sec == 'side' or s.mat == 'plank'; D = .0009*s.rough*noise(p, (3, 11, 11), sd+5)+.00035*noise(p, (9, 40, 40), sd+6)
             D += flat*(np.clip(look(scan(s.wood, 'disp.png'), suv), -4, 2.5)*.00022 if wood else np.clip(look(scan('TreeEnd004', 'TreeEnd004_2K-JPG_Displacement.jpg'), suv), -3, 3)*.00025)
