@@ -1,0 +1,4 @@
+DENS sill_wide 1541 pixels a metre at 2048 [1.612, 0.358, 0.134]
+GATE PASS sill_wide: 4184 triangles, 1.612 x 0.358 x 0.134 m, 1 parts
+HIGH 1476992 triangles, 1 parts, 1541 pixels a metre, 8 s
+SAVED 8 s

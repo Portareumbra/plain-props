@@ -1,0 +1,4 @@
+DENS wellring_low 670 pixels a metre at 2048 [1.426, 1.43, 0.376]
+GATE PASS wellring_low: 11568 triangles, 1.426 x 1.430 x 0.376 m, 1 parts
+HIGH 9275428 triangles, 15 parts, 670 pixels a metre, 53 s
+SAVED 55 s

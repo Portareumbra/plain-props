@@ -1,0 +1,4 @@
+DENS boulder_small 890 pixels a metre at 2048 [0.889, 0.782, 0.591]
+GATE PASS boulder_small: 6496 triangles, 0.889 x 0.782 x 0.591 m, 1 parts
+HIGH 5383732 triangles, 2 parts, 1796 pixels a metre, 24 s
+SAVED 24 s

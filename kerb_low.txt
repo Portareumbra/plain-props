@@ -1,0 +1,4 @@
+DENS kerb_low 1720 pixels a metre at 2048 [1.321, 0.234, 0.204]
+GATE PASS kerb_low: 2608 triangles, 1.321 x 0.234 x 0.204 m, 1 parts
+HIGH 1481056 triangles, 2 parts, 1720 pixels a metre, 8 s
+SAVED 9 s

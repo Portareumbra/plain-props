@@ -1,0 +1,4 @@
+DENS drywall_tall 628 pixels a metre at 2048 [1.131, 0.395, 0.723]
+GATE PASS drywall_tall: 14624 triangles, 1.131 x 0.395 x 0.723 m, 1 parts
+HIGH 11824148 triangles, 28 parts, 1321 pixels a metre, 73 s
+SAVED 76 s

@@ -1,0 +1,4 @@
+DENS paving_wide 832 pixels a metre at 2048 [1.528, 1.351, 0.097]
+GATE PASS paving_wide: 8292 triangles, 1.528 x 1.351 x 0.097 m, 1 parts
+HIGH 8342880 triangles, 11 parts, 832 pixels a metre, 38 s
+SAVED 39 s

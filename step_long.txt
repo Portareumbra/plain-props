@@ -1,0 +1,4 @@
+DENS step_long 1451 pixels a metre at 2048 [1.62, 0.387, 0.186]
+GATE PASS step_long: 2440 triangles, 1.620 x 0.387 x 0.186 m, 1 parts
+HIGH 1706432 triangles, 1 parts, 1451 pixels a metre, 9 s
+SAVED 9 s
