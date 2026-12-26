@@ -221,6 +221,8 @@ def bake(piece_name, maps, out, o):
             me = a.data; uv = np.empty(len(me.loops)*2, np.float32); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); span.append((float(uv[:, 1].min())*px, float(uv[:, 1].max())*px))
             for p in me.polygons:
                 q = uv[p.loop_start:p.loop_start+p.loop_total]*px; ar = abs(float(np.dot(q[:, 0], np.roll(q[:, 1], 1))-np.dot(q[:, 1], np.roll(q[:, 0], 1))))/2; lo = max(0, int(q[:, 1].min())); hi = min(px, int(q[:, 1].max())+1); rows[lo:hi] += ar/max(1, hi-lo)
+        for lo, hi in span:          # each entry that reaches into a strip costs that machine about 13 s of calls: as much as 40,000 pixels
+            lo = max(0, int(lo)); hi = min(px, int(hi)+1); rows[lo:hi] += 40000/max(1, hi-lo)
         c = np.cumsum(rows+1e-3); i, n = o['strips']; edges = [0]+[int(np.searchsorted(c, c[-1]*k_/n)) for k_ in range(1, n)]+[px]; y0, y1 = edges[i], edges[i+1]; cfg['strip'] = (y0, y1)
         mine = [(m, e) for m, e in jobs if span[e][1] > y0-8 and span[e][0] < y1+8]
     if o['limit']: mine = sorted(mine)[:o['limit']]

@@ -1,10 +1,8 @@
 # id  machines  command  piece  maps  options   (today = fine.py unchanged; bake = tools/split.py; +strips = one strip of the map per machine)
-refc 1 today shelf_long colour +look
-refr 1 today shelf_long roughness
-refn 1 today shelf_long normal
-refo 1 today shelf_long occlusion
-after 4 bake shelf_long all --build 4 --lean --cull +strips +look
-whole 1 bake shelf_long all --build 4 --lean
-normstrips 2 bake cup_dark_old normal --build 4 --lean +strips
-occa 1 bake cup_dark_old occlusion --build 4 --lean --noadapt --samples occlusion=64
-occb 1 bake cup_dark_old occlusion --build 4 --lean --noadapt --samples occlusion=64 --seed 7
+cull 1 bake shelf_long all --build 4 --lean --cull
+persist 1 bake shelf_long all --build 4 --lean --cull --persist
+seed 1 bake shelf_long colour,roughness,normal --build 4 --lean --cull --seed 7
+after 5 bake shelf_long all --build 4 --lean --cull +strips
+s2k 1 bake stool_dark_old all --build 4 --lean --cull +look
+s4k 4 bake stool_dark_old all --build 4 --lean --cull --px 4096 +strips +look
+s4kf 4 bake stool_dark_old all --build 4 --lean --cull --px 4096 --fixed --step .0006 +strips +look
