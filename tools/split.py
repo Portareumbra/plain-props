@@ -292,7 +292,7 @@ def collect(inp, out):
         for a in A:
             for f in glob.glob(a+'/*'):
                 if not f.endswith(('.npz', '.blend')): shutil.copy(f, d)
-        if cmd == 'bake' and A: print(i, blender(ME, 'merge', piece, '--out', d, *A), flush=True)
+        if cmd == 'bake' and any(glob.glob(x+'/*.npz') for x in A): print(i, blender(ME, 'merge', piece, '--out', d, *A), flush=True)
         if cmd == 'today' and glob.glob(d+'/*.png'): ref.setdefault(piece, []).append(d)
     for piece, D in ref.items():
         d = D[0]
