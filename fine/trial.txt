@@ -1,4 +1,4 @@
-pieces: stump axe
+pieces: drywall_long drywall_low drywall_tall kerb_long kerb_low step_long step_wide boulder_small boulder_low boulder_wide paving_wide paving_long sill_wide wellring_low wellring_wide
 crate 0 c:32,28,0.8,0,0.8 d:62,20,1,0.4,0.62
 bucket 0 c:-20,24,0.5,0,0.62 d:-35,12,0.40,0.05,0.42
 stool 0.44 c:20,42,0.55,0.35,1 d:30,8,0.62,0.1,0.62
