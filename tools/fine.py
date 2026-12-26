@@ -174,8 +174,8 @@ class Part:
         if sec == 'side' and s.mat in ('side', 'plank'):
             if s.kind == 'box': yb = np.abs(N[:, 1]) > np.abs(N[:, 2]); f = min(1, s.vw/s.size[1]); v = np.where(yb, p[:, 2]+np.sign(p[:, 1])*s.vw*.28, p[:, 1]*f*np.where(p[:, 2] > 0, 1, -1)); u = np.where(yb, p[:, 0]+.013, p[:, 0])+np.where((p[:, 2] < 0) & ~yb, .21, 0)
             else: v = np.arctan2(p[:, 2], p[:, 1])*min(s.size[1], s.vw/2/math.pi*.98); u = p[:, 0]
-            span = (s.size[0]+.23)/s.scanw; k = min(1, .91/span) if span < 1.3 else 1   # a board starts where it fits the scan whole (squeezed a little if need be): nothing is folded back
-            u0 = .03+(s.u0-.03) % max(.91-span*k, 1e-6) if span < 1.3 else s.u0
+            span = (s.size[0]+.23)/s.scanw; k = min(1, .91/span)   # a board starts where it fits the scan whole (squeezed a little if need be): nothing is folded back
+            u0 = .03+(s.u0-.03) % max(.91-span*k, 1e-6)
             suv = np.stack([u0+(u+s.size[0]/2)/s.scanw*k, s.vc+g*v/s.scanw], 1)
         elif s.mat == 'plank': suv = np.stack([s.u0+(p[:, 1]+s.size[1])/s.scanw, s.vc+(p[:, 2]+s.vw*.5)/s.scanw], 1)
         else:        # the photographed end is a disc in a black square: a wide log is scaled down and kept off the edge

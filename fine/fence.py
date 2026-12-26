@@ -22,7 +22,7 @@ def parts():
         if i == 0: L.rub([f(-.7, 0), f(0, 0), f(.7, 0)], .040, .65).drag(f(0, 0)+(0, -r, 0), (1, 0, .02), (0, 0, .025), (0, -1, 0), 40, .5, (.0006, .001), (.0001, .0004), .04)          # 2
         for j in range(3): x = -.85+j*.58+u(0, .12); c = f(x, r*.5); L.split(c+(0, s*r*.6, 0), c+(u(.18, .42), s*r*.6, u(-.006, .006)), u(.0012, .0024), u(.005, .010), (0, s, .25), True)
         for m, xe in ((m0, a), (m1, b)):
-            m = m+(0, 0, (a if m is m0 else b)[2]-m[2]); yc = y*.52; dy = abs(y)*.5+.047+r*.46+.001
+            m = m+(0, 0, (a if m is m0 else b)[2]-m[2]); Rp = .054-.008*z/posts[0].size[0]; far = abs(y)+r*.8; yc = s*(far-Rp)/2; dy = (far+Rp)/2+.004
             for k in (-1, 1): t = Rope(turns(m+(0, yc, 0), (.053, 0, k*(r*1.02+.003)), (0, dy, 0), 2, (-.0085*k, 0, .0085), .62, 30), .0052, 960+i*8+k*2+(m[0] > 0), .72); t.life = Life(4).add(BLEACH, lambda w, n: .7*np.clip(.5+noise(w, 20, 2), 0, 1)); P.append(t)
             L.runs(m[2]-.04, .12, .8, 60, GRIME, lambda w, n, x0=m[0]: np.abs(w[:, 0]-x0) < .07)
     return P
