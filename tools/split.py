@@ -153,7 +153,8 @@ def work(cfg, jobs, out, tag, times):
             m = bpy.data.materials[name]; n = m.node_tree.nodes; out_ = next(x for x in n if x.type == 'OUTPUT_MATERIAL'); em = next(x for x in n if x.type == 'EMISSION'); pb = next(x for x in n if x.type == 'BSDF_PRINCIPLED')
             sock = pb.inputs['Base Color' if what == 'colour' else 'Roughness']
             if what in ('colour', 'roughness'):
-                if sock.links: m.node_tree.links.new(sock.links[0].from_socket, em.inputs[0])
+                if what == 'roughness' and 'orm' in n: m.node_tree.links.new(n['orm'].outputs[0], em.inputs[0])
+                elif sock.links: m.node_tree.links.new(sock.links[0].from_socket, em.inputs[0])
                 else:
                     for l in list(em.inputs[0].links): m.node_tree.links.remove(l)
                     v = sock.default_value; em.inputs[0].default_value = tuple(v) if what == 'colour' else (v, v, v, 1)
@@ -288,7 +289,7 @@ def collect(inp, out):
     import shutil
     P = plan(); ref = {}
     for i, n, cmd, piece, *_ in P:
-        d = f'{out}/{i}'; os.makedirs(d, exist_ok=True); A = sorted(glob.glob(f'{inp}/r-{i}-*'))
+        d = f'{out}/{i}'; os.makedirs(d, exist_ok=True); A = sorted(glob.glob(f'{inp}/r-{i}-*')) or ([inp] if len(P) == 1 else [])      # download-artifact puts a single artifact straight into the root
         for a in A:
             for f in glob.glob(a+'/*'):
                 if not f.endswith(('.npz', '.blend')): shutil.copy(f, d)

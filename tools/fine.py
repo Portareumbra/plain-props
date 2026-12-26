@@ -36,7 +36,7 @@ def look(a, uv):
 # ---- age: the same piece new, used or old. `<piece>_new` and `<piece>_old` as a name
 AGES = {'new': dict(ch=(.45, .22, .10, .35, .35, .35, .30), deep=.35, tone=1.14, grey=-.10, dents=.4, rough=.6, seed=101, foot=.35), 'used': dict(ch=(1,)*7, deep=1.0, tone=1.0, grey=0.0, dents=1.0, rough=1.0, seed=0, foot=1.0), 'old': dict(ch=(.9, 1.5, 1.7, 1.0, 1.35, 1.4, 1.3), deep=1.45, tone=.90, grey=.20, dents=1.7, rough=1.35, seed=202, foot=1.3)}
 AGE = dict(AGES['used'], name='used')
-# looks: the same piece in other proportions or the other plank scan; words after the name, `<piece>_<look>_<age>` in any order. Each look also deals the boards anew
+# looks: other proportions or the other plank scan, as `<piece>_<look>_<age>`
 LOOKS = {'tall': (.93, .93, 1.22), 'wide': (1.24, 1.10, 1.0), 'low': (1.12, 1.12, .80), 'small': (.76, .76, .76), 'long': (1.35, 1.0, 1.0), 'dark': (1.0, 1.0, 1.0)}
 def load(name):
     """the piece as a dictionary; its age is set for everything that is made afterwards"""
@@ -385,7 +385,7 @@ def materials(wood, foot, samples, bark=False, clay=False, stone=False):
             up = g.n('ShaderNodeSeparateXYZ'); g.l(geo.outputs['Normal'], up.inputs[0]); c, r = K(g.m('MULTIPLY', g.ramp(up.outputs[2], .6, .98), g.ramp(big, .40, .66, 0, 1)), (.30, .25, .19), .9, .12)
             if foot: wet = g.ramp(g.m('ADD', z, g.m('MULTIPLY', g.m('SUBTRACT', big, .5), foot*2.2)), foot*1.25, foot*.45); c, r = K(wet, g.mix(1.0, c, (.36, .33, .30), 'MULTIPLY'), .42, .85)
             d = .0009 if kind == 'side' else .0005; hi = g.m('SUBTRACT', g.m('MULTIPLY', hi, .8), g.m('MULTIPLY', pore, .45))
-        elif kind == 'iron': f = g.m('MULTIPLY', g.ramp(g.noise(60, 8), .42, .66), g.m('SUBTRACT', 1, g.m('MULTIPLY', grey, g.ramp(g.noise(210, 6), .62, .40, .35, 1)))); c = g.mix(f, (.030, .027, .026), (.135, .052, .020)); c = g.mix(g.m('MULTIPLY', g.ramp(edge, .4, 1), .5), c, (.075, .068, .064)); c = g.mix(g.m('MULTIPLY', joint, .7), c, (.025, .013, .008)); r = g.ramp(f, 0, 1, .50, .90); rub = g.m('MAXIMUM', polish, g.m('MULTIPLY', raw, .8)); c = g.mix(g.m('MULTIPLY', rub, .75), c, (.115, .105, .098)); r = g.m('SUBTRACT', r, g.m('MULTIPLY', rub, .28)); c = g.mix(g.m('MULTIPLY', grime, .7), c, (.075, .050, .032)); r = g.m('MAXIMUM', r, g.m('MULTIPLY', grime, .92)); c = g.mix(g.m('MULTIPLY', wear, .9), c, (.36, .345, .33)); r = g.m('SUBTRACT', r, g.m('MULTIPLY', wear, .30)); hi = g.noise(420, 6); d = .0003
+        elif kind == 'iron': f = g.m('MULTIPLY', g.ramp(g.noise(60, 8), .42, .66), g.m('SUBTRACT', 1, g.m('MULTIPLY', grey, g.ramp(g.noise(210, 6), .62, .40, .35, 1)))); c = g.mix(f, (.100, .092, .088), (.135, .052, .020)); c = g.mix(g.m('MULTIPLY', g.ramp(edge, .4, 1), .5), c, (.150, .140, .132)); c = g.mix(g.m('MULTIPLY', joint, .7), c, (.025, .013, .008)); r = g.ramp(f, 0, 1, .50, .90); rub = g.m('MAXIMUM', polish, g.m('MULTIPLY', raw, .8)); c = g.mix(g.m('MULTIPLY', rub, .75), c, (.200, .186, .172)); r = g.m('SUBTRACT', r, g.m('MULTIPLY', rub, .28)); c = g.mix(g.m('MULTIPLY', grime, .7), c, (.075, .050, .032)); r = g.m('MAXIMUM', r, g.m('MULTIPLY', grime, .92)); c = g.mix(g.m('MULTIPLY', wear, .6), c, (.27, .255, .24)); r = g.m('SUBTRACT', r, g.m('MULTIPLY', wear, .30)); r = g.ramp(r, .50, .90, .50, .70); hi = g.noise(420, 6); d = .0003
         elif kind == 'straw':          # loc = along the stalk, across it, a number of its own; grey 0 = straw, 1 = peeled willow
             k = g.noise(1, 2, g.vec(loc, (3, 2, 9))); f = g.noise(1, 5, g.vec(loc, (14, 900, 40)), .7); c = g.mix(grey, g.mix(g.ramp(k, .36, .64), (.33, .215, .085), (.60, .44, .21)), g.mix(g.ramp(k, .36, .64), (.125, .058, .028), (.37, .225, .115))); c = g.mix(1.0, c, g.mix(g.ramp(f, .3, .7), (.62, .58, .52), (1.15, 1.12, 1.08)), 'MULTIPLY'); c = g.mix(1.0, c, g.mix(g.ramp(blot, .3, .7), (.78, .75, .72), (1.1, 1.08, 1.05)), 'MULTIPLY'); c = g.hsv(c, 1.0, tone); r = .72
             K = lambda f, col, rr, k=1.0: (g.mix(g.m('MULTIPLY', f, k), c, col), g.m('ADD', g.m('MULTIPLY', r, g.m('SUBTRACT', 1, g.m('MULTIPLY', f, k))), g.m('MULTIPLY', g.m('MULTIPLY', f, k), rr)))
@@ -402,7 +402,8 @@ def materials(wood, foot, samples, bark=False, clay=False, stone=False):
         elif kind == 'stone': c, r, hi, d = __import__('stone').shade(locals())
         else: f = g.noise(700, 4); c = g.mix(g.ramp(f, .3, .7), (.20, .135, .070), (.44, .33, .19)); c = g.mix(1.0, c, g.mix(g.ramp(blot, .35, .65), (.68, .64, .58), (1.05, 1.03, 1.0)), 'MULTIPLY'); c = g.mix(g.ramp(ao.outputs['AO'], .8, .3, 0, .8), c, (.035, .022, .012)); c = g.mix(g.m('MULTIPLY', polish, .8), c, g.mix(1.0, c, (.42, .34, .27), 'MULTIPLY')); c = g.mix(g.m('MULTIPLY', grime, .75), c, (.060, .045, .031)); c = g.mix(g.m('MULTIPLY', bleach, .6), c, (.42, .37, .29)); r = g.m('SUBTRACT', .93, g.m('MULTIPLY', polish, .38)); hi = f; d = .0005
         bu = g.n('ShaderNodeBump'); bu.inputs['Distance'].default_value = d; bu.inputs['Strength'].default_value = .8; g.l(hi, bu.inputs['Height']); pb = g.n('ShaderNodeBsdfPrincipled'); g.put(pb.inputs['Base Color'], c); g.put(pb.inputs['Roughness'], r); g.l(bu.outputs[0], pb.inputs['Normal']); em = g.n('ShaderNodeEmission'); o = g.n('ShaderNodeOutputMaterial'); m['x'] = 1
-        out.append((m, g, dict(colour=c, roughness=r), pb, em, o))
+        orm = g.n('ShaderNodeCombineColor'); orm.name = 'orm'; g.put(orm.inputs[0], r); orm.inputs[1].default_value = pb.inputs['Metallic'].default_value = float(kind == 'iron')
+        out.append((m, g, dict(colour=c, roughness=orm.outputs[0]), pb, em, o))
     return out
 
 # ---- game model
@@ -472,7 +473,7 @@ if __name__ == '__main__':
         for q in ('colour', 'roughness', 'normal', 'occlusion'): A[q] = bpy.data.images.load(f'{OUT}/{name}_{q}.png')
         r, c = [np.empty(px*px*4, np.float32) for _ in range(2)]
         for q, v in (('roughness', r), ('occlusion', c)): A[q].colorspace_settings.name = 'Non-Color'; A[q].pixels.foreach_get(v)
-        c = c.reshape(-1, 4); c[:, 1] = r.reshape(-1, 4)[:, 0]; c[:, 2] = 0; orm = bpy.data.images.new(name+'_orm', px, px); orm.colorspace_settings.name = 'Non-Color'; orm.pixels.foreach_set(c.ravel()); orm.filepath_raw = f'{OUT}/{name}_orm.png'; orm.file_format = 'PNG'; orm.save()
+        c = c.reshape(-1, 4); c[:, 1:3] = r.reshape(-1, 4)[:, 0:2]; orm = bpy.data.images.new(name+'_orm', px, px); orm.colorspace_settings.name = 'Non-Color'; orm.pixels.foreach_set(c.ravel()); orm.filepath_raw = f'{OUT}/{name}_orm.png'; orm.file_format = 'PNG'; orm.save()
         x = g.n('ShaderNodeTexImage'); x.image = A['colour']; g.l(x.outputs[0], pb.inputs['Base Color']); x = g.n('ShaderNodeTexImage'); x.image = orm; s = g.n('ShaderNodeSeparateColor'); g.l(x.outputs[0], s.inputs[0]); g.l(s.outputs[1], pb.inputs['Roughness']); g.l(s.outputs[2], pb.inputs['Metallic'])
         x = g.n('ShaderNodeTexImage'); x.image = A['normal']; A['normal'].colorspace_settings.name = 'Non-Color'; nm = g.n('ShaderNodeNormalMap'); g.l(x.outputs[0], nm.inputs['Color']); g.l(nm.outputs[0], pb.inputs['Normal'])
         ng = bpy.data.node_groups.new('glTF Material Output', 'ShaderNodeTree'); ng.interface.new_socket('Occlusion', in_out='INPUT', socket_type='NodeSocketFloat'); gn = g.n('ShaderNodeGroup'); gn.node_tree = ng; g.l(s.outputs[0], gn.inputs['Occlusion'])

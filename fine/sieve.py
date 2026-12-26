@@ -10,7 +10,7 @@ def parts():
     B.hoop((0, 0, .047), (0, 0, 1), R0, .092, .008, segs=90, over=.11, start=.4, mat='side', tone=(.95, .1), splits=[(.62, .02, .45, .0012, .006)])
     B.hoop((0, 0, .088), (0, 0, 1), R0+.0085, .018, .006, segs=90, over=.07, start=2.6, mat='side', tone=(.75, .12))
     for i in range(20): a = 2*math.pi*i/20+.1; B.peg(((R0+.0145)*math.cos(a), (R0+.0145)*math.sin(a), .088), (math.cos(a), math.sin(a), 0), .0042, .014)
-    d = Part('cyl', (.006, R0+.002), at((0, 0, 1), (1, 0, 0), (0, 1, 0), (0, 0, .016)), 1291, mat='straw', life=l, tone=(.45, .3), around=72, segs=1, rings=10, cracks=0, dents=0, edge=.001)
+    d = Part('cyl', (.006, R0+.002), at((0, 0, 1), (1, 0, 0), (0, 1, 0), (0, 0, .016)), 1291, mat='straw', life=l, tone=(.45, .3), around=72, segs=1, rings=10, cracks=0, dents=0, edge=.001, rough=0)      # no knocks on the thin disc: at its rim they folded it inside out
     A = []; R = np.random.default_rng(129)
     for axis in (0, 1):
         for k, c in enumerate(np.arange(-R0+.008, R0, .0125)):
