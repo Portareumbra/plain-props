@@ -1,0 +1,72 @@
+# Speed trials of the fine bakes (tools/split.py): a push that changes fine/split.txt. Never runs for pull requests.
+# The token may only read, except in the job join: it writes the branch `split-results`, one single commit.
+name: split
+on:
+  push:
+    branches: [main]
+    paths: ['fine/split.txt']
+permissions: {contents: read}
+concurrency: {group: split, cancel-in-progress: false}
+env: {PROPS_VENV: /tmp/pv, UV_PYTHON_INSTALL_DIR: /tmp/pv-python, PROPS_SCANS: /tmp/scans}
+jobs:
+  scans:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs: {matrix: "${{ steps.p.outputs.matrix }}"}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - run: python3 tools/check.py
+      - id: p
+        run: python3 tools/split.py matrix >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: {path: /tmp/scans, key: "scans-${{ hashFiles('fine/sources.json') }}"}
+      - run: python3 tools/scans.py /tmp/scans
+  run:
+    needs: scans
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix: "${{ fromJSON(needs.scans.outputs.matrix) }}"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: {path: '/tmp/pv*', key: "blender-${{ runner.os }}-${{ hashFiles('setup/**') }}"}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: {path: /tmp/scans, key: "scans-${{ hashFiles('fine/sources.json') }}"}
+      - run: python3 tools/scans.py /tmp/scans && bash setup/install.sh
+      - env: {ARGS: '${{ matrix.args }}'}
+        run: |
+          timeout 110m bash setup/run.sh tools/split.py $ARGS --out /tmp/out > /tmp/log.txt 2>&1; code=$?
+          grep '^HIGH\|^BAKED\|rror\|File ' /tmp/log.txt | tail -60
+          [ $code = 0 ] || { mkdir -p /tmp/out; tail -40 /tmp/log.txt > /tmp/out/failed.txt; exit 1; }
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: 'r-${{ matrix.id }}-${{ matrix.n }}', path: /tmp/out, retention-days: 1, compression-level: 0}
+  join:
+    needs: run
+    if: always() && needs.run.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: {path: '/tmp/pv*', key: "blender-${{ runner.os }}-${{ hashFiles('setup/**') }}"}
+      - run: bash setup/install.sh
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {pattern: 'r-*', path: /tmp/res}
+      - run: bash setup/run.sh tools/split.py collect /tmp/res /tmp/pub; ls -R /tmp/pub
+      - name: The branch `split-results`, one fresh commit
+        if: github.ref == 'refs/heads/main'
+        env: {GH_TOKEN: '${{ github.token }}', RUN: '${{ github.run_id }}'}
+        run: |
+          set -eu; [ -n "$(ls -A /tmp/pub)" ]; cd /tmp/pub; export GIT_DIR="$(mktemp -d)" GIT_WORK_TREE=/tmp/pub
+          git init -q; git config user.name plain-props; git config user.email 0+plain-props@users.noreply.github.com
+          git add -A; git commit -q -m "Speed trials of run $RUN"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"; echo "::add-mask::$auth"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" push -q --force "https://github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/split-results
