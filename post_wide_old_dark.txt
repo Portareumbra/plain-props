@@ -1,0 +1,1 @@
+GATE PASS post_wide_old_dark: 14276 triangles, 0.677 x 0.310 x 0.860 m, 1 parts

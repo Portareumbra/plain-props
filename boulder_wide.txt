@@ -1,0 +1,1 @@
+GATE PASS boulder_wide: 6496 triangles, 1.451 x 1.132 x 0.777 m, 1 parts

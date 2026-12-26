@@ -1,0 +1,1 @@
+GATE PASS yoke_tall_new: 8112 triangles, 1.117 x 0.453 x 0.056 m, 1 parts

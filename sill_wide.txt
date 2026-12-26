@@ -1,0 +1,1 @@
+GATE PASS sill_wide: 4184 triangles, 1.612 x 0.358 x 0.134 m, 1 parts

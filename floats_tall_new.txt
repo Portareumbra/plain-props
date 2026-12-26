@@ -1,0 +1,6 @@
+17:08:41 | INFO: Blender create Mesh node floats_tall_new
+GATE PASS floats_tall_new: 9672 triangles, 0.882 x 0.273 x 0.088 m, 1 parts
+17:09:08 | INFO: Blender create Mesh node floats_tall_new
+00:12.464  render           | Saved: '/tmp/out/floats_tall_new_b_m.jpg'
+00:25.922  render           | Saved: '/tmp/out/floats_tall_new_b_c.jpg'
+00:39.673  render           | Saved: '/tmp/out/floats_tall_new_b_d.jpg'

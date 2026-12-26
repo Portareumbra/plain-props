@@ -1,0 +1,1 @@
+GATE PASS cup_wide_old_dark: 5144 triangles, 0.196 x 0.253 x 0.091 m, 1 parts

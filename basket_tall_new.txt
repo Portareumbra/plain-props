@@ -1,0 +1,1 @@
+GATE PASS basket_tall_new: 3600 triangles, 0.426 x 0.401 x 0.371 m, 1 parts

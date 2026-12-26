@@ -1,0 +1,1 @@
+GATE PASS weights_tall_new: 11120 triangles, 0.454 x 0.246 x 0.070 m, 1 parts

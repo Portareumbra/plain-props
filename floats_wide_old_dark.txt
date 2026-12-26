@@ -1,0 +1,6 @@
+17:06:10 | INFO: Blender create Mesh node floats_wide_old_dark
+GATE PASS floats_wide_old_dark: 9672 triangles, 1.176 x 0.323 x 0.072 m, 1 parts
+17:06:25 | INFO: Blender create Mesh node floats_wide_old_dark
+00:08.711  render           | Saved: '/tmp/out/floats_wide_old_dark_b_m.jpg'
+00:18.061  render           | Saved: '/tmp/out/floats_wide_old_dark_b_c.jpg'
+00:28.092  render           | Saved: '/tmp/out/floats_wide_old_dark_b_d.jpg'

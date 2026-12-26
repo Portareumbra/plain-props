@@ -1,0 +1,1 @@
+GATE PASS mortar_wide_old_dark: 6776 triangles, 0.510 x 0.418 x 1.125 m, 1 parts

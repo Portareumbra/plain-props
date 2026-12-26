@@ -1,0 +1,1 @@
+GATE PASS waterjar_tall_new: 5328 triangles, 0.295 x 0.388 x 0.543 m, 1 parts

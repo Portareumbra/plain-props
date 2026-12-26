@@ -1,0 +1,1 @@
+GATE PASS mat_wide_old_dark: 2320 triangles, 1.624 x 0.804 x 0.018 m, 1 parts

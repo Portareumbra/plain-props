@@ -1,0 +1,1 @@
+GATE PASS cot_tall_new: 30928 triangles, 1.834 x 0.867 x 0.732 m, 1 parts

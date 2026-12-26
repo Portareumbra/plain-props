@@ -1,0 +1,1 @@
+GATE PASS door_low_old: 16352 triangles, 1.058 x 0.098 x 1.552 m, 1 parts

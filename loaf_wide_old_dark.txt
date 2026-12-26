@@ -1,0 +1,1 @@
+GATE PASS loaf_wide_old_dark: 7776 triangles, 0.297 x 0.256 x 0.057 m, 1 parts

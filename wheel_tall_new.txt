@@ -1,0 +1,1 @@
+GATE PASS wheel_tall_new: 9308 triangles, 0.911 x 0.233 x 1.197 m, 1 parts

@@ -1,0 +1,1 @@
+GATE PASS kerb_low: 2608 triangles, 1.321 x 0.234 x 0.204 m, 1 parts

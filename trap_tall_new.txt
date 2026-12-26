@@ -1,0 +1,1 @@
+GATE PASS trap_tall_new: 37366 triangles, 0.369 x 0.356 x 0.850 m, 1 parts

@@ -1,0 +1,1 @@
+GATE PASS mortar_tall_new: 6776 triangles, 0.382 x 0.353 x 1.373 m, 1 parts

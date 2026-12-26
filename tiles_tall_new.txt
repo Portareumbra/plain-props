@@ -1,0 +1,1 @@
+GATE PASS tiles_tall_new: 8328 triangles, 0.453 x 0.353 x 0.249 m, 1 parts

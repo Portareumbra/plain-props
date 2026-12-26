@@ -1,0 +1,1 @@
+GATE PASS welljar_tall_new: 10048 triangles, 0.532 x 0.242 x 0.519 m, 1 parts

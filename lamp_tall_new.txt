@@ -1,0 +1,1 @@
+GATE PASS lamp_tall_new: 4456 triangles, 0.155 x 0.094 x 0.054 m, 1 parts

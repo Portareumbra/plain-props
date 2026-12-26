@@ -1,0 +1,1 @@
+GATE PASS amphora_wide_old_dark: 6464 triangles, 0.406 x 0.360 x 0.677 m, 1 parts

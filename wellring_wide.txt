@@ -1,0 +1,1 @@
+GATE PASS wellring_wide: 11568 triangles, 1.579 x 1.405 x 0.470 m, 1 parts

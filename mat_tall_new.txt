@@ -1,0 +1,1 @@
+GATE PASS mat_tall_new: 2320 triangles, 1.218 x 0.680 x 0.022 m, 1 parts

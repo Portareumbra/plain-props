@@ -1,0 +1,1 @@
+GATE PASS woodpile_tall_new: 22696 triangles, 0.395 x 0.874 x 0.636 m, 1 parts

@@ -1,0 +1,1 @@
+GATE PASS waterjar_wide_old_dark: 5328 triangles, 0.393 x 0.459 x 0.445 m, 1 parts

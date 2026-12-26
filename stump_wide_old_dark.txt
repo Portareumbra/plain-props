@@ -1,0 +1,1 @@
+GATE PASS stump_wide_old_dark: 7032 triangles, 1.072 x 0.971 x 0.421 m, 1 parts

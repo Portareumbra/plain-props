@@ -1,0 +1,1 @@
+GATE PASS pot_wide_old_dark: 7584 triangles, 0.338 x 0.372 x 0.287 m, 1 parts

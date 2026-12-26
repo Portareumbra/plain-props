@@ -1,0 +1,1 @@
+GATE PASS tiles_wide_old_dark: 8328 triangles, 0.604 x 0.418 x 0.204 m, 1 parts

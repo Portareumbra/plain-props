@@ -1,0 +1,1 @@
+GATE PASS step_wide: 2440 triangles, 1.488 x 0.426 x 0.186 m, 1 parts

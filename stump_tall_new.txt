@@ -1,0 +1,1 @@
+GATE PASS stump_tall_new: 7032 triangles, 0.804 x 0.821 x 0.513 m, 1 parts

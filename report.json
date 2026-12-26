@@ -1,0 +1,35 @@
+{
+ "name": "drywall_low",
+ "result": "PASS",
+ "faults": [],
+ "triangles": 14624,
+ "size_m": [
+  1.3619,
+  0.4758,
+  0.4738
+ ],
+ "megabytes": 7.67,
+ "parts": {
+  "drywall_low": {
+   "triangles": 14624,
+   "size_m": [
+    1.3619,
+    0.4758,
+    0.4738
+   ],
+   "lowest_z": -0.0003,
+   "pieces": 28,
+   "open_edges": 0,
+   "edges_over_two_faces": 0,
+   "inside_out": 0,
+   "floating": 0,
+   "materials": [
+    "M_drywall_low"
+   ]
+  }
+ },
+ "blender": "5.2.6 LTS",
+ "notes": [
+  "sheet.jpg, upper row: front, right, eye height; lower row: back, left, above"
+ ]
+}

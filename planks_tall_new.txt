@@ -1,0 +1,1 @@
+GATE PASS planks_tall_new: 13476 triangles, 1.465 x 0.498 x 0.316 m, 1 parts

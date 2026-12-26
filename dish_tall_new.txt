@@ -1,0 +1,1 @@
+GATE PASS dish_tall_new: 5744 triangles, 0.212 x 0.212 x 0.051 m, 1 parts

@@ -1,0 +1,1 @@
+GATE PASS drywall_long: 14624 triangles, 1.642 x 0.425 x 0.592 m, 1 parts

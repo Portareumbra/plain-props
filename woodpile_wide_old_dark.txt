@@ -1,0 +1,1 @@
+GATE PASS woodpile_wide_old_dark: 22696 triangles, 0.527 x 1.034 x 0.521 m, 1 parts

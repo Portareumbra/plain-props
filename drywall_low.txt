@@ -1,0 +1,1 @@
+GATE PASS drywall_low: 14624 triangles, 1.362 x 0.476 x 0.474 m, 1 parts

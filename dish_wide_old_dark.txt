@@ -1,0 +1,1 @@
+GATE PASS dish_wide_old_dark: 5744 triangles, 0.283 x 0.251 x 0.041 m, 1 parts

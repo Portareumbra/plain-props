@@ -1,0 +1,1 @@
+GATE PASS loaf_tall_new: 7776 triangles, 0.223 x 0.216 x 0.070 m, 1 parts

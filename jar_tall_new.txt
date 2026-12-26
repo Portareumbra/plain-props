@@ -1,0 +1,1 @@
+GATE PASS jar_tall_new: 4656 triangles, 0.499 x 0.468 x 0.908 m, 1 parts

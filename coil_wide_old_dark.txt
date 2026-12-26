@@ -1,0 +1,1 @@
+GATE PASS coil_wide_old_dark: 37760 triangles, 0.700 x 0.842 x 0.120 m, 1 parts

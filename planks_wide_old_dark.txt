@@ -1,0 +1,1 @@
+GATE PASS planks_wide_old_dark: 13476 triangles, 1.953 x 0.589 x 0.259 m, 1 parts

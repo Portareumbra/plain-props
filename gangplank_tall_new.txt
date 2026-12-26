@@ -1,0 +1,1 @@
+GATE PASS gangplank_tall_new: 8796 triangles, 2.229 x 0.442 x 0.086 m, 1 parts

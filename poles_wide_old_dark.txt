@@ -1,0 +1,1 @@
+GATE PASS poles_wide_old_dark: 20304 triangles, 2.771 x 0.263 x 0.239 m, 1 parts

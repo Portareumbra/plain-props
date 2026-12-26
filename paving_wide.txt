@@ -1,0 +1,1 @@
+GATE PASS paving_wide: 8292 triangles, 1.528 x 1.351 x 0.097 m, 1 parts

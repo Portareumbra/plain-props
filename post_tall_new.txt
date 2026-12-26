@@ -1,0 +1,1 @@
+GATE PASS post_tall_new: 14276 triangles, 0.508 x 0.262 x 1.049 m, 1 parts

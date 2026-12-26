@@ -1,0 +1,1 @@
+GATE PASS mooring_wide_old_dark: 8912 triangles, 0.292 x 0.243 x 0.920 m, 1 parts

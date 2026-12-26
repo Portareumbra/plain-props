@@ -1,0 +1,1 @@
+GATE PASS chest_tall_new: 18020 triangles, 0.879 x 0.447 x 0.719 m, 1 parts

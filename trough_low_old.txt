@@ -1,0 +1,1 @@
+GATE PASS trough_low_old: 6708 triangles, 1.344 x 0.493 x 0.228 m, 1 parts

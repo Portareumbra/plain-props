@@ -1,0 +1,1 @@
+GATE PASS lamp_wide_old_dark: 4456 triangles, 0.206 x 0.112 x 0.045 m, 1 parts

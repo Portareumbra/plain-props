@@ -1,0 +1,1 @@
+GATE PASS welljar_wide_old_dark: 10048 triangles, 0.709 x 0.286 x 0.426 m, 1 parts

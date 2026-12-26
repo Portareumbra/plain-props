@@ -1,0 +1,1 @@
+GATE PASS drywall_tall: 14624 triangles, 1.131 x 0.395 x 0.723 m, 1 parts

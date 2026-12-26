@@ -1,0 +1,1 @@
+GATE PASS jar_wide_old_dark: 4656 triangles, 0.665 x 0.553 x 0.744 m, 1 parts

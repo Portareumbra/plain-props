@@ -1,0 +1,1 @@
+GATE PASS tray_wide_old_dark: 2784 triangles, 0.620 x 0.537 x 0.078 m, 1 parts

@@ -1,0 +1,1 @@
+GATE PASS boulder_low: 6496 triangles, 1.310 x 1.153 x 0.622 m, 1 parts
