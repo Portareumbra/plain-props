@@ -1,9 +1,9 @@
 """fine.py - pieces made with full care: a high model of several million triangles, baked onto a game model.
-python tools/fine.py bake <piece> <colour|roughness|normal|occlusion> --out DIR [--px 2048] [--step 0.001]     one map; each may run on its own machine
-python tools/fine.py join <piece> --out DIR                                          game model, two far forms and the maps into <piece>.glb and <piece>_far.glb
-python tools/fine.py high <piece> --out DIR [--step 0.001]                           the high model with its materials as <piece>.blend, to look at quickly without baking
+python tools/fine.py bake <piece> <colour|roughness|normal|occlusion> --out DIR [--px 2048] [--step 0.001] : one map; each may run on its own machine
+python tools/fine.py join <piece> --out DIR : game model, two far forms and the maps into <piece>.glb and <piece>_far.glb
+python tools/fine.py high <piece> --out DIR [--step 0.001] : the high model with its materials as <piece>.blend
 Wear has a cause: class Life below, one line for each sentence of the life sheet fine/<piece>.md.
-The wood is scanned (fine/sources.json, all CC0). Each board gets its own place on the scan, its own dents, chips and cracks; those are real geometry.
+The wood is scanned (fine/sources.json, all CC0). Each board gets its own place on the scan, its own real dents and cracks.
 Metres. A part has its own axes: X along the grain, Z outwards."""
 import sys, os, json, math, runpy, time
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(R, 'tools'))
@@ -43,7 +43,7 @@ def load(name):
     base, *words = name.split('_'); age = next((w for w in words if w in AGES), 'used'); looks = [w for w in words if w not in AGES]; AGE.update(AGES[age], name=age, scale=np.ones(3), wood=None)
     for w in looks: AGE['scale'] = AGE['scale']*LOOKS[w]; AGE['seed'] += sum(map(ord, w))
     if 'dark' in looks: AGE.update(wood='weathered_brown_planks', tone=AGE['tone']*.82)
-    p = runpy.run_path(os.path.join(R, 'fine', base+'.py')); p['FOOT'] *= AGE['foot']*AGE['scale'][2]; p['WOOD'] = AGE['wood'] if AGE['wood'] and p['WOOD'] == 'wood_planks' else p['WOOD']; return p
+    p = runpy.run_path(os.path.join(R, 'fine', base+'.py')); p['FOOT'] *= AGE['foot']*AGE['scale'][2]; p['WOOD'] = AGE['wood'] if AGE['wood'] and p['WOOD'] == 'wood_planks' else p['WOOD']; AGE['paint'] = p.get('PAINT'); return p
 
 # ---- life: what happened to the piece, in metres in the piece's own space, so that a mark runs on from board to board
 POLISH, GRIME, BLEACH, RAW, DARK, WEAR = range(6)
@@ -393,7 +393,9 @@ def materials(wood, foot, samples, bark=False, clay=False, stone=False):
         elif kind == 'clay':           # grey 0 = red clay, 1 = pale clay; stain = a painted band
             def box(file, data): x = g.n('ShaderNodeTexImage', projection='BOX', projection_blend=.35); x.image = bpy.data.images.load(os.path.join(SCANS, CLAY, file), check_existing=True); x.image.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; g.l(g.vec(loc, (1/1.1,)*3), x.inputs[0]); return x.outputs[0]
             s1 = g.hsv(box('diff.jpg', False), .55, 1.0); dv = g.mix(1.0, s1, (2.5, 2.9, 3.6), 'MULTIPLY'); c = g.mix(grey, (.40, .150, .068), (.50, .355, .215)); c = g.mix(.75, c, g.mix(1.0, c, dv, 'MULTIPLY')); c = g.mix(g.ramp(g.noise(5, 4), .40, .72), c, g.mix(1.0, c, (1.28, 1.20, 1.10), 'MULTIPLY')); c = g.mix(g.m('MULTIPLY', g.ramp(g.noise(3.1, 3, None, .5), .56, .74), .62), c, g.mix(1.0, c, (.42, .40, .42), 'MULTIPLY')); c = g.hsv(c, 1.0, tone)
+            if AGE.get('paint'): from goods import paint; c = paint(g, c, tone, AGE['paint'])
             grit = g.noise(620, 2); c = g.mix(g.m('MULTIPLY', g.ramp(grit, .68, .72), .55), c, (.62, .52, .40)); c = g.mix(g.m('MULTIPLY', g.ramp(grit, .33, .29), .6), c, (.10, .055, .035)); c = g.mix(g.m('MULTIPLY', g.ramp(fine, .40, .65), .22), c, g.mix(1.0, c, (.70, .66, .62), 'MULTIPLY')); r = g.m('ADD', .74, g.m('MULTIPLY', fine, .16))
+            if AGE.get('paint'): r = g.m('MULTIPLY', r, AGE['paint'][3])
             K = lambda f, col, rr, k=1.0: (g.mix(g.m('MULTIPLY', f, k), c, col), g.m('ADD', g.m('MULTIPLY', r, g.m('SUBTRACT', 1, g.m('MULTIPLY', f, k))), g.m('MULTIPLY', g.m('MULTIPLY', f, k), rr)))
             c, r = K(g.m('MULTIPLY', stain, g.ramp(g.noise(38, 6), .30, .50, .25, 1)), (.050, .030, .024), .58, .92); c, r = K(bleach, g.mix(g.ramp(fine, .3, .6), (.46, .40, .32), (.66, .61, .53)), .92, .75); c, r = K(polish, g.mix(1.0, c, (.80, .72, .64), 'MULTIPLY'), .42, .9); c, r = K(dark, g.mix(1.0, c, (.42, .36, .33), 'MULTIPLY'), .50, .9); c, r = K(raw, g.mix(.5, g.mix(grey, (.52, .21, .095), (.60, .45, .29)), dv, 'MULTIPLY'), .92); c, r = K(wear, g.mix(1.0, c, (1.35, 1.32, 1.28), 'MULTIPLY'), .85, .8)
             c, r = K(g.m('MULTIPLY', grime, g.ramp(fine, .25, .6, .6, 1)), g.mix(g.ramp(blot, .4, .6), (.060, .044, .030), (.135, .102, .068)), .94, .85); c, r = K(g.m('MULTIPLY', joint, .7), (.040, .028, .019), .95); c, r = K(cav, (.030, .016, .010), .95)
