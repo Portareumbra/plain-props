@@ -68,7 +68,7 @@ def clear(c, R): return all(np.linalg.norm(c-at(h, zz)) > R+.045 for h, pair in 
 CH = G.get('chip', 1.0)
 for _ in range(int(round((1+G['damage']*3)*CH))):                    # a few big ones, broken in from an edge
     w = RF.random(); th = CAM+RF.normal(0, .8)
-    if w < .7: c = at(th, H-.001+RF.uniform(-.004, .003), .006); flake(c, RF.uniform(.008, .016)*(.75+.6*G['damage']), .40)
+    if w < .7: c = at(th, H-.001+RF.uniform(-.004, .003), .006); flake(c, RF.uniform(.008, .016)*(.75+.6*G['damage']), .27)
     else: flake(at(th, RF.uniform(.008, .03), .002), RF.uniform(.008, .015), .24)
 for _ in range(int(round((25+G['damage']*45)*CH))):                  # many tiny ones on the edges
     w = RF.random(); th = CAM+RF.normal(0, 1.1); R = .0009+.0028*RF.random()**2.5
@@ -122,7 +122,7 @@ def surface(p, n, inner, maps):
             hill = np.clip(1-(e/1.15)**2, 0, 1)**1.5
             ang = np.arctan2(y_, x); ring_ = np.stack([np.cos(ang)*.028+ph, np.sin(ang)*.028, e*.004], -1); fan = noise(ring_, 230, 120+m)+.5*noise(ring_*np.array([1, 1, 2.4]), 520, 124+m)
             drag = fan*ss(e, .35, .7)*(1-ss(e, 1.05, 1.55))*np.clip(.6-turn*np.cos(ang)*.5+.5*(-sg*np.sin(ang)), .1, 1.2)
-            d[i] += (.0052*hill+.00075*drag-.0004*np.exp(-((e-1.12)/.09)**2)*np.clip(low_*2, 0, 1))*out[i]
+            d[i] += (.0066*hill+.00075*drag-.0004*np.exp(-((e-1.12)/.09)**2)*np.clip(low_*2, 0, 1))*out[i]
             dirtj[i] = np.maximum(dirtj[i], np.clip(-drag*1.6, 0, 1)*.6+np.exp(-((e-1.12)/.13)**2)*np.clip(low_*2+.2, 0, 1)*.5)
     raw = np.zeros(z.shape, F); dirt = np.zeros(z.shape, F)
     for m, (c, R, dep, outline, blow) in enumerate(chips):
@@ -135,10 +135,10 @@ def surface(p, n, inner, maps):
             k = np.clip((1-w)*R/.00035, 0, 1); side = (u*math.cos(blow)+v*math.sin(blow))/(R*1.2)
             scoop = np.clip((1-w)*2.6, 0, 1)*np.clip(.62+.75*side, .15, 1.35)          # steep where the blow came, feathering away
             ripple = np.sin(np.hypot(u-R*math.cos(blow), v-R*math.sin(blow))/R*13+2*noise(pi_, 160, 60))*.09
-            facet = .6*noise(pi_, 1.0/R, 61)+.28*noise(pi_, 2.8/R, 62)
+            facet = .34*noise(pi_, 1.0/R, 61)+.14*noise(pi_, 2.8/R, 62)
             d[i] -= k*R*dep*np.clip(.25+scoop*(1+ripple+facet), 0, 2)
             raw[i] = np.maximum(raw[i], k)
-            dirt[i] = np.maximum(dirt[i], k*ss(w, .40, .92)*np.clip(.65+side*.9+.9*noise(pi_, 300, 63), 0, 1))
+            dirt[i] = np.maximum(dirt[i], k*ss(w, .62, .95)*np.clip(.35+side*.8+.9*noise(pi_, 300, 63), 0, 1))
     crack = np.zeros(z.shape, F); rad = np.hypot(p[..., 0], p[..., 1])
     for m, (ct, cz, L, slant) in enumerate(cracks):
         s = (z-cz)/L+.5; bend = .004*noise(p, 45, 80+m)+.0016*noise(p, 160, 90+m); x = adiff(th, ct+slant*(z-cz)*3)*rad+bend
@@ -222,7 +222,7 @@ def surface(p, n, inner, maps):
     gr = np.clip(-ring*2, 0, 1); mix((.17, .12, .08), gr*G['age']*.27*np.clip(.6+noise(p, 25, 46), 0, 1))
     halo = ss(noise(p, 14, 47)+.3*noise(p, 50, 48), .15, .8)*ss(z, H*.84, H*.95)*ss(G['oil'], .2, 1)*out
     mix(col*np.array([.62, .52, .40], F), halo*.45)
-    mix((.060, .026, .008), np.clip(film_*1.5, 0, .9)); mix((.030, .016, .007), oil*np.clip(.90+.2*noise(p, 90, 140)+drop, 0, .97)); rough = rough-oil*.52-film_*.30-halo*.12; h += relief*.0008+film_*.00012*noise(p, 400, 141)
+    mix((.060, .026, .008), np.clip(film_*1.5, 0, .9)); mix((.115, .052, .016), oil*.80); mix((.040, .021, .009), ss(relief, .30, .75)*oil*np.clip(.8+.4*noise(p, 90, 140)+drop, 0, .95)); rough = rough-oil*(.40+.10*noise(p, 60, 145))-film_*.30-halo*.12; h += relief*.0008+film_*.00012*noise(p, 400, 141)
     mix(col*1.10+np.array([.07, .06, .045], F), rope*np.clip(.30+.6*fib, 0, .6)); rough = rough-rope*.16; h += rope*fib*.00030
     # pitch round the mouth
     pitch = ss(z+.006*noise(p, 60, 49)+.012*np.clip(noise(p, 22, 50), 0, 1), H-.019, H-.015) if G['seal'] < 2 else ss(z+.02*noise(p, 45, 49)-.012, H-.012, H-.008)*.8
@@ -232,8 +232,8 @@ def surface(p, n, inner, maps):
     core_ = np.zeros_like(col); core_[...] = base*.55+np.array([.24, .175, .12], F); core_ *= (1+.16*noise(p, 180, 53)+.10*noise(p, 520, 54)+.10*noise(p, 45, 55))[..., None]
     col += (core_-col)*(raw*.96)[..., None]
     sand = np.clip((noise(p, 900, 142)-.45)*3, 0, 1)*raw; mix((.62, .54, .42), sand*.45); speck = np.clip((noise(p, 700, 143)-.5)*4, 0, 1)*raw; mix((.14, .09, .06), speck*.8)
-    mix((.12, .072, .040), dirt*.88)
-    rough = np.maximum(rough, raw*.94); h += raw*(.00045*noise(p, 330, 56)+.00022*noise(p, 800, 57)+.0007*noise(p, 150, 144))+sand*.00025-speck*.0002
+    mix((.20, .125, .072), dirt*.70)
+    rough = np.maximum(rough, raw*.94); h += raw*(.00045*noise(p, 330, 56)+.00022*noise(p, 800, 57)+.0003*noise(p, 150, 144))+sand*.00025-speck*.0002
     wet = salt*np.clip(.55+.8*noise(p, 380, 58)+.5*noise(p, 130, 59)+lumps*.6, 0, 1); mix((.70, .66, .57), wet*.94)
     mix((.20, .21, .11), salt*ss(noise(p, 21, 61)+.4*noise(p, 120, 62), .45, .9)*ss(-z, -H*.30, -H*.10)*.6)
     mix(np.array([.68, .62, .50], F)*(1+.16*noise(p, 400, 63))[..., None]*(.82+.28*apex)[..., None], shell_*.94)
@@ -287,13 +287,13 @@ for i, (th, (z1, z2)) in enumerate(zip(HAND, HZ)):
 def handle_points(i, t, ang):
     C, side, L, _ = HANDLES[i]; tt = np.linspace(0, 1, len(C)); c = np.stack([np.interp(t, tt, C[:, k]) for k in range(3)], 1); T = np.stack([np.interp(t, tt, np.gradient(C[:, k])) for k in range(3)], 1); T /= np.linalg.norm(T, axis=1, keepdims=True); N = np.cross(T, side); N /= np.linalg.norm(N, axis=1, keepdims=True)
     dist = np.minimum(t, 1-t)*L; flare = np.clip(1-dist/.055, 0, 1)**2; lobe = noise(np.stack([np.cos(ang), np.sin(ang), np.full(len(ang), i*3.0)], -1), 2.3, 180)[None]; end_ = (t > .5)[:, None]*7.0
-    wide = G['hw']*(1+flare*(1.0+.0*t)); thick = G['ht']*(1+.30*flare)*(1-.80*ss(flare, .45, 1)); spread = 1+.40*(flare[:, None]**1.5)*(lobe+.5*np.sin(ang[None]*3+end_))
+    wide = G['hw']*(1+.42*flare); thick = G['ht']*(1+.22*flare)*(1-.45*ss(flare, .55, 1)); spread = 1+.10*(flare[:, None]**1.5)*(lobe+.3*np.sin(ang[None]*2+end_))
     ca, sa = np.cos(ang), np.sin(ang); ec = np.sign(ca)*np.abs(ca)**.85; es = np.sign(sa)*np.abs(sa)**.85
     groove = 1-.24*np.exp(-(adiff(ang, pi/2)/.33)**2)*(1-flare[:, None])+.10*np.exp(-(adiff(ang, pi/2-.62)/.3)**2)+.10*np.exp(-(adiff(ang, pi/2+.62)/.3)**2)
     nrm = (side[None, None]*(ca/G['hw'])[None, :, None]+N[:, None]*(sa/G['ht'])[None, :, None]); nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
     p = c[:, None]+side[None, None]*(wide[:, None]*ec[None]*spread)[..., None]+N[:, None]*(thick[:, None]*es[None]*groove)[..., None]
     rho = np.hypot(p[..., 0], p[..., 1]); gap = rho-r_out(p[..., 2]); k = (flare**.5)[:, None]*.96
-    new = np.where(gap > -.002, gap*(1-k)+.0004*k-.0040*ss(flare, .55, 1)[:, None], gap); sc = (r_out(p[..., 2])+new)/np.maximum(rho, 1e-5); p[..., 0] *= sc; p[..., 1] *= sc
+    new = np.where(gap > -.002, gap*(1-k)+.0002*k-.0055*ss(flare, .50, .95)[:, None], gap); sc = (r_out(p[..., 2])+new)/np.maximum(rho, 1e-5); p[..., 0] *= sc; p[..., 1] *= sc
     z = p[..., 2]; ov = 1+G['crook']*.022*np.sin(2*np.arctan2(p[..., 1], p[..., 0])+OV+z*5); p[..., 0] = p[..., 0]*ov+LEAN[0]*(z/H)**2; p[..., 1] = p[..., 1]*ov+LEAN[1]*np.sin(pi*z/H)
     return p.astype(F), nrm.astype(F), dist, L
 def handle_chips():
