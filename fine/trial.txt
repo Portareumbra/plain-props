@@ -88,3 +88,4 @@ cheese 0 c:25,40,0.5,0.3,0.6 d:60,20,0.8,0.5,0.3
 sack 0 c:25,40,0.5,0.3,0.6 d:60,20,0.8,0.5,0.3
 # house: second look
 # house: third look
+# house: fourth look

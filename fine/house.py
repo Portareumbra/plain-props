@@ -78,7 +78,7 @@ def wallcol(P, wall, s, z, n, top):
     mix_ = ss(.012, -.012, z-edge)*(1-.6*ss(.035, 0, edge-z)*ss(.35, .70, vn(H, 120, 7)))
     bl = z < edge+.013
     if bl.any():
-        thin = ss(.71, .80, fb(P*A([.8, .8, 1.5]), 6.5, 61, 4))*.45+ss(.76, .90, vn(H, 120, 62))*.10+ss(.52, .42, z+(fb(P, 7, 64)-.5)*.16)*ss(.60, .78, fb(P, 13, 65, 3))*.40
+        thin = ss(.71, .80, fb(P*A([.8, .8, 1.5]), 6.5, 61, 4))*.45+ss(.80, .93, vn(H, 120, 62))*.05+ss(.52, .42, z+(fb(P, 7, 64)-.5)*.16)*ss(.60, .78, fb(P, 13, 65, 3))*.40
         thin = thin+ss(.80, .90, vn(P, 95, 67))*ss(.52, .70, fb(P, 3, 68, 2))*.40       # small pits through the paint
         B = BLUE*(.80+.40*fb(P, 2.2, 63, 3))[:, None]*(.88+.24*vn(H, 45, 66))[:, None]
         a = (mix_*(1-np.clip(thin, 0, .8)))[bl][:, None]
@@ -88,7 +88,7 @@ def wallcol(P, wall, s, z, n, top):
 def crack(P):
     """0..1, thin wandering lines in a few places"""
     Q = P+np.c_[fb(P, 7, 25), fb(P, 7, 26), fb(P, 7, 27)]*.16
-    return ss(.007, .001, np.abs(fb(Q*A([1.6, 1.6, .8]), .9, 28, 2)-.5))*ss(.52, .66, fb(P, 1.15, 29, 2))
+    return ss(.0042, .0008, np.abs(fb(Q*A([1.6, 1.6, .8]), .9, 28, 2)-.5))*ss(.52, .66, fb(P, 1.15, 29, 2))
 def brick(P, s, z):
     """mud bricks: relief (m) and colour"""
     row = np.floor(z/.095).astype(np.int64); sh = hsh(row, row*0, row*0, 3)*.4; col = np.floor((s+sh)/.38).astype(np.int64)
