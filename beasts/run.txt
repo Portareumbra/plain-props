@@ -1,0 +1,19 @@
+{"first": [
+  {"figure": "beast-a", "stage": "quick", "glb": 1, "n": "base-a"}
+],
+"then": [
+  {"figure": "beast-a", "stage": "quick", "glb": 1, "n": "turned-a", "spin": "--straight"},
+  {"figure": "beast-a", "stage": "quick", "glb": 1, "n": "square-a", "spin": "--straight --square"},
+  {"figure": "beast-a", "stage": "quick", "glb": 1, "n": "ordered-a", "spin": "--straight --unturned --ordered"},
+  {"figure": "beast-a", "stage": "quick", "glb": 1, "n": "eyes-a", "spin": "--straight --unturned", "eyes": {"wide": 0.32, "high": 0.28, "iris_size": 32}},
+  {"figure": "beast-a", "stage": "quick", "glb": 1, "n": "base-b", "head": "b"},
+  {"figure": "beast-a", "stage": "quick", "glb": 1, "n": "turned-b", "head": "b", "spin": "--straight"},
+  {"figure": "beast-a", "stage": "quick", "glb": 1, "n": "square-b", "head": "b", "spin": "--straight --square"},
+  {"figure": "beast-a", "stage": "quick", "glb": 1, "n": "ordered-b", "head": "b", "spin": "--straight --unturned --ordered"},
+  {"figure": "beast-a", "stage": "quick", "glb": 1, "n": "eyes-b", "head": "b", "spin": "--straight --unturned", "eyes": {"wide": 0.32, "high": 0.28, "iris_size": 32}},
+  {"figure": "beast-a", "stage": "quick", "glb": 1, "n": "arm22", "head": "b", "arm": -68},
+  {"figure": "beast-a", "stage": "quick", "glb": 1, "n": "wide9", "head": "b", "wide": 9, "arm": -68},
+  {"figure": "beast-a", "stage": "quick", "glb": 1, "n": "wide15", "head": "b", "wide": 15, "arm": -65},
+  {"figure": "beast-a", "stage": "quick", "glb": 1, "n": "wide15-thick", "head": "b", "wide": 15, "arm": -65, "arms": "man broad=1.9 skin"},
+  {"figure": "beast-a", "stage": "quick", "glb": 1, "n": "wide9-thick-turned", "head": "b", "wide": 9, "arm": -68, "arms": "man broad=1.9 skin", "spin": "--straight"}
+]}
