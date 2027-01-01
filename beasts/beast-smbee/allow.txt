@@ -1,3 +1,4 @@
 # Photographs, cropped and resized only. Source and licence:
 # photo.png: Apis mellifera; licence CC0 1.0; www.inaturalist.org/observations/249679771; iNaturalist
+f1102a86d0c579c6bd49015f6d3a27bb87d832ad4070cbc73fd342d05b489a2f  source/photo.png
 ff2e655e1b9a808a8e4823dbd09d7d980274cef6a1353a95443d167d3b819d17  source/photo.png

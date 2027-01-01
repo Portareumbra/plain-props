@@ -1,5 +1,7 @@
 # Photographs, cropped and resized only. Source and licence:
 # photo.png: Athene noctua; licence CC0 1.0; www.inaturalist.org/observations/49453026; iNaturalist
-8317b5527e395a1f2ea89ac24bec91f8ce34adb098862331815a1e0e46b8008d  source/photo.png
+d221373ccd87bf69a85de50645fc9feeba8f8d7111afb4c1be4ba8c1d593ed4f  source/photo.png
 # face.png: Athene noctua; licence CC0 1.0; www.inaturalist.org/observations/109135249; iNaturalist
+021277fd1ebf8bf8c1f59e572d67571f78450a0d9ecc3ef4fdf90d56ed6bd528  source/face.png
+8317b5527e395a1f2ea89ac24bec91f8ce34adb098862331815a1e0e46b8008d  source/photo.png
 0553259805adaa2a5b1e3ec9dd9715bf4d6cec530a9ba7b86868972c9cb694e9  source/face.png

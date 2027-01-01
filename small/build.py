@@ -129,7 +129,7 @@ def insect(name, far=False):
         bsy = np.where(bxx < bc[0], bsl, bsr)
     nm = None if far else image(name+'_n', normals(A, 2.5), True)
     c = Creature(name+('_far' if far else '')); rng = np.random.default_rng(3); noise = rng.random((64,64))
-    step = max(6, int(W/(11 if far else 46)))
+    step = max(6, int(W/(11 if far else 38)))
     for sd, side in ((-1,'L'), (1,'R')):
         wing = (al > .04) & (lat*sd > half*.45)
         for part in ('fore', 'hind'):
@@ -407,7 +407,7 @@ class Body:
     def pos(s, q, depth=0.):
         d = np.asarray(q, float) - s.o
         if s.top: return V((float(d @ s.fwd)*s.sc, float(d @ s.up)*s.sc, depth))
-        return V((float(d @ s.fwd)*s.sc, depth, float(d @ s.up)*s.sc))
+        return Q(Y, s.sp.get('lean', 0)) @ V((float(d @ s.fwd)*s.sc, depth, float(d @ s.up)*s.sc))
     def uv(s, q): return (float(q[0])/s.W, 1-float(q[1])/s.H)
     def depth(s, q):
         # half thickness of the body behind the picture point q
@@ -428,7 +428,8 @@ class Body:
                 a = 2*math.pi*k/s.n; ca, sa = math.cos(a), math.sin(a)
                 q = ct + h*math.copysign(abs(ca)**.85, ca)
                 rings.append(s.pos(q, wd*math.copysign(abs(sa)**.85, sa)))
-                uvs.append(s.uv(ct + (q-ct)*.9)); weights.append(w(i/(N-1)))
+                ax = np.array((-h[1], h[0])); ax /= max(np.linalg.norm(ax), 1e-6)
+                uvs.append(s.uv(ct + (q-ct)*.9 + (ax*sa*ca*ca*wd/s.sc*.35 if s.sp['kind'] == 'bird' else 0))); weights.append(w(i/(N-1)))
         n = s.n; faces = []
         for i in range(N-1): faces += [(i*n+k, (i+1)*n+k, (i+1)*n+(k+1)%n, i*n+(k+1)%n) for k in range(n)]
         faces += [tuple(range(n)), tuple(range((N-1)*n, N*n))[::-1]]
@@ -443,7 +444,7 @@ def eyeball(c, name, centre, out, r, iris, bone, far, pupil=.5, ring=None):
         c.ball(V(centre)+out*r*1.0+V((r*.22,0,r*.3)), r*.09, mat(name+'_glint', col=(1,1,1), rough=.3, glow=.6), bone, n=4)
         if ring:
             a = out.orthogonal().normalized(); b = out.cross(a)
-            c.tube([V(centre)+out*r*.45+(a*math.cos(t)+b*math.sin(t))*r*.98 for t in np.linspace(0, 6.2832, 25)], [r*.13]*25, mat(name+'_lid', col=col(ring), rough=.6), bone)
+            c.tube([V(centre)+out*r*.45+(a*math.cos(t)+b*math.sin(t))*r*.98 for t in np.linspace(0, 6.2832, 25)], [r*.08]*25, mat(name+'_lid', col=col(ring), rough=.6), bone)
 def feather_tex(name, base, tip, tipfrac, shaft, spots=None, bar=None, seed=1):
     h, w = 256, 64; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); t = yy/(h-1); u = (xx-(w-1)/2)/(w/2)
     rng = np.random.default_rng(seed)
@@ -505,18 +506,18 @@ def bird(name, far=False):
                 flat = 1 - .16*max(0, ux)**3
                 verts.append(hc + V((ux*R*.88*flat, uy*R, uz*R*sp['owl']['flat'])))
                 uvf.append((float(fcx + uy*fhw)/fw, 1-float(fcy - uz*fhh)/fh))
-                uvb.append(B.uv(np.array(o['back']) + np.array((uy*o['r']*.8, -uz*o['r']*.6))))
+                uvb.append(B.uv(np.array(o['back']) + np.array((ux*o['r']*.6 + uy*o['r']*.35, -uz*o['r']*.6 + uy*o['r']*.15))))
         ff, fb = [], []
         for i in range(n//2):
             for k in range(n):
                 q = (i*n+k, i*n+(k+1)%n, (i+1)*n+(k+1)%n, (i+1)*n+k)
-                (ff if sum(verts[j].x for j in q)/4 > hc.x + R*.22 else fb).append(q)
+                (ff if sum(verts[j].x for j in q)/4 > hc.x + R*.44 else fb).append(q)
         c.mesh(verts, ff, face, 'head', uvf); c.mesh(verts, fb, skin, 'head', uvb)
         def on(px, py, push=0.):
             uy = (px-fcx)/fhw; uz = -(py-fcy)/fhh; ux = math.sqrt(max(.02, 1-uy*uy-uz*uz))
             return hc + V((ux*R*.88*(1-.16*ux**3) + push, uy*R, uz*R*o['flat']))
         er = o['er']/fhw*R
-        for e in o['eyes']: eyeball(c, name, on(*e, -er*.45), (1, 0, 0), er, sp['iris'], 'head', far, .52, (70,58,30))
+        for e in o['eyes']: eyeball(c, name, on(*e, -er*.8), (1, 0, 0), er, sp['iris'], 'head', far, .52, (70,58,30))
         base, tip = on(*o['beak'][0]), on(*o['beak'][1], R*.1)
         bm = mat(name+'_beak', col=col(sp['beakc']), rough=.35)
         c.tube([base + V((-R*.1,0,R*.03)), lerp(base, tip, .45)+V((R*.1,0,0)), lerp(base,tip,.8)+V((R*.08,0,0)), tip], [R*.13, R*.1, R*.06, R*.008], bm, 'head', sides=8)
@@ -535,9 +536,9 @@ def bird(name, far=False):
         headpivot = neckp
     # legs and toes; the feet decide where the ground is
     legm = mat(name+'_leg', col=col(sp['legc']), rough=.55); claw = mat(name+'_claw', col=(.02,.015,.012), rough=.35)
-    half = sp['legr']*B.sc; foot_q = np.array(sp['foot']); hip_q = np.array(sp['hip']); gz = B.pos(foot_q).z
+    half = sp['legr']*B.sc; foot_q = np.array(sp['foot']); hip_q = np.array(sp['hip']); gz = B.pos(hip_q).z + float((foot_q-hip_q)@B.up)*B.sc
     for sd, side in ((1,'L'), (-1,'R')):
-        dy = sd*sp['legw']*B.sc; hip = B.pos(hip_q, dy*.8); foot = B.pos(foot_q, dy); foot.x += sd*half
+        dy = sd*sp['legw']*B.sc; hip = B.pos(hip_q, dy*.8); foot = hip + V((float((foot_q-hip_q)@B.fwd)*B.sc + sd*half, dy*.2, float((foot_q-hip_q)@B.up)*B.sc))
         knee = lerp(hip, foot, .45) + V((-(hip-foot).length*.1, 0, 0))
         c.tube([hip, knee, foot+V((0,0,half))], [half*2.2, half*1.05, half*.85], legm, 'leg_'+side, sides=8 if not far else 4)
         T = sp['toe']*B.sc
@@ -652,9 +653,9 @@ def wing_tex(name, tint, clear, stripes):
         line = v0 + (v1-v0)*u**1.6; vein |= np.abs(v-line) < thick*(1.4-u)
     pts = rng.random((260,2))*(1,1/3.)
     d = np.sqrt((u[:,:,None][::2,::2]-pts[:,0])**2 + ((v[:,:,None][::2,::2]/3.)-pts[:,1])**2); d.sort(axis=2)
-    cell = np.kron((d[:,:,1]-d[:,:,0]) < .004, np.ones((2,2), bool))
+    cell = np.kron((d[:,:,1]-d[:,:,0]) < .0022, np.ones((2,2), bool))
     vein |= cell
-    a[vein] = (.06,.045,.03,.85)
+    a[vein] = (.09,.07,.05,.6)
     if stripes: a[(np.abs(u-.86) < .025) & (v < .1)] = (.05,.04,.03,.95)
     return image(name, a)
 def wing_mesh(c, m, root, out, back, length, width, bone, far):
@@ -707,7 +708,7 @@ def bug(name, far=False):
             foot = V((ankle.x + dx*L*.12 + L*.04, ankle.y + sd*reach*.18, ground + r*.5))
             th = 1.0
             if i == 2 and sp.get('jump'):
-                knee = hip + V((-L*.17, sd*L*.07, L*.27)); ankle = V((hip.x - L*.1, sd*L*.13, ground+r*2.5)); foot = ankle + V((L*.1, sd*L*.03, -r*2)); th = 2.6
+                knee = hip + V((-L*.17, sd*L*.07, L*.27)); ankle = V((hip.x - L*.1, sd*L*.13, ground+r*2.5)); foot = ankle + V((L*.1, sd*L*.03, -r*2)); th = 1.8
             bn = f'leg{i}_{side}'
             c.tube([hip, lerp(hip, knee, .5), knee], [r*th, r*th*1.15, r*.8], legm, bn, sides=8 if not far else 3)
             c.tube([knee, lerp(knee, ankle, .5), ankle], [r*.75, r*.62, r*.5], legm, bn, sides=8 if not far else 3)
@@ -722,7 +723,7 @@ def bug(name, far=False):
             path = [p0 + V((an[0]*L*u, sd*an[1]*L*u, L*(an[2]*u - an[3]*u*u))) for u in (0,.15,.3,.5,.7,.85,1)]
             if sp.get('elbow'): path[3:] = [path[2] + V((an[0]*L*v, sd*an[1]*L*v*1.3, -L*.06*v*v)) for v in (.25,.45,.6,.75)]
             rad = [r*.45]*6 + [r*.4]
-            if sp.get('club'): rad = [r*.4]*4 + [r*.6, r*1.2, r*.8]
+            if sp.get('club'): rad = [r*.35]*4 + [r*.45, r*.7, r*.45]
             c.tube(path, rad[:len(path)], legm, 'head', sides=6 if not far else 3)
     # wings
     wings = sp.get('wings', []); wm = None
