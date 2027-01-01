@@ -36,3 +36,12 @@ def shot(f, ang, dist, z, tz, fov, w, h):
     S.render.resolution_x, S.render.resolution_y = w, h; S.render.filepath = f'{OUT}/{f}.jpg'; bpy.ops.render.render(write_still=True)
 for v, a in (('front', 0), ('q', 40), ('side', 90), ('back', 180)): shot('view_'+v, a, 5.2, 1.6, 1.35, 35, 600, 900)
 shot('view_head', 0, 2.3, 2.15, 2.1, 40, 700, 600)
+h = arm.pose.bones.get('hand_l')
+if h:
+    p = arm.matrix_world @ ((h.head+h.tail)/2)
+    for f, ang in (('view_hand', 25),):
+        a2 = math.radians(ang); C.location = p + V((math.sin(a2), -math.cos(a2), .25))*1.3; C.rotation_euler = (p-C.location).to_track_quat('-Z', 'Y').to_euler(); C.data.angle = math.radians(38)
+        S.render.resolution_x, S.render.resolution_y = 500, 500; S.render.filepath = f'{OUT}/{f}.jpg'; bpy.ops.render.render(write_still=True)
+# as it was carved, arms out: what the body is before the arms come down
+arm.data.pose_position = 'REST'; bpy.context.view_layer.update()
+for v, a in (('front', 0), ('q', 40), ('back', 180)): shot('rest_'+v, a, 5.6, 1.6, 1.35, 40, 900, 900)

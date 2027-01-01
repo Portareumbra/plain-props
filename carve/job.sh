@@ -22,7 +22,7 @@ try() {
   own="$ME/../beasts/$fig"
   if [ -d "$own" ]; then
     # our own figure: one try may take another head sheet, move the shoulders out, or hold the arms differently
-    jq -e '(.head // "b"|test("^[a-z]$")) and (.wide // 0|type=="number" and . >= 0 and . <= 20) and (.arm // -74|type=="number") and (.arms // "man"|test("^[a-z0-9= .]+$"))' <<<"$1" >/dev/null
+    jq -e '(.head // "b"|test("^[a-z]$")) and (.wide // 0|type=="number" and . >= 0 and . <= 20) and (.arm // -74|type=="number") and (.arms // "man"|test("^[a-z0-9= .]+$")) and (.thick // 1|type=="number" and . >= 1 and . <= 1.6) and (.stance // 0|type=="number" and . >= 0 and . <= 20) and (.curl // 0|type=="number")' <<<"$1" >/dev/null
     cp -r "$own" "$me"; rm -f "$me/allow.txt"
     python3 -m venv /tmp/np && /tmp/np/bin/pip install -q pillow numpy
     /tmp/np/bin/python "$ME/../beasts/prep.py" "$me" "$1"
