@@ -1,0 +1,24 @@
+The drawings leave 7.35 % that no common body can fill at the ordered angles, 3.16 % at the angles used.
+the colours explain 74.4 % of the first body's form
+cubes of 8.0: skin and pictures 20.5 degrees apart
+cubes of 4.0: skin and pictures 18.5 degrees apart
+in the end 15.5 degrees apart
+head: laid over the body's front the pictures are 82.78 % alike
+head: drawn 3.8 times as large as on the body; there the two skins lie 2.29 % of its height apart
+The drawings leave 2.00 % that no common body can fill at the ordered angles, 0.72 % at the angles used.
+the colours explain 72.9 % of the first body's form
+cubes of 7.4: skin and pictures 18.5 degrees apart
+cubes of 3.7: skin and pictures 15.5 degrees apart
+in the end 14.5 degrees apart
+head: seen from 0.0 45.0 90.0 150.0 180.0 208.0 270.0 306.5 degrees
+0 rods set in
+edges: the skin moved 0.1 dots in the middle and 2.0 at most to look as the twins say
+side 1: ordered 0, used 0.0 degrees, match 85.32 %
+side 2: ordered 45, used 31.0 degrees, match 83.26 %
+side 3: ordered 90, used 90.0 degrees, match 87.48 %
+side 4: ordered 135, used 147.0 degrees, match 84.72 %
+side 5: ordered 180, used 180.0 degrees, match 87.56 %
+side 6: ordered 225, used 214.0 degrees, match 87.14 %
+side 7: ordered 270, used 270.0 degrees, match 89.20 %
+side 8: ordered 315, used 325.0 degrees, match 81.69 %
+mean match 85.80 %

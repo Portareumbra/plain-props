@@ -1,0 +1,5 @@
+spin 55 s
+light 20 s
+stand 6 s
+arms 1 s
+move 1 s

@@ -1,0 +1,7 @@
+{
+  "figure": "brass-robot",
+  "stage": "quick",
+  "glb": 1,
+  "n": "again-b",
+  "spin": "--straight --square --no-eyes --plates"
+}

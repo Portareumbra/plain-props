@@ -1,0 +1,60 @@
+arm_r: hand 11.0 % of the height, forearm 9.8 %, 0.8 times a usual girth; begins in the sleeve 4.1 cm past the elbow, moved by 0.7 cm to lie inside it
+1607 triangles of its own arms gone, 3964 ready-made ones in their place
+Idle_Loop: hands 0.0 mm deep in the body, now 0.0; arms turned by up to 0.0 degrees
+Idle_Talking_Loop: hands 0.0 mm deep in the body, now 0.0; arms turned by up to 0.0 degrees
+Walk_Loop: hands 0.0 mm deep in the body, now 0.0; arms turned by up to 0.0 degrees
+pictures 12281 kB, now 4409 kB, and 79 MB in the graphics memory
+9 textured parts, 27 embedded maps
+30260 triangles, 5680 kB, 80 MB in the graphics memory
+arms 1 s
+move ... Teaching it to move
+brass-robot.glb
+Stand: 4.0 s. Feet -0.0 to 0.0 mm, hands 0.0 mm deep at 0.0 s (over 10 mm for 0.0%), wrists 0.0 degrees at 3.53 s, skin over 2.0 x: 0.21% at 0.87 s. Good.
+Walk: 1.16 s, 1.17 m/s. Feet -0.0 to 0.0 mm, hands 0.0 mm deep at 0.0 s (over 10 mm for 0.0%), wrists 4.0 degrees at 0.17 s, skin over 2.0 x: 0.58% at 0.73 s. Good.
+Survey: 4.25 s. Feet -0.0 to 0.0 mm, hands 0.0 mm deep at 0.0 s (over 10 mm for 0.0%), wrists 4.0 degrees at 2.59 s, skin over 2.0 x: 0.23% at 3.19 s. Good.
+good  Idle_Loop: every joint within its limit
+good  Idle_Talking_Loop: every joint within its limit
+good  Walk_Loop: every joint within its limit
+good  Stand: every joint within its limit
+good  Walk: every joint within its limit
+good  Survey: every joint within its limit
+Walk_Loop: stood 34.6 mm in the floor, lifted
+good  Idle_Loop: lowest -1.8 mm at 1.2 s, foot_l
+good  Idle_Talking_Loop: lowest -1.3 mm at 2.0 s, ball_l
+good  Walk_Loop: lowest -0.0 mm at 0.79 s, ball_l
+good  Stand: lowest -0.0 mm at 1.98 s, foot_r
+good  Walk: lowest -0.6 mm at 0.04 s, foot_l
+good  Survey: lowest -0.0 mm at 3.16 s, foot_r
+worst frame of the exported skin: Idle_Loop at 1.2 s, foot_l -1.8 mm, at most -15.7
+194 points of the soles taken off the shins
+move 1 s
+wear ... Sewing on cloth and hair
+fit ... Putting on what it carries
+WRONG  mount: 11.0 x 7.5 x 7.5 cm, 23.0 % of it seen from behind. But it is hidden from every side
+good  spyglass: 23.5 x 9.3 x 9.3 cm, 93.0 % of it seen from behind on the left
+good  optic: 7.7 x 7.9 x 2.1 cm, 100.0 % of it seen from the front
+good  aerial: 21.0 x 4.9 x 4.9 cm, 59.0 % of it seen from half right
+good  lens-band0: 8.7 x 8.7 x 2.3 cm, 87.0 % of it seen from its left
+WRONG  lens-band1: 8.7 x 8.7 x 2.3 cm, 0.0 % of it seen from the front. But it is hidden from every side
+good  socket: 7.8 x 7.4 x 7.2 cm, 95.0 % of it seen from half right
+-rw------- 1 runner runner 6347656 Jan  1 08:20 out/figure/brass-robot/brass-robot.glb
+Built: out/figure/brass-robot/brass-robot.glb
+The checks made remarks, above. Show the user the model all the same
+relief of body: it leaned 5.0 degrees on average, now 11.4
+relief of mount: it leaned 10.2 degrees on average, now 10.7
+relief of spyglass: it leaned 6.4 degrees on average, now 7.0
+relief of optic: it leaned 6.9 degrees on average, now 7.1
+relief of aerial: it leaned 5.5 degrees on average, now 7.0
+relief of lens-band0: it leaned 4.6 degrees on average, now 4.8
+relief of lens-band1: it leaned 4.9 degrees on average, now 4.9
+relief of arms: it leaned 7.6 degrees on average, now 14.6
+light goes into 0.0 % of it. 6019 kB
+Nobody said what it is made of, so metal, cloth and leather shine alike. Look at it and say so, no drawing needed: ./bloodlathe materials brass-robot
+explode ... Cutting it into the pieces it comes apart into
+17 pieces, 1 of them heads, none shorter than 18.0 cm, 27 wounds, 50403 triangles, 4196 KB
+Its pieces: out/figure/brass-robot/brass-robot-pieces.glb
+See it move, in Chrome, Edge or Safari: http://localhost:4170/#brass-robot
+If that address is gone: ./bloodlathe show brass-robot
+RESULT: faults. There is a model, and the checks found 2 things wrong with it. Show it to the user all the same, and say what is wrong:
+  fit: mount: 11.0 x 7.5 x 7.5 cm, 23.0 % of it seen from behind. But it is hidden from every side
+  fit: lens-band1: 8.7 x 8.7 x 2.3 cm, 0.0 % of it seen from the front. But it is hidden from every side

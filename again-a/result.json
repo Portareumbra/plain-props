@@ -1,0 +1,32 @@
+{
+  "name": "brass-robot",
+  "status": "faults",
+  "command": "build",
+  "exit": 0,
+  "model": "out/figure/brass-robot/brass-robot.glb",
+  "earlier_model": null,
+  "pieces": "out/figure/brass-robot/brass-robot-pieces.glb",
+  "steps": [
+    "spin",
+    "close",
+    "light",
+    "stand",
+    "arms",
+    "move",
+    "wear",
+    "fit",
+    "explode"
+  ],
+  "faults": [
+    {
+      "step": "fit",
+      "says": "mount: 11.0 x 7.5 x 7.5 cm, 23.0 % of it seen from behind. But it is hidden from every side"
+    },
+    {
+      "step": "fit",
+      "says": "lens-band1: 8.7 x 8.7 x 2.3 cm, 0.0 % of it seen from the front. But it is hidden from every side"
+    }
+  ],
+  "todo": [],
+  "when": "2027-01-01T08:21:01.254Z"
+}
