@@ -264,6 +264,7 @@ def reveals():
     for w, a, b, z0, z1, k in OPEN:
         at, t, n = frame_of(w)
         for nm, o, e, ln in (('l', (a, 0, z0), (0, 0, z1-z0), 0), ('r', (b, 0, z1), (0, 0, z0-z1), 0), ('t', (a, 0, z1), (b-a, 0, 0), 1), ('s', (b, 0, z0), (a-b, 0, 0), 1)):
+            if nm == 's' and k.startswith('door'): continue      # the stone sill is the floor of a doorway
             P0 = at(o[0], -.004, o[2]); ev = t*e[0]+A([0, 0, e[2]]); U = lines([0, 1], .012/max(.1, np.linalg.norm(ev))); V = lines([0, 1], .018/TH)
             u, v = np.meshgrid(U, V); u = u.ravel(); v = v.ravel(); P = P0+ev*u[:, None]-n*(v*(TH+.01))[:, None]
             cen = at((a+b)/2, TH/2, (z0+z1)/2); nr = cen-P; nr -= ev*((nr@ev)/(ev@ev))[:, None]; nr -= n*(nr@n)[:, None]; nr /= np.maximum(np.linalg.norm(nr, axis=1, keepdims=True), 1e-9)
