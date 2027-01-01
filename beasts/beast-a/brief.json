@@ -1,0 +1,10 @@
+{
+  "identity": "A big horned two-legged beast.",
+  "tall": 2.7,
+  "kilos": 430,
+  "hand_percent": 11,
+  "arms": "man broad=1.5 skin",
+  "figure": "the sole character",
+  "references": {"master": "source/master.png"},
+  "sheets": {"who": "the figure", "ears": "wide"}
+}

@@ -1,0 +1,9 @@
+{
+  "name": "beast-a",
+  "kilos": 430.0,
+  "pace": 1.13,
+  "moves": [
+    {"name": "Stand", "loops": true, "steps": [{"stand": 4}]},
+    {"name": "Walk", "loops": true, "steps": [{"walk": 1.06}]}
+  ]
+}

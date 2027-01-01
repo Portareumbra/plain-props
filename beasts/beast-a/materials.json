@@ -1,0 +1,80 @@
+{
+ "materials": [
+  {
+   "name": "sun-browned skin",
+   "made_of": "skin",
+   "colour": "#9a6b4e",
+   "on": [
+    "chest",
+    "belly",
+    "hips",
+    "upper arms",
+    "hands",
+    "thighs"
+   ],
+   "shine": "usual"
+  },
+  {
+   "name": "dark shaggy fur",
+   "made_of": "fur",
+   "colour": "#4d372d",
+   "on": [
+    "head",
+    "neck",
+    "chest",
+    "upper arms",
+    "forearms",
+    "shins",
+    "feet"
+   ],
+   "shine": "usual"
+  },
+  {
+   "name": "bare muzzle and brow",
+   "made_of": "hide",
+   "colour": "#7c5440",
+   "on": [
+    "head"
+   ],
+   "shine": "usual"
+  },
+  {
+   "name": "horns",
+   "made_of": "bone",
+   "colour": "#a3855f",
+   "on": [
+    "head"
+   ],
+   "shine": "usual"
+  },
+  {
+   "name": "leather belt and loincloth",
+   "made_of": "leather",
+   "colour": "#58443a",
+   "on": [
+    "hips",
+    "belly",
+    "thighs"
+   ],
+   "shine": "dull"
+  },
+  {
+   "name": "bronze buckle",
+   "made_of": "bare metal",
+   "colour": "#8c6a34",
+   "on": [
+    "hips"
+   ],
+   "shine": "usual"
+  },
+  {
+   "name": "hooves",
+   "made_of": "bone",
+   "colour": "#4f4643",
+   "on": [
+    "feet"
+   ],
+   "shine": "dull"
+  }
+ ]
+}

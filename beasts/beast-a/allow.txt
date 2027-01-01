@@ -1,0 +1,9 @@
+# pictures that may be public, one a line: SHA-256 and name. Written by hand after looking at each. Lines are never removed.
+411a3ba261586f14fc7f37f11c80c5b3883d3a904459845f79f374d6b1e70839  source/body.png
+cd6e102ee1727835f3ce6f48df66d08aa435ffb8a6436d6c0c258654e5f697e5  source/body-normal.png
+73ddc65806f9f610df621504c6d6601fb4ecf0f91206aba68aa5e03455aeb1fe  source/head.png
+ca3690cc20beb67a142f390d7da650316927d4a63560708b25c1ac7906d23f0c  source/head-normal.png
+839152e5024f249d237b8d78eb2f9eea2e946c5a0f33491592ea66cfc71a707d  source/head-b.png
+fb3be9216be45282678c66a9fceef33f0cf99816da03bac1c66bf7dec9d70388  source/hand.png
+8bd3e6b11164d6be0a1af9ab28e067dcdf09edb49ac7c456038532c407b817db  source/hand-normal.png
+8574fcca1b2bea125d6c545e7ca3aa7991d8f7c671aba2114030694a7cc1b9c6  source/master.png
