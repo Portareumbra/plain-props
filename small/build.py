@@ -429,7 +429,7 @@ class Body:
                 q = ct + h*math.copysign(abs(ca)**.85, ca)
                 rings.append(s.pos(q, wd*math.copysign(abs(sa)**.85, sa)))
                 ax = np.array((-h[1], h[0])); ax /= max(np.linalg.norm(ax), 1e-6)
-                uvs.append(s.uv(ct + (q-ct)*.9 + (ax*sa*ca*ca*wd/s.sc*.35 if s.sp['kind'] == 'bird' else 0))); weights.append(w(i/(N-1)))
+                uvs.append(s.uv(ct + (q-ct)*(.9 - (.14*ca**4 if s.sp['kind'] == 'bird' else 0)) + (ax*sa*ca*ca*wd/s.sc*.18 if s.sp['kind'] == 'bird' else 0))); weights.append(w(i/(N-1)))
         n = s.n; faces = []
         for i in range(N-1): faces += [(i*n+k, (i+1)*n+k, (i+1)*n+(k+1)%n, i*n+(k+1)%n) for k in range(n)]
         faces += [tuple(range(n)), tuple(range((N-1)*n, N*n))[::-1]]
@@ -606,7 +606,7 @@ def bird(name, far=False):
         for sd, side in ((1,'L'), (-1,'R')):
             P['wing_'+side] = (Q(AX, sd*th) @ Q(AZ, sd*sweep), None, s)
             P['hand_'+side] = (Q(AX, sd*hand) @ Q(AZ, sd*sweep*1.4), None, 1.)
-            P['leg_'+side] = (Q(Y, legs), None, 1. - .55*min(1, abs(legs)/60))
+            P['leg_'+side] = (Q(Y, legs), None, 1. - .55*min(1, max(0, legs)/60))
         return P
     level = tilt*.85                                    # nose down from the standing pose
     def snap(keys, t):
