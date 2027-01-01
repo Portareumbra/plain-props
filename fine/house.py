@@ -51,18 +51,18 @@ def lines(br, step):
     return A(out+[br[-1]])
 
 # ---------------------------------------------------------------- walls
-LIME = lin(238, 222, 189); BLUE = lin(38, 98, 152); MUD = lin(184, 146, 100); SOOT = lin(120, 105, 85)
+LIME = lin(237, 225, 201); BLUE = lin(38, 98, 152); MUD = lin(184, 146, 100); SOOT = lin(120, 105, 85)
 # mud brick shows: (wall, centre along, centre z, half along, half z)
 BARE = [('f', .02, 3.0, .16, 2.9), ('f', .0, 5.3, .34, .5), ('f', 7.08, 3.15, .42, .55), ('f', .65, .88, .22, .10), ('l', 5.78, 5.5, .26, .7), ('l', 5.78, 3.0, .16, 2.9),
         ('b', 7.05, 2.9, .40, .75), ('b', 6.55, 2.6, .55, .28), ('b', .04, 3.4, .14, 2.4), ('b', 2.75, .88, .18, .09), ('wf', 10.43, 1.1, .12, .35)]
 def bare_f(wall, s, z, P):
     f = np.full(len(s), -1.)
     for w, cs, cz, hs, hz in BARE:
-        if w == wall: f = np.maximum(f, 1-np.sqrt(((s-cs)/hs)**2+((z-cz)/hz)**2) + (fb(P, 5.0, 31, 4)-.5)*1.5)
+        if w == wall: f = np.maximum(f, 1-np.sqrt(((s-cs)/hs)**2+((z-cz)/hz)**2) + (fb(P, 4.2, 31, 3)-.5)*1.15+(vn(P, 38, 32)-.5)*.16)
     return f
 def wallcol(P, wall, s, z, n, top):
-    C = np.tile(LIME, (len(P), 1))*(.93+.11*fb(P, 1.3, 2, 4))[:, None]
-    C = C*(1-(ss(.52, .75, fb(P, 2.7, 9, 3))*.20)[:, None]*(1-A([.95, .90, .80])))
+    C = np.tile(LIME, (len(P), 1))*(.955+.075*fb(P, 1.3, 2, 4))[:, None]
+    C = C*(1-(ss(.56, .80, fb(P, 2.7, 9, 3))*.09)[:, None]*(1-A([.95, .90, .80])))
     Q = P*A([1, 1, .07]); eave = ss(1.5, .05, top-z); st = ss(.50, .72, fb(Q, 9, 41, 3))*eave*.42       # rain streaks below the eaves
     for w, a, b, z0, z1, k in OPEN:                                                                        # and below the sills
         if w == wall and k.startswith('win'):
@@ -72,8 +72,8 @@ def wallcol(P, wall, s, z, n, top):
     edge = BAND+(vn(P, 14, 5)-.5)*.018
     bl = z < edge
     if bl.any():
-        wear = ss(.66, .82, fb(P, 7, 61, 4)+.17*ss(.60, .44, z))*.8; pale = fb(P, 2.2, 63, 3)
-        B = BLUE*(.80+.45*pale)[:, None]; B = B*(1-wear[:, None]*.85)+LIME*.72*wear[:, None]*.85
+        wear = ss(.70, .84, fb(P, 11, 61, 4)+.17*ss(.60, .44, z))*.6; pale = fb(P, 2.2, 63, 3)
+        B = BLUE*(.86+.30*pale)[:, None]; B = B*(1-wear[:, None]*.85)+LIME*.72*wear[:, None]*.85
         C[bl] = B[bl]
     foot = ss(1.1, .44, z+.35*(fb(P, 3.5, 71, 3)-.5))*.35
     return C*(1-foot[:, None]*(1-A([.72, .60, .45])))
@@ -115,8 +115,8 @@ def wallface(wall, p0, p1, L0, L1, eave, gable=False, corner=(True, True), zfrom
     rel, MC = brick(P, u2, z2)
     inside = (f > 0) | near
     lip = ss(-.35, 0, f)*.004                      # the plaster swells a little before it breaks
-    dist = f/np.sqrt(g2); deep = ss(-.001, .016, dist+(vn(P, 60, 14)-.5)*.006)
-    dd = d+lip*(1-deep)+deep*(-.028+rel)
+    dist = f/np.sqrt(g2); deep = ss(-.004, .022, dist+(vn(P, 60, 14)-.5)*.006)
+    dd = d+lip*(1-deep)+deep*(-.022+rel)
     r = .035
     for end, on in ((u2, corner[0]), (L-u2, corner[1])):
         if on: q = np.clip(r-end, 0, r); dd = dd-(r-np.sqrt(r*r-q*q*.96))
@@ -125,7 +125,7 @@ def wallface(wall, p0, p1, L0, L1, eave, gable=False, corner=(True, True), zfrom
     keep = np.ones(len(F), bool)
     for o in ops: keep &= ~((cs > o[1]) & (cs < o[2]) & (cz > o[3]) & (cz < o[4]))
     F = F[keep]
-    bare = dist[F].mean(1) > .004
+    bare = dist[F].mean(1) > .007
     C = wallcol(P, wall, s, z, n, tp)
     MC = MC*(1-ss(1.4, .1, tp-z)[:, None]*.2)
     add(f'wall_{wall}__lime', P, F[~bare], C=C, tile=1.6)
@@ -409,7 +409,7 @@ def maps(kind, n):
     a = pnoise(n, 3, 40, s, .9); b = pnoise(n, 40, 300, s+10, .6); c = pnoise(n, 300, n*.45, s+20, .3)
     if kind == 'lime':
         trow = pnoise(n, 5, 30, 31, 1.2); grain = np.maximum(c, 0); pit = ss(2.0, 3.0, pnoise(n, 120, 420, 33, .2)); crack = ss(.05, .0, np.abs(pnoise(n, 6, 60, 35, 1.3)))*ss(.4, 1.4, pnoise(n, 2, 9, 36))
-        h = .0008*trow+.00018*b+.00008*grain-.0012*pit-.0009*crack; col = .88+.035*a+.02*b+.018*c-.16*pit-.18*crack; rough = .9
+        h = .0008*trow+.00018*b+.00008*grain-.0012*pit-.0009*crack; col = .89+.013*a+.014*b+.016*c-.16*pit-.18*crack; rough = .9
     elif kind == 'mud':
         straw = ss(1.6, 2.4, pnoise(n, 60, 250, 41, .2)); h = .002*a+.0012*b+.0005*c+.001*straw; col = .82+.07*a+.06*b+.05*c+.12*straw; rough = .95
     elif kind == 'stone':
@@ -467,7 +467,7 @@ def build_blender(out, glb):
 # ---------------------------------------------------------------- pictures
 VIEWS = {  # camera, target, lens mm, open doors
  'front': ((5.2, -21, 3.2), (5.2, 0, 3.4), 60, False), 'q': ((-8.5, -16.5, 3.4), (4.6, 1.0, 3.2), 57, False), 'back': ((5.2, 26.8, 3.2), (5.2, D, 3.4), 60, False),
- 'roof': ((2.6, -2.6, 7.6), (4.4, 1.2, 6.3), 40, False), 'door': ((2.55, -2.65, 1.62), (1.76, .1, 1.40), 37, False),
+ 'roof': ((2.6, -2.6, 7.6), (4.4, 1.2, 6.3), 40, False), 'door': ((2.55, -2.65, 1.62), (1.76, .1, 1.40), 33, False),
  'plaster': ((-.30, -.46, 1.22), (.10, .02, 1.05), 32, False), 'open': ((1.9, -2.0, 1.96), (2.4, 2.5, 1.35), 24, True)}
 def render(out, views):
     import bpy
