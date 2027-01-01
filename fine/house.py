@@ -53,7 +53,7 @@ def lines(br, step):
 # ---------------------------------------------------------------- walls
 LIME = lin(237, 225, 201); BLUE = lin(38, 98, 152); MUD = lin(184, 146, 100); SOOT = lin(120, 105, 85)
 # mud brick shows: (wall, centre along, centre z, half along, half z)
-BARE = [('f', .02, 3.0, .16, 2.9), ('f', .0, 5.3, .34, .5), ('f', 7.08, 3.15, .42, .55), ('f', .65, .88, .22, .10), ('l', 5.78, 5.5, .26, .7), ('l', 5.78, 3.0, .16, 2.9),
+BARE = [('f', .02, 3.0, .16, 2.9), ('f', .0, 5.3, .34, .5), ('f', 7.08, 3.15, .42, .55), ('f', .65, .88, .22, .10), ('l', 5.78, 5.5, .26, .7), ('l', .02, 2.9, .13, 2.8), ('l', 5.78, 3.0, .16, 2.9),
         ('b', 7.05, 2.9, .40, .75), ('b', 6.55, 2.6, .55, .28), ('b', .04, 3.4, .14, 2.4), ('b', 2.75, .88, .18, .09), ('wf', 10.43, 1.1, .12, .35)]
 def bare_f(wall, s, z, P):
     f = np.full(len(s), -1.)
@@ -69,12 +69,13 @@ def wallcol(P, wall, s, z, n, top):
             under = ss(z0-1.2, z0-.06, z)*(z < z0-.05); ends = np.exp(-((s-a+.01)/.05)**2)+np.exp(-((s-b-.01)/.05)**2)+.25*ss(a-.05, a+.1, s)*ss(b+.05, b-.1, s)
             st = st+under*ends*.38*(.5+fb(Q, 14, 51, 2))
     C = C*(1-np.clip(st, 0, .6)[:, None]*(1-SOOT/LIME*.9))
-    edge = BAND+(vn(P, 14, 5)-.5)*.018
-    bl = z < edge
+    edge = BAND+(vn(P, 6, 5)-.5)*.012
+    mix_ = ss(.009, -.009, z-edge)[:, None]
+    bl = z < edge+.01
     if bl.any():
-        wear = ss(.70, .84, fb(P, 11, 61, 4)+.17*ss(.60, .44, z))*.6; pale = fb(P, 2.2, 63, 3)
+        wear = ss(.70, .84, fb(P, 11, 61, 4)+.17*ss(.60, .44, z))*.35; pale = fb(P, 2.2, 63, 3)
         B = BLUE*(.86+.30*pale)[:, None]; B = B*(1-wear[:, None]*.85)+LIME*.72*wear[:, None]*.85
-        C[bl] = B[bl]
+        C[bl] = C[bl]*(1-mix_[bl])+B[bl]*mix_[bl]
     foot = ss(1.1, .44, z+.35*(fb(P, 3.5, 71, 3)-.5))*.35
     return C*(1-foot[:, None]*(1-A([.72, .60, .45])))
 def brick(P, s, z):
@@ -105,31 +106,51 @@ def wallface(wall, p0, p1, L0, L1, eave, gable=False, corner=(True, True), zfrom
         xy = p0+t*u[:, None]+n*d[:, None]; return np.c_[xy, z]
     P = pos(u, z, u*0)
     f = bare_f(wall, s, z, P)
-    # move the points near the broken edge onto it, so the edge is clean
-    e = .004; fu = (bare_f(wall, s+e, z, pos(u+e, z, u*0))-f)/e; fz = (bare_f(wall, s, z+e, pos(u, z+e, u*0))-f)/e; g2 = fu*fu+fz*fz+1e-9
-    mv = np.clip(-f/g2, -.006/np.sqrt(g2), .006/np.sqrt(g2)); near = (np.abs(f)/np.sqrt(g2) < .006) & (u > .07) & (u < L-.07)
-    for o in ops:
-        near &= ~((s > o[1]-.03) & (s < o[2]+.03) & (z > o[3]-.03) & (z < o[4]+.03))
-    u2 = u+np.where(near, mv*fu, 0); z2 = z+np.where(near, mv*fz, 0); P = pos(u2, z2, u*0)
-    d = (fb(P, 1.1, 11, 3)-.5)*.022+(fb(P, 7, 12, 3)-.5)*.007+(vn(P, 45, 13)-.5)*.0016
-    rel, MC = brick(P, u2, z2)
-    inside = (f > 0) | near
-    lip = ss(-.35, 0, f)*.004                      # the plaster swells a little before it breaks
-    dist = f/np.sqrt(g2); deep = ss(-.004, .022, dist+(vn(P, 60, 14)-.5)*.006)
-    dd = d+lip*(1-deep)+deep*(-.022+rel)
-    r = .035
-    for end, on in ((u2, corner[0]), (L-u2, corner[1])):
-        if on: q = np.clip(r-end, 0, r); dd = dd-(r-np.sqrt(r*r-q*q*.96))
-    P = pos(u2, z2, dd)
-    F = quads(nu, nv); cu = u2[F].mean(1); cz = z2[F].mean(1); cs = L0+cu*sg
+    def ev(u, z, s, tp):
+        """plaster surface, brick surface, their colours, and f (>0: the lime is gone) at the points (u, z)"""
+        P = pos(u, z, u*0); f = bare_f(wall, s, z, P)
+        d = (fb(P, 1.1, 11, 3)-.5)*.022+(fb(P, 7, 12, 3)-.5)*.007+(vn(P, 45, 13)-.5)*.0016
+        rel, MC = brick(P, u, z); r = .035
+        cut = u*0
+        for end, on in ((u, corner[0]), (L-u, corner[1])):
+            if on: q = np.clip(r-end, 0, r); cut = cut+(r-np.sqrt(r*r-q*q*.96))
+        lip = ss(-.35, 0, f)*.004                  # the plaster swells a little before it breaks
+        return pos(u, z, d+lip-cut), pos(u, z, d-.022+rel-cut), wallcol(P, wall, s, z, n, tp), MC*(1-ss(1.4, .1, tp-z)[:, None]*.2), f
+    PL, PM, C, MC, f = ev(u, z, s, tp)
+    F = quads(nu, nv); cu = u[F].mean(1); cz = z[F].mean(1); cs = L0+cu*sg
     keep = np.ones(len(F), bool)
     for o in ops: keep &= ~((cs > o[1]) & (cs < o[2]) & (cz > o[3]) & (cz < o[4]))
-    F = F[keep]
-    bare = dist[F].mean(1) > .007
-    C = wallcol(P, wall, s, z, n, tp)
-    MC = MC*(1-ss(1.4, .1, tp-z)[:, None]*.2)
-    add(f'wall_{wall}__lime', P, F[~bare], C=C, tile=1.6)
-    add(f'wall_{wall}_brick__mud', P, F[bare], C=MC, tile=.6)
+    F = F[keep]; k = (f[F] > 0).sum(1)
+    add(f'wall_{wall}__lime', PL, F[k == 0], C=C, tile=1.6)
+    add(f'wall_{wall}_brick__mud', PM, F[k == 4], C=MC, tile=.6)
+    # the quads the break runs through are cut along it, and the broken rim of the lime closes the step
+    mix = F[(k > 0) & (k < 4)]
+    if len(mix):
+        cut_u = []; cut_z = []; seen = {}; lime = []; mud = []; rim = []
+        def point(a, b):
+            key = (min(a, b), max(a, b))
+            if key not in seen:
+                i, j = key; t = f[i]/(f[i]-f[j]); seen[key] = len(u)+len(cut_u); cut_u.append(u[i]+(u[j]-u[i])*t); cut_z.append(z[i]+(z[j]-z[i])*t)
+            return seen[key]
+        for q in mix.tolist():
+            po = []; pi_ = []; edge = []
+            for c in range(4):
+                a, b = q[c], q[(c+1) % 4]; ia, ib = f[a] > 0, f[b] > 0
+                (pi_ if ia else po).append(a)
+                if ia != ib: m = point(a, b); po.append(m); pi_.append(m); edge.append((m, ib))
+            for poly, out in ((po, lime), (pi_, mud)):
+                out += [(poly[0], poly[e], poly[e+1]) for e in range(1, len(poly)-1)]
+            m = len(po)
+            for e in range(m):                     # boundary edges of the lime part: between two cut points
+                a, b = po[e], po[(e+1) % m]
+                if a >= len(u) and b >= len(u): rim.append((a, b))
+        cu = A(cut_u); cz = A(cut_z); tp2 = np.full(len(cu), eave) if not gable else eave+SL*np.minimum(cu, L-cu)
+        L2, M2, C2, MC2, _ = ev(cu, cz, L0+cu*sg, tp2)
+        PL2 = np.vstack([PL, L2]); PM2 = np.vstack([PM, M2]); C2 = np.vstack([C, C2]); MC2 = np.vstack([MC, MC2]); N = len(PL2)
+        add(f'wall_{wall}_edge__lime', PL2, lime, C=C2, tile=1.6)
+        add(f'wall_{wall}_edgebrick__mud', PM2, mud, C=MC2, tile=.6)
+        tri = [t for a, b in rim for t in ((b, a, a+N), (b, a+N, b+N))]
+        add(f'wall_{wall}_rim__lime', np.vstack([PL2, PM2]), tri, C=np.vstack([C2*.93, C2*A([.80, .74, .66])]), tile=.3)
 def slab(name, o, a, b, c, na, nb, nc, col, tile=1., rough=.006, rad=.012, seed=1, uv_grain=False, org=None, tint=None, wear=None):
     """a rounded, uneven block: corner o, edge vectors a b c, grid counts; returns nothing"""
     o = A(o, float); E = [A(a, float), A(b, float), A(c, float)]; N = [na, nb, nc]; L = [np.linalg.norm(e) for e in E]; e3 = [E[i]/L[i] for i in range(3)]
@@ -408,8 +429,8 @@ def maps(kind, n):
     size = {'lime': 1.6, 'mud': .6, 'stone': .7, 'clay': .6, 'bronze': .2}[kind]; s = {'lime': 1, 'mud': 2, 'stone': 3, 'clay': 4, 'bronze': 5}[kind]
     a = pnoise(n, 3, 40, s, .9); b = pnoise(n, 40, 300, s+10, .6); c = pnoise(n, 300, n*.45, s+20, .3)
     if kind == 'lime':
-        trow = pnoise(n, 5, 30, 31, 1.2); grain = np.maximum(c, 0); pit = ss(2.0, 3.0, pnoise(n, 120, 420, 33, .2)); crack = ss(.05, .0, np.abs(pnoise(n, 6, 60, 35, 1.3)))*ss(.4, 1.4, pnoise(n, 2, 9, 36))
-        h = .0008*trow+.00018*b+.00008*grain-.0012*pit-.0009*crack; col = .89+.013*a+.014*b+.016*c-.16*pit-.18*crack; rough = .9
+        trow = pnoise(n, 5, 30, 31, 1.2); grain = np.maximum(c, 0); pit = ss(2.9, 3.8, pnoise(n, 120, 420, 33, .2)); crack = 0
+        h = .0008*trow+.00018*b+.00008*grain-.0012*pit-.0009*crack; col = .89+.013*a+.014*b+.016*c-.06*pit; rough = .9
     elif kind == 'mud':
         straw = ss(1.6, 2.4, pnoise(n, 60, 250, 41, .2)); h = .002*a+.0012*b+.0005*c+.001*straw; col = .82+.07*a+.06*b+.05*c+.12*straw; rough = .95
     elif kind == 'stone':
@@ -450,13 +471,13 @@ def build_blender(out, glb):
         # glTF wants 1 - v, Blender's exporter does that itself
         gain = {'lime': 1.22, 'mud': 1.3, 'stone': 1.25, 'clay': 1.25, 'wood': 1.35, 'bronze': 1.2}[kind]
         org = ORG.get(name, np.zeros(3)); me = bpy.data.meshes.new(name); n, m = len(V), len(F)
-        me.vertices.add(n); me.vertices.foreach_set('co', (V-org).astype(np.float32).ravel()); me.loops.add(m*4); me.loops.foreach_set('vertex_index', F.ravel().astype(np.int32))
-        me.polygons.add(m); me.polygons.foreach_set('loop_start', np.arange(0, m*4, 4, dtype=np.int32))
+        me.vertices.add(n); me.vertices.foreach_set('co', (V-org).astype(np.float32).ravel()); k = F.shape[1]; me.loops.add(m*k); me.loops.foreach_set('vertex_index', F.ravel().astype(np.int32))
+        me.polygons.add(m); me.polygons.foreach_set('loop_start', np.arange(0, m*k, k, dtype=np.int32))
         me.update(calc_edges=True)
         me.uv_layers.new(name='UVMap').data.foreach_set('uv', UV.astype(np.float32).ravel())
         ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', np.c_[np.clip(C*gain, 0, 1), np.ones(n)].astype(np.float32).ravel())
         me.polygons.foreach_set('use_smooth', np.ones(m, bool)); me.set_sharp_from_angle(angle=math.radians(42))
-        me.materials.append(material(kind)); o = bpy.data.objects.new(name, me); o.location = org; bpy.context.scene.collection.objects.link(o); total += m*2
+        me.materials.append(material(kind)); o = bpy.data.objects.new(name, me); o.location = org; bpy.context.scene.collection.objects.link(o); total += m*(k-2)
     S = bpy.context.scene.collection.objects
     for o in [o for o in S if '_nails__' in o.name]:       # nails and ring hang on their leaf
         o.parent = S[o.name.replace('_nails__bronze', '__wood')]; o.location = (0, 0, 0)
