@@ -1,0 +1,72 @@
+# Figures carved from drawings by Bloodlathe (MIT), one machine each: carve/run.txt names them. Never runs for pull requests.
+# The token may only read, except in the job join, which runs nothing of Bloodlathe: it writes the branch `carve-results`, one single commit.
+name: carve
+on:
+  push:
+    branches: [main]
+    paths: ['carve/run.txt']
+permissions: {contents: read}
+concurrency: {group: carve, cancel-in-progress: false}
+jobs:
+  tools: # the toolkit, built once, then kept for all machines
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    outputs: {first: "${{ steps.p.outputs.first }}", then: "${{ steps.p.outputs.then }}"}
+    steps:
+      - &co
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - run: python3 tools/check.py
+      - id: p
+        run: |
+          echo "first=$(jq -c .first carve/run.txt)" >> "$GITHUB_OUTPUT"; echo "then=$(jq -c '.["then"]' carve/run.txt)" >> "$GITHUB_OUTPUT"
+      - &kept
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: {path: "/tmp/tk\n~/.blood", key: "carve-${{ runner.os }}-54dc593c-1"}
+      - run: |
+          mkdir -p /tmp/up/tools; a=$(date +%s); c=0; bash carve/job.sh tools > /tmp/t.log 2>&1 || c=$?
+          tail -40 /tmp/t.log | tee /tmp/up/tools/log.txt; echo "code $c, $(($(date +%s)-a)) s, $(du -shc /tmp/tk ~/.blood | tail -1)" | tee -a /tmp/up/tools/log.txt; exit $c
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: c-tools, path: /tmp/up, retention-days: 1, compression-level: 0}
+  first:
+    needs: tools
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy: {fail-fast: false, matrix: {t: "${{ fromJSON(needs.tools.outputs.first) }}"}}
+    name: 'first ${{ matrix.t.n }}'
+    steps: &steps
+      - *co
+      - *kept
+      - run: bash carve/job.sh tools
+      - env: {ORDER: '${{ toJSON(matrix.t) }}'}
+        run: bash carve/job.sh try "$ORDER"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: 'c-${{ matrix.t.n }}', path: /tmp/up, retention-days: 1, compression-level: 0}
+  then: # only when the first ones came out
+    needs: [tools, first]
+    if: needs.tools.outputs.then != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy: {fail-fast: false, max-parallel: 20, matrix: {t: "${{ fromJSON(needs.tools.outputs.then) }}"}}
+    name: 'then ${{ matrix.t.n }}'
+    steps: *steps
+  join:
+    needs: [tools, first, then]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: {contents: write}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {pattern: 'c-*', path: /tmp/res, merge-multiple: true}
+      - name: The branch `carve-results`, one fresh commit
+        if: github.ref == 'refs/heads/main'
+        env: {GH_TOKEN: '${{ github.token }}', RUN: '${{ github.run_id }}'}
+        run: |
+          set -eu; cd /tmp/res; echo "$GITHUB_SHA" > sha.txt; export GIT_DIR="$(mktemp -d)" GIT_WORK_TREE=/tmp/res
+          git init -q; git config user.name plain-props; git config user.email 0+plain-props@users.noreply.github.com
+          git add -A; git commit -q -m "Figures of run $RUN"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"; echo "::add-mask::$auth"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" push -q --force "https://github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/carve-results
