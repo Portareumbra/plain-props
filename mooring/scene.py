@@ -37,13 +37,13 @@ def build():
     b = Q['band']; r, c = b.shape[:2]; v0 = .02; bu, bv = np.broadcast_arrays(Q['band_u'][:, None], v0+Q['band_v'][None]*BV); f = quads(r, c)[:, ::-1]; uv = quv(bu, bv)[:, ::-1]; O.append(mesh('iron_band', b, f, uv, I))
     for j in (0, r-1): idx = np.arange(c-1) if j == 0 else np.arange(c-1)[::-1]; v = np.concatenate([b[j][idx], b[j][:-1].mean(0)[None]]); n = len(v)-1; O.append(mesh(f'iron_end_{j}', v, np.stack([np.arange(n), (np.arange(n)+1) % n, np.full(n, n)], -1), np.tile([[.5, .1], [.504, .1], [.502, .12]], (n, 1)).reshape(-1, 3, 2), I))
     N = Q['nails']
-    for i, q in enumerate(N): r, c = q.shape[:2]; cx = (i+.5)/len(N); ang = np.linspace(0, 2*math.pi, c); rad = np.linspace(0, 1, r)[:, None]; O.append(mesh(f'nail_{i}', q, quads(r, c), quv(cx+.0105*rad*np.cos(ang), .80+.082*rad*np.sin(ang)), I))
+    for i, q in enumerate(N): r, c = q.shape[:2]; cx = (i+.5)/len(N); ang = np.linspace(0, 2*math.pi, c); rad = np.linspace(0, 1, r)[:, None]; O.append(mesh(f'nail_{i}', q, quads(r, c), quv(cx+.021*rad*np.cos(ang), .80+.082*rad*np.sin(ang)), I))
     bpy.ops.object.select_all(action='DESELECT')
     for o in O: o.select_set(True)
     bpy.context.view_layer.objects.active = O[0]; bpy.ops.object.join(); o = bpy.context.object; o.name = o.data.name = 'mooring_post'
-    import bmesh; bm = bmesh.new(); bm.from_mesh(o.data); print('ALL', sum(len(f.verts)-2 for f in bm.faces), 'triangles'); bm.free(); return o
-ROWS = (int(os.environ.get('NR', 20)), 1.0); BV = .55
-if MODE == 'full' and os.environ.get('SKIP') != '1' or clay: build()
+    print('ALL', sum(len(p.vertices)-2 for p in o.data.polygons), 'triangles'); return o
+ROWS = (int(os.environ.get('NR', 21)), 1.0); BV = .55
+if MODE == 'full' and os.environ.get('SKIP') != '1' or MODE in ('clay', 'quick'): build()
 if MODE == 'full' and os.environ.get('SKIP') != '1':
     bpy.ops.export_scene.gltf(filepath=GLB, export_format='GLB', export_image_format='JPEG', export_jpeg_quality=92); print('GLB', os.path.getsize(GLB)//1000000, 'MB', round(time.time()-t0), 's', flush=True)
 if MODE == 'full': bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; bpy.ops.import_scene.gltf(filepath=GLB)

@@ -1,2 +1,2 @@
-# texture size, picture size, rays. A change here starts the run.
+# texture size, picture size, rays. A change here starts the run. Round 2: calmer wood, lichen, salt, frayed end
 8192 1600 96

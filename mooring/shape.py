@@ -33,7 +33,7 @@ def field(n):
     g = np.random.default_rng(5); nc = 11; z = Z0-.05; row = 0
     while z < H+.06:                                   # adze: every blow is a flat, slightly hollow cut; the wood is what all blows leave
         for c in range(nc):
-            p0 = (c+.5*(row % 2)*.35+g.uniform(-.13, .13))/nc*tau-pi; zc = z+g.uniform(-.028, .028)
+            p0 = (c+.5*(row % 2)*.35+g.uniform(-.27, .27))/nc*tau-pi; zc = z+g.uniform(-.028, .028)
             ap = base(zc)*(.966+.006*math.sin(2*p0+1))+g.normal(0, .0015); tilt = g.normal(0, .035); sk = g.normal(0, .06); rc = g.uniform(.24, .42)
             i0, i1 = np.searchsorted(Z, [zc-.11, zc+.11]); d = adiff(P, p0); jj = np.nonzero(np.abs(d) < .62)[0]
             if i1 <= i0: continue
@@ -59,8 +59,8 @@ def field(n):
         down = np.clip((H-Z)/L, 0, 1.2); wz = w0*np.clip(1-down, 0, 1)**.7*(1+.25*wander(q+50, Z*3)); wz = np.maximum(wz, 1e-5)[:, None]; c = p0+.0042/R0*wander(q, Z)*ss(H-Z, 0, .05)+(H-Z)*.05*math.sin(q*2.1)
         x = np.abs(adiff(P[None], c[:, None]))*R0; k = np.clip(1-x/(wz*.62), 0, 1); crack = np.maximum(crack, k); R -= dep*np.clip(1-down, 0, 1)[:, None]**.5*k**.75+.0006*np.exp(-(x/(wz*1.5+.001))**2)*(wz > 2e-5)
     g = np.random.default_rng(31)
-    for _ in range(46):                                # hair cracks along the grain
-        p0, zc, L, w0 = g.uniform(-pi, pi), g.uniform(.0, .88), g.uniform(.03, .16), g.uniform(.0005, .0013); i0, i1 = np.searchsorted(Z, [zc-L/2, zc+L/2])
+    for _ in range(38):                                # hair cracks along the grain
+        p0, zc, L, w0 = g.uniform(-pi, pi), g.uniform(.0, .88), g.uniform(.03, .16), g.uniform(.0003, .0011); i0, i1 = np.searchsorted(Z, [zc-L/2, zc+L/2])
         if i1-i0 < 3: continue
         zz = Z[i0:i1]; c = p0+.010*wander(int(p0*1000)+9000, zz); wz = w0*np.sqrt(np.clip(1-((zz-zc)/(L/2))**2, 0, 1))+1e-5; d = adiff(P[None], c[:, None])*R0; jj = np.nonzero(np.abs(d).min(0) < .003)[0]; k = np.clip(1-np.abs(d[:, jj])/wz[:, None], 0, 1)*(1-.85*w[i0:i1][:, jj]); ix = np.ix_(range(i0, i1), jj); R[ix] -= .0035*k**.8; crack[ix] = np.maximum(crack[ix], k)
     return U, P, Z, R, crack, w, m
@@ -103,7 +103,9 @@ S = np.array([[-.24, -.085, ZG-RR-.01], [-.36, -.035, ZG-.10], [-.445, -.02, .27
 K = np.concatenate([coil[::-1][:-1], S[::-1], hitch[::12], E]); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(K, axis=0), axis=1))]; sp = CubicSpline(l, K); q = sp(np.linspace(0, l[-1], 6000)); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; n = int(l[-1]/ds); x = np.stack([np.interp(np.linspace(0, l[-1], n), l, q[:, i]) for i in range(3)], -1); ds = l[-1]/(n-1)
 ih = np.linalg.norm(x[:, :2], axis=1) < .24; near0 = x.copy(); v = np.zeros_like(x); CC = 1.96*RR; skip = int(.075/ds); log('rope', round(l[-1], 2), 'm', n, 'points')
 pairs = None; import os; CACHE = f'{OUT}/rope_path.npy'; HAVE = os.path.exists(CACHE)
+TXT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rope.txt')         # the finished path, millimetres; delete it to simulate again
 if HAVE: x = np.load(CACHE); v = x*0
+elif os.path.exists(TXT): x = np.loadtxt(TXT)/1000; v = x*0; HAVE = True
 for it in range(0 if HAVE else 4200):
     o = x.copy(); v *= .965; v[:, 2] -= .0000045; gnd = x[:, 2] < RR*1.05; v[gnd, :2] *= .6; v[ih] *= .3; x = x+v
     for sub in range(5):
@@ -148,11 +150,11 @@ for k in range(3):                                    # yarns of the frayed end
     for y in range(NY+9):
         if y < NY: aa = al[-1, 0]+(y)/NY*tau; rad = rs*.80
         else: aa = g.uniform(0, tau); rad = rs*.45*math.sqrt(g.uniform(0, 1))
-        out = math.cos(aa)*e[-1]+math.sin(aa)*b_[-1]; back = g.integers(4, 12); p = [c[-back]+(math.cos(al[-back, 0]+y/NY*tau)*e[-back]+math.sin(al[-back, 0]+y/NY*tau)*b_[-back])*rad*(1 if y < NY else .5)]; d = t_[-1]+out*g.uniform(.12, .5)+g.normal(0, .09, 3); d /= np.linalg.norm(d); ln = g.uniform(.035, .105)*(.6 if g.random() < .25 else 1); m = 16; bend = g.normal(0, .07, 3)
-        for i in range(m): d = d+bend+g.normal(0, .035, 3); d[2] -= .05; d /= np.linalg.norm(d); q = p[-1]+d*ln/m; q[2] = max(q[2], .0016+.0006*(y % 5)); p.append(q)
-        pp = np.array(p); tube(pp, np.linspace(1, .55, m+1)*g.uniform(.0011, .0015), 'yarn', 6)
-        for _ in range(7):                            # its own fibres, a small brush
-            i = g.integers(m//2, m+1); d2 = pp[i]-pp[i-1]; d2 = d2/np.linalg.norm(d2)+g.normal(0, .35, 3); w = [pp[i]]
+        out = math.cos(aa)*e[-1]+math.sin(aa)*b_[-1]; back = g.integers(4, 12); p = [c[-back]+(math.cos(al[-back, 0]+y/NY*tau)*e[-back]+math.sin(al[-back, 0]+y/NY*tau)*b_[-back])*rad*(1 if y < NY else .5)]; d = t_[-1]+out*g.uniform(.12, .5)+g.normal(0, .09, 3); d /= np.linalg.norm(d); ln = g.uniform(.035, .105)*(.6 if g.random() < .25 else 1); m = 16; bend = g.normal(0, .07, 3); kx, ky = g.normal(0, 1, 3), g.uniform(0, 6)
+        for i in range(m): d = d+bend+g.normal(0, .07, 3)+kx*.16*math.sin(ky+i*ln/m*tau/.021); d[2] -= .07; d /= np.linalg.norm(d); q = p[-1]+d*ln/m; q[2] = max(q[2], .0013+.0009*(y % 5)); p.append(q)
+        pp = np.array(p); tube(pp, np.linspace(1, .35, m+1)*g.uniform(.0010, .0015), 'yarn', 6)
+        for _ in range(20):                           # its own fibres, a small brush
+            i = min(m, int(m*g.beta(3, 1))+1); d2 = pp[i]-pp[i-1]; d2 = d2/np.linalg.norm(d2)+g.normal(0, .35, 3); w = [pp[i]]
             for _ in range(6): d2 = d2/np.linalg.norm(d2)+g.normal(0, .2, 3); w.append(w[-1]+d2/np.linalg.norm(d2)*g.uniform(.002, .005)); w[-1][2] = max(w[-1][2], .0003)
             tube(w, np.linspace(.00013, .00005, 7), 'hair', 3)
 for turn in range(1):                                  # the other end is whipped with twine
@@ -169,7 +171,7 @@ for kind in ('yarn', 'twine', 'hair'):
     V_, F_, UV_ = [], [], []; o = 0
     for p, r, k, sd in tubes:
         if k != kind: continue
-        q = sweep(p, r, sd); a, b = q.shape[:2]; i = (np.arange(a-1)[:, None]*b+np.arange(b-1)[None]).ravel()+o; V_.append(q.reshape(-1, 3)); F_.append(np.stack([i, i+1, i+b+1, i+b], -1)); uu = g.uniform(0, .8); vv = g.uniform(0, 1); ll = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; UV_.append(np.stack(np.broadcast_arrays((uu+ll*.9)[:, None] % 1.0 if kind != 'twine' else (uu+ll*.9)[:, None], (vv+np.arange(b)*.0016)[None]), -1).reshape(-1, 2)); o += a*b
+        q = sweep(p, r, sd); a, b = q.shape[:2]; i = (np.arange(a-1)[:, None]*b+np.arange(b-1)[None]).ravel()+o; V_.append(q.reshape(-1, 3)); F_.append(np.stack([i, i+1, i+b+1, i+b], -1)); uu = g.uniform(0, .8); vv = g.uniform(0, 1); ll = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; UV_.append(np.stack(np.broadcast_arrays((uu+ll*.9)[:, None] % 1.0 if kind != 'twine' else (uu+ll*.9)[:, None], ((20.1+.75*vv+np.arange(b)*(.012 if kind != 'twine' else .018))/21)[None]), -1).reshape(-1, 2)); o += a*b
     save[kind+'_v'] = np.concatenate(V_).astype(F); save[kind+'_f'] = np.concatenate(F_).astype(np.int32); save[kind+'_uv'] = np.concatenate(UV_).astype(F)
 # ---------------------------------------------------------------- iron: a strap beaten round the head, its ends lapped and nailed
 LA, LAP = -1.02, .30; na = 900; aa = np.linspace(0, tau+LAP, na); pa = LA+aa; rb = np.interp((pa+pi) % tau, (P+pi), seat, period=tau); over = ss(aa, tau-.10, tau+.03)*(TB+.0002); g = np.random.default_rng(70)
@@ -186,8 +188,8 @@ RA = np.concatenate([SEC, RI, SEC[:, :1]], 1); ZA = np.concatenate([ZS, ZI, ZS[:
 l_ = np.r_[0, np.cumsum(np.hypot(np.diff(RA[200]), np.diff(ZA[200])))]; save['band_u'] = (aa/(tau+LAP)).astype(F); save['band_v'] = (l_/.128).astype(F)
 NP = [LA+.10, LA+.155+.055, LA+1.35, LA+2.45, LA+3.55, LA+4.7, LA+5.6]; NV = []; nails = []
 for i, p0 in enumerate(NP):                            # forged rose heads: a few flat hammer blows each
-    lap = i < 2; r0 = float(np.interp((p0+pi) % tau, P+pi, seat, period=tau))+TB*(2 if lap else 1)+.0002; z0_ = ZB+(.009 if i == 0 else -.009 if i == 1 else g.uniform(-.004, .004)); nb = 40; nq = 12; ro = g.uniform(.0100, .0118); q = np.linspace(0, 1, nq); a = np.arange(nb+1)/nb*tau; m = g.integers(4, 6); fa = np.arange(m)/m*tau+g.uniform(0, 1)+g.normal(0, .12, m); hh = g.uniform(.0060, .0076)
-    wob_ = 1+.05*np.sin(2*a+g.uniform(0, 6))+.035*np.sin(5*a+g.uniform(0, 6)); xx = ro*q[:, None]*np.cos(a)*wob_; yy = ro*q[:, None]*np.sin(a)*wob_; h_ = np.min([hh*(1-.80*(xx*math.cos(u)+yy*math.sin(u))/ro*g.uniform(.9, 1.1))-.0002 for u in fa]+[np.full_like(xx, hh*.93)], 0); h_ = gaussian_filter(h_, (.35, .5), mode=('nearest', 'wrap')); h_[-1] = -.0009; h_[-2] = np.minimum(h_[-2], h_[-3])*.8
+    lap = i < 2; r0 = float(np.interp((p0+pi) % tau, P+pi, seat, period=tau))+TB*(2 if lap else 1)+.0002; z0_ = ZB+(.009 if i == 0 else -.009 if i == 1 else g.uniform(-.004, .004)); nb = 72; nq = 26; ro = g.uniform(.0100, .0118); q = np.linspace(0, 1, nq); a = np.arange(nb+1)/nb*tau; m = 4 if i % 3 else 5; fa = np.arange(m)/m*tau+g.uniform(0, 1)+g.normal(0, .12, m); hh = g.uniform(.0060, .0076)
+    wob_ = 1+.05*np.sin(2*a+g.uniform(0, 6))+.035*np.sin(5*a+g.uniform(0, 6)); xx = ro*q[:, None]*np.cos(a)*wob_; yy = ro*q[:, None]*np.sin(a)*wob_; h_ = np.min([hh*(1.02-.95*(xx*math.cos(u)+yy*math.sin(u))/ro*g.uniform(.9, 1.1))-.0002 for u in fa]+[np.full_like(xx, hh*.86)], 0)+.00022*np.sin(xx*900+i)*np.cos(yy*760+2*i); h_ = gaussian_filter(h_, (.5, .6), mode=('nearest', 'wrap')); h_[-1] = -.0009; h_[-2] = np.minimum(h_[-2], h_[-3])*.8
     er = np.array([math.cos(p0), math.sin(p0), 0]); et = np.array([-er[1], er[0], 0]); ez = np.array([0, 0, 1.]); NV.append(er*(r0-.0003)+xx[..., None]*et+(yy[..., None]+0)*ez+h_[..., None]*er+[0, 0, z0_]); nails.append((p0, z0_))
 save['nails'] = np.array(NV).astype(F); save['nail_at'] = np.array(nails); save['HS'] = HS
 # ---------------------------------------------------------------- the quay under it (only for the pictures)
