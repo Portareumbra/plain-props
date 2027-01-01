@@ -1,0 +1,3 @@
+# Photographs cut from their background (the only change besides size, turning level and colour balance). Source and licence:
+# side.png: Diplodus vulgaris; licence CC0 1.0; www.inaturalist.org/observations/177208425; iNaturalist
+2251eba415f60bc795f487f575a169d90ba92e9aa9407d8b73e27744a99f4640  source/side.png

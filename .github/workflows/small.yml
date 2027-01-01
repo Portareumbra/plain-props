@@ -1,4 +1,4 @@
-# Small creatures painted and built by code, one machine each: small/order.txt starts it. Never runs for pull requests.
+# Small creatures from CC0 photographs, shaped and moved by code, one machine each: small/order.txt starts it. Never runs for pull requests.
 # The token may only read, except in the job join: it writes the branch `small-results`, one single commit.
 name: small
 on:
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 12
-      matrix: {creature: [butterfly, fish, bird, cicada]}
+      matrix: {creature: [machaon, podalirius, atalanta, icarus, moth, aurata, sardine, mullet, diplodus, grouper, meadow, shoal]}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}

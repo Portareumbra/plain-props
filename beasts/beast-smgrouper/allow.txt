@@ -1,0 +1,3 @@
+# Photographs cut from their background (the only change besides size, turning level and colour balance). Source and licence:
+# side.png: Epinephelus marginatus; licence CC0 1.0; www.inaturalist.org/observations/178184667; iNaturalist
+07a8ff63844dff5916b1a3b397c39b03de540d370b20f4b22b8d07c00d132352  source/side.png

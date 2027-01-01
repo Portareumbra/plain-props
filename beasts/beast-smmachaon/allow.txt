@@ -1,0 +1,5 @@
+# Photographs cut from their background (the only change besides size, turning level and colour balance). Source and licence:
+# above.png: Papilio machaon; licence creativecommons.org/publicdomain/zero/1.0/; www.gbif.org/occurrence/2432244324; CSU
+a140353f6bc287fb4c2819f7e927d6655601c3fad3ca753f3335a6648c182911  source/above.png
+# below.png: Papilio machaon; licence creativecommons.org/publicdomain/zero/1.0/; www.gbif.org/occurrence/1039155654; YPM
+d22f3b459fffb45a25632cc25bc6f770054302172c622fd78b15472f87af2cd9  source/below.png

@@ -1,0 +1,3 @@
+# Photographs cut from their background (the only change besides size, turning level and colour balance). Source and licence:
+# side.png: Sardina pilchardus; licence CC0; commons.wikimedia.org/wiki/File:Sardina_pilchardus_Italy.jpg; Wikimedia Commons
+a2f002b928b2af19715b124f747492d97c1077890555974bc008a9aa1d24812a  source/side.png

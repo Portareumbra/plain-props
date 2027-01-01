@@ -1,0 +1,5 @@
+# Photographs cut from their background (the only change besides size, turning level and colour balance). Source and licence:
+# above.png: Vanessa atalanta; licence creativecommons.org/publicdomain/zero/1.0/; www.gbif.org/occurrence/3756378473; UTIC
+060aafe2eb2c8d5125bc5fa03e576c1ec8b4a6bc1438de116967cc5870627740  source/above.png
+# below.png: Vanessa atalanta; licence creativecommons.org/publicdomain/zero/1.0/; www.gbif.org/occurrence/3756378473; UTIC
+1fc3b9ef1193736c4a752c6c2b5356d469f454c521e2810862d3ecdda0a51695  source/below.png
