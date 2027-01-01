@@ -165,7 +165,8 @@ def f_scraper(X, Y, Z, vox): return scraper(X, Y, Z)
 def flour_h(p, X, Y):
     h = .052+.008*p.flour*np.exp(-((X-.17)/.20)**2-((Y+.01)/.09)**2)*3+.004*fbm((X, Y, X*0), (11, 11, 1), p.seed+61)+.0012*fbm((X, Y, X*0), (60, 60, 1), p.seed+62, 2)
     h -= .017*np.exp(-((X-.13)**2+(Y+.015)**2)/.0016)+.011*np.exp(-((X-.24)**2+(Y-.035)**2)/.0009)        # two hollows of a fist
-    return h+.018*(p.flour-1)*ss(0, .5, X)-.006*ss(-.05, -.3, X)
+    rr = np.hypot(X-.15, (Y-.004)*1.3); h += .0045*np.exp(-((rr-.135)/.016)**2)-.0035*np.exp(-((rr-.108)/.012)**2)+.0028*np.sin(np.hypot(X+.18, Y+.06)*190)*np.exp(-((X+.17)/.09)**2)   # the ridge round the lump, strokes of the knife
+    return h+.018*(p.flour-1)*ss(0, .5, X)-.014*ss(-.08, -.34, X)+.006*fbm((X, Y, X*0), (28, 28, 1), p.seed+63, 3)
 def f_flour(p):
     def sdf(X, Y, Z, vox):
         d = np.maximum(trough_cav(X, Y, Z)+.0004, Z-TOP-flour_h(p, X, Y)); return smax(d, -scraper(X, Y, Z), .004) if True else d
@@ -174,18 +175,21 @@ def f_dough(p):
     "what dried: lumps in the corners, a strip in the joint of the table, crumbs"
     r = np.random.default_rng(p.seed+70); B = []
     for i in range(34):                      # crusts on the walls just above the flour and in the four corners
-        x = r.choice((-1, 1))*r.uniform(.30, .43) if i % 2 else r.uniform(-.40, .40); y = r.choice((-1, 1))*r.uniform(.11, .175); z = TOP+r.uniform(.060, .135); B.append((x, y, z, r.uniform(.008, .026), r.uniform(.006, .016), 1))
+        x = r.choice((-1, 1))*r.uniform(.30, .43) if i % 2 else r.uniform(-.40, .40); y = r.choice((-1, 1))*r.uniform(.11, .175); z = TOP+r.uniform(.058, .112); B.append((x, y, z, r.uniform(.006, .021), r.uniform(.001, .007), 1))
     for i in range(46):                      # crumbs and pats on the table
         x = r.uniform(-.70, .70); y = r.choice((-1, 1))*r.uniform(.225, .285); B.append((x, y, TOP-.0004, r.uniform(.002, .011)*(1.9 if i < 5 else 1), r.uniform(.0018, .004), 0))
     def sdf(X, Y, Z, vox):
         d = np.full(X.shape, .05, F); x0, x1 = X.min(), X.max()
         for x, y, z, rx, rz, wall in B:
             if x+rx*2 < x0 or x-rx*2 > x1: continue
-            if wall: g = np.maximum(np.sqrt(((X-x)/1.5)**2+(Y-y)**2*.35+(Z-z)**2)-rx*.8, np.abs(trough_cav(X, Y, Z)+.0006)-.0022-rz*.12)
-            else: g = (np.sqrt(((X-x)/rx)**2+((Y-y)/(rx*.8))**2+((Z-z)/rz)**2)-1)*rz
+            if wall: g = np.maximum(np.sqrt(((X-x)/1.8)**2+(Y-y)**2*.35+((Z-z)*1.4)**2)-rx*(.75+1.1*fbm((X, Y, Z), (75, 75, 75), 31, 3)), np.abs(trough_cav(X, Y, Z)+.0004)-.0011-rz*.18)
+            else: g = (np.sqrt(((X-x)/rx)**2+((Y-y)/(rx*.8))**2+((Z-z)/rz)**2)-1+.9*fbm((X, Y, Z), (170, 170, 170), 33, 2))*rz*.8
             d = np.minimum(d, g)
         d = np.minimum(d, np.maximum(np.maximum(np.abs(Y-.0005)-.0045, np.abs(Z-TOP+.007)-.0042), .02-vn(X*26, X*0, X*0, p.seed+71)*.25+np.abs(X)-.72))
-        near = np.abs(d) < .008; d[near] += .0022*fbm((X[near], Y[near], Z[near]), (130, 130, 130), p.seed+72); return d
+        near = np.abs(d) < .008; d[near] += .0012*fbm((X[near], Y[near], Z[near]), (130, 130, 130), p.seed+72)
+        q = (np.sqrt(((X-.150)/.105)**2+((Y-.004)/.082)**2+((Z-TOP-.066)/.052)**2)-1)*.055
+        q = smax(q, -(np.sqrt((X-.165)**2+(Y-.006)**2+(Z-TOP-.140)**2)-.034), .016); q = smin(q, (np.sqrt(((X-.225)/1.4)**2+(Y+.035)**2+((Z-TOP-.068)*1.5)**2)-.035), .018)
+        q = np.maximum(q+.004*fbm((X, Y, Z), (24, 24, 24), p.seed+73, 3), trough_cav(X, Y, Z)+.002); return np.minimum(d, q)
     return sdf
 
 def parts_knead(p, fine):
@@ -235,8 +239,8 @@ def masks(p, name, kind, V, N):
         m[:, 4] = np.clip(ss(TOP+.018, TOP, z)*.6+inn*ss(TOP+.09, TOP+.05, z)*.2, 0, 1)
     elif name.startswith('plank'):
         top = ss(TOP-.006, TOP-.001, z)*ss(.5, .9, N[:, 2]); under = ss(.0, -.6, N[:, 2]); foot = ss(.07, -.004, o)
-        dust = np.clip(.30+.9*fbm(P, (4, 6, 6), p.seed+104, 4)+.35*n2, 0, 1); ring = np.exp(-((o-.028-.02*nz)/.022)**2)
-        m[:, 0] = p.flour*top*np.clip(dust*.62+ring*.55*ss(-.3, .4, n2), 0, 1)
+        dust = np.clip(.34+.55*fbm(P, (3, 4, 4), p.seed+104, 3)+.12*n2, 0, 1); ring = np.exp(-((o-.028-.02*nz)/.022)**2)
+        m[:, 0] = p.flour*top*np.clip(dust*.46+ring*.34*ss(-.4, .5, n2), 0, 1)
         m[:, 1] = top*ss(.42, .70, fbm(P, (11, 14, 14), p.seed+105, 4))*.8
         m[:, 2] = np.clip(ss(.20, .30, np.abs(y))*ss(TOP-.03, TOP, z)+ss(.69, .75, np.abs(x))*ss(TOP-.02, TOP, z)*.7, 0, 1)
         m[:, 3] = np.clip(under*.8+(1-top)*(.35+.4*nz)+top*ss(.25, .7, fbm(P, (7, 7, 7), p.seed+106))*.35+foot*top*.25, 0, 1)
@@ -255,11 +259,11 @@ def wood(P, Nn, ax, seed, kind):
     img = SCAN['planks']; s = samp(img, t/1.7+seed*.137, (an*(r*.5+.07))/1.7+seed*.31); s2 = samp(SCAN['planks2'], t/1.1+.4, (an*.12+r*.6)/1.1)
     lum = s.mean(1)/max(float(img.mean()), 1e-3); lum2 = s2.mean(1)/max(float(SCAN['planks2'].mean()), 1e-3)
     pore = ss(.35, .75, vn(t*140, u*1500, v*1500, seed+2))*(.35+.65*(1-late)); ray = ss(.55, .85, vn(an*190, t*26, r*40, seed+3)); fib = vn(t*45, u*800, v*800, seed+4)
-    col = np.array((.355, .245, .150), F)*(lum**.75*lum2**.45*(1-.30*late+.09*fib)*(1-.38*pore)*(1+.16*ray)*(1+.18*vn(t*3, u*22, v*22, seed+5)))[:, None]
+    col = np.array((.535, .405, .275), F)*(lum**.60*lum2**.35*(1-.30*late+.09*fib)*(1-.32*pore)*(1+.16*ray)*(1+.18*vn(t*3, u*22, v*22, seed+5)))[:, None]
     h = .00022*late+.00012*fib-.00035*pore+.00035*(lum-1)
     end = ss(.75, .92, np.abs(d @ Nn))
     if end.any():
-        ck = ss(.965, .995, 1-np.abs(vn(an*5+r*12, r*5, t*2, seed+6)))*ss(.02, .07, r); ec = np.array((.26, .175, .105), F)*((1-.5*late)*(1-.35*ss(.3, .7, vn(u*900, v*900, t*50, seed+7)))*(1+.4*ray)*(1-.7*ck))[:, None]
+        ck = ss(.965, .995, 1-np.abs(vn(an*5+r*12, r*5, t*2, seed+6)))*ss(.02, .07, r); ec = np.array((.40, .29, .19), F)*((1-.5*late)*(1-.35*ss(.3, .7, vn(u*900, v*900, t*50, seed+7)))*(1+.4*ray)*(1-.7*ck))[:, None]
         col = col*(1-end[:, None])+ec*end[:, None]; h = h*(1-end)+(.0004*late-.0007*ck)*end
     return col.astype(F), h.astype(F)
 def shade(p, P, Nn, M, name, kind, ax):
@@ -269,7 +273,9 @@ def shade(p, P, Nn, M, name, kind, ax):
     if kind == 'flour':
         col = np.array((.80, .73, .60), F)*(1+.05*fine+.07*mid)[:, None]; bran = ss(.62, .82, speck); col = col+(np.array((.42, .29, .15), F)-col)*(bran*.75)[:, None]; h = .00025*fine+.0004*mid; ro = .93+.04*fine
     elif kind == 'dough':
-        crk = ss(.90, .99, 1-np.abs(fbm((x, y, z), (150, 150, 150), seed+53, 2))); col = np.array((.62, .50, .32), F)*(1+.10*mid+.05*fine-.28*crk+.15*vn(x*90, y*90, z*90, seed+54))[:, None]; h = .00018*fine-.0006*crk; ro = .74+.12*mid
+        ball = ss(TOP+.05, TOP+.075, z)*ss(.13, .11, np.hypot(x-.165, y-.004))
+        crk = ss(.90, .99, 1-np.abs(fbm((x, y, z), (150, 150, 150), seed+53, 2))); col = np.array((.70, .60, .42), F)*(1+.10*mid+.05*fine-.28*crk+.15*vn(x*90, y*90, z*90, seed+54))[:, None]; h = .00018*fine-.0006*crk*(1-ball); ro = .74+.12*mid-.2*ball
+        smooth = np.array((.76, .66, .47), F)*(1+.05*mid+.02*fine)[:, None]; dusty = ss(.1, .7, fbm((x, y, z), (30, 30, 30), seed+59, 4)); smooth = smooth+(np.array((.82, .76, .63), F)-smooth)*(dusty*.8)[:, None]; col = col+(smooth-col)*ball[:, None]
     else:
         col, h = wood(P, Nn, ax, p.seed+{'wood': 3, 'leg': 11, 'cleat': 23}[kind]+len(name), kind)
         if name == 'tcleat' or name == 'cleat': col = col*np.array((.72, .68, .66), F)
@@ -277,13 +283,13 @@ def shade(p, P, Nn, M, name, kind, ax):
         grey = col.mean(1, keepdims=True); big = fbm((x, y, z), (3.5, 6, 6), seed+55, 4)
         col = col+(grey*np.array((1.04, .99, .93), F)-col)*np.clip(.30+.5*big+.3*ss(.2, .9, Nn[2]), 0, .75)[:, None]      # old wood greys, unevenly
         col = col*(1+.22*big)[:, None]; ro = .70+.10*mid+.05*fine
-        hand = np.clip(pol*(.8+.4*mid), 0, 1); col = col*(1-.24*hand)[:, None]*(1+np.array((.10, .0, -.08), F)*hand[:, None]); ro = ro-.34*hand; h = h*(1-.65*hand)
-        oil = ss(.30, .65, fbm((x, y, z), (12, 16, 16), seed+56, 4))*(.6 if name.startswith('plank') or name == 'trough' else .25); col = col*(1-.28*oil)[:, None]; ro = ro-.14*oil
+        hand = np.clip(pol*(.8+.4*mid), 0, 1); col = col*(1-.17*hand)[:, None]*(1+np.array((.10, .0, -.08), F)*hand[:, None]); ro = ro-.34*hand; h = h*(1-.65*hand)
+        oil = ss(.30, .65, fbm((x, y, z), (12, 16, 16), seed+56, 4))*(.6 if name.startswith('plank') or name == 'trough' else .25); col = col*(1-.18*oil)[:, None]; ro = ro-.14*oil
         dirt = np.clip(grm*(.75+.5*mid+.25*speck), 0, 1); col = col+(np.array((.075, .055, .038), F)-col)*(dirt*.62)[:, None]; ro = ro+(.93-ro)*dirt
         col = col*(1-.5*np.clip(cav*(1+.4*mid), 0, 1))[:, None]
         past = np.clip((dg*(1.0+.8*mid+.5*speck)-.30)*2.2, 0, 1); dc = np.array((.60, .49, .32), F)*(1+.12*mid+.06*fine)[:, None]; col = col+(dc-col)*(past*.85)[:, None]; ro = ro+(.72-ro)*past; h = h+.00030*past*(1+.5*mid)
         # flour: a soft veil, grains, and what stayed in every pore and check
-        low = np.clip(-h/.0003, 0, 1); veil = np.clip(fl*(.75+.5*mid+.35*vn(x*110, y*110, z*110, seed+57))-.12, 0, 1); grain = ss(1.0-1.25*fl, 1.3-1.1*fl, vn(x*1300, y*1300, z*1300, seed+58)*.5+.5+.15*mid); k = np.clip(veil**1.7*.88+grain*.65+low*np.clip(fl*1.5+.08, 0, 1)*.75, 0, .96)
+        low = np.clip(-h/.0003, 0, 1); veil = np.clip(fl*(.9+.25*mid+.14*vn(x*110, y*110, z*110, seed+57))-.06, 0, 1); grain = ss(1.0-1.25*fl, 1.3-1.1*fl, vn(x*1300, y*1300, z*1300, seed+58)*.5+.5+.15*mid); k = np.clip(veil**1.35*.70+grain*.62+low*np.clip(fl*1.5+.08, 0, 1)*.75, 0, .96)
         col = col+(np.array((.74, .67, .54), F)*(1+.06*fine)[:, None]-col)*k[:, None]; ro = ro+(.92-ro)*k; h = h*(1-.6*ss(.5, .9, k))+.00016*grain+.00025*ss(.6, .95, k)
     return np.clip(col, 0, 1), h.astype(F), np.clip(ro, .25, 1).astype(F)
 
@@ -376,7 +382,7 @@ def run_knead(what, out):
     # daylight: one sun, open sky, beaten earth (the same light as for the mooring post)
     bpy.ops.mesh.primitive_plane_add(size=40); fl = bpy.context.object; m = bpy.data.materials.new('floor'); m.use_nodes = True; n = m.node_tree.nodes; Lk = m.node_tree.links.new; b = n['Principled BSDF']; b.inputs['Roughness'].default_value = .95; fl.data.materials.append(m)
     if os.path.exists(scans+'/clay_floor_001/diff.jpg'):
-        tc = n.new('ShaderNodeTexCoord'); mp = n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (.55,)*3; t = n.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(scans+'/clay_floor_001/diff.jpg'); Lk(tc.outputs['Object'], mp.inputs[0]); Lk(mp.outputs[0], t.inputs[0]); Lk(t.outputs[0], b.inputs['Base Color'])
+        tc = n.new('ShaderNodeTexCoord'); mp = n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (.55,)*3; t = n.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(scans+'/clay_floor_001/diff.jpg'); Lk(tc.outputs['Object'], mp.inputs[0]); Lk(mp.outputs[0], t.inputs[0]); hs = n.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = .45; hs.inputs['Value'].default_value = 1.25; Lk(t.outputs[0], hs.inputs['Color']); Lk(hs.outputs[0], b.inputs['Base Color'])
     else: b.inputs['Base Color'].default_value = (.25, .20, .15, 1)
     l = bpy.data.lights.new('s', 'SUN'); l.energy = 3.6; l.angle = .012; l.color = (1, .94, .85); o = bpy.data.objects.new('s', l); sc.collection.objects.link(o); o.rotation_euler = Vc((-.62, -.60, .72)).to_track_quat('Z', 'Y').to_euler()
     wo = bpy.data.worlds.new('w'); sc.world = wo; wo.use_nodes = True; t_ = wo.node_tree; g = t_.nodes['Background']; g.inputs[1].default_value = .75; tc = t_.nodes.new('ShaderNodeTexCoord'); sx = t_.nodes.new('ShaderNodeSeparateXYZ'); mr = t_.nodes.new('ShaderNodeMapRange'); cr = t_.nodes.new('ShaderNodeValToRGB'); mr.inputs['From Min'].default_value = -1; e = cr.color_ramp.elements; e[0].position = 0; e[0].color = (.25, .22, .18, 1); e[1].position = 1; e[1].color = (.24, .42, .80, 1)
