@@ -1,3 +1,4 @@
 # Photographs cut from their background (the only change besides size, turning level and colour balance). Source and licence:
 # side.png: Sparus aurata; licence Public domain; commons.wikimedia.org/wiki/File:Sparus_aurata_(FDA_209).jpg; Wikimedia Commons
+a7484b7c1e8dae224686f2e420ad670ec1c357a0d2c18d619332373ef714fc38  source/side.png
 cd50414dbc8b423bd9265baa62a57215f0424d8a5c0804cd9a65f5781a12e3a4  source/side.png

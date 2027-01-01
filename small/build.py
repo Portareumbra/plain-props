@@ -177,11 +177,11 @@ def insect(name, far=False):
     col = A[int(head[1]+half*1.5), int(head[0]), :3]
     dark = mat(name+'_limb', col=tuple(float(x) for x in (col*.25)), rough=.6)
     if not far:
-        random.seed(5); hv=[]; hf=[]; hu=[]; LL = hw*(.75 if moth else .9)
-        for i in range(3500 if moth else 2000):
+        random.seed(5); hv=[]; hf=[]; hu=[]; LL = hw*(.28 if moth else .9)
+        for i in range(6000 if moth else 2000):
             t = random.uniform(.03, .93 if moth else .8); ang = random.uniform(0, 6.283); r = np.interp(t, [p[0] for p in prof], [p[1] for p in prof])*hw
             p = V((xh-t*L, r*math.cos(ang), r*.9*math.sin(ang)+droop(t))); dr = V((-random.uniform(.5,1.4), math.cos(ang), math.sin(ang))).normalized()
-            side = dr.orthogonal().normalized()*hw*.022; k = len(hv); hv += [p-side, p+side, p+dr*LL*random.uniform(.4,1)*(1 if t < .55 else .55)]
+            side = dr.orthogonal().normalized()*hw*(.012 if moth else .022); k = len(hv); hv += [p-side, p+side, p+dr*LL*random.uniform(.4,1)*(1 if t < .55 else .55)]
             hf.append((k,k+1,k+2)); hu += [buv(p)]*3
         c.mesh(hv, hf, bt, 'root', hu, smooth=False)
     # antennae (half as thick as round 1) and legs
@@ -193,8 +193,9 @@ def insect(name, far=False):
         c.tube(path, rad, dark, sides=3 if far else 6)
         if far: continue
         for x, dx, reach in ((xh-.22*L, .16, .8), (xh-.32*L, .02, 1.), (xh-.42*L, -.2, 1.05)):
-            h0 = V((x, s_*hw*.45, -hw*.6))
+            h0 = V((x, s_*hw*.45, -hw*.6)); reach *= .6 if moth else 1
             knee = h0 + V((dx*L*.35, s_*hw*1.5*reach, -hw*.4)); ankle = h0 + V((dx*L*.75, s_*hw*1.9*reach, -hw*2.3)); foot = ankle + V((dx*L*.25, s_*hw*.5, -hw*.25))
+            knee.z *= (.75 if moth else 1); ankle.z *= (.65 if moth else 1); foot.z *= (.65 if moth else 1)
             c.tube([h0, knee, ankle, foot], [.00022, .00016, .0001, .00006], dark, 'leg_'+('L' if s_ > 0 else 'R'), sides=5)
     zf = -hw*3.1
     bones = [('root', (xt,0,0), (xh,0,0), None)]
@@ -228,7 +229,7 @@ def insect(name, far=False):
         th = ang[fr]; lag = ang[(fr-1) % N]; vel = (ang[fr]-ang[(fr-2) % N])/2
         bob = 0 if moth else -span*.10*math.sin(math.radians((ang[(fr-2)%N]-14)))*.8
         if moth: bob = span*.02*math.sin(fr*2*math.pi/20)
-        return pose(th, lag*.85, bob, (4 if moth else -vel*.35), 35)
+        return pose(th, lag*.85, bob, (4 if moth else -vel*.35), 75 if moth else 35)
     c.action('fly', N, fly)
     def rest_(fr):
         t = fr/90
@@ -250,7 +251,7 @@ def fish(name, far=False):
     ex, ez = s['eye'][0]; er = s['eye_r']; gx, gz = s['gill']; mx, mz = s['mouth']
     nm = None if far else image(name+'_n', normals(A, 3.5), True)
     rgb = A.copy(); rgb[:,:,3] = 1
-    skin = mat(name+'_skin', image(name+'_skin', rgb[::2,::2] if far else rgb), rough=.24, metal=.38, coat=.6, bump=nm, glow=.02)
+    skin = mat(name+'_skin', image(name+'_skin', rgb[::2,::2] if far else rgb), rough=.36, metal=.32, coat=.22, bump=nm, glow=.02)
     uvp = lambda px, pz: (px/W, 1-pz/H)
     def half_w(px):
         u = (x1-px)/(x1-x0)       # 0 snout, 1 tail root
@@ -313,30 +314,19 @@ def fish(name, far=False):
             xa, ya = min(x_+step, W-1), min(y0+step, H-1)
             if (fin[y0:ya+1, x_:xa+1, 3] > .04).any(): faces.append((vert(x_,y0), vert(x_,ya), vert(xa,ya), vert(xa,y0)))
     c.mesh(verts, faces, fm, weight, uv)
-    # pectoral fins: a soft leaf behind each gill cover, skin of the tail membrane
-    q = gx - (x1-x0)*.05; zp = cz + (fbot(q)-cz)*.35; Lp = (x1-x0)*.17
-    tu = uvp(float(xs.min())+(x0-xs.min())*.6, ry)
-    pm = mat(name+'_pec', image(name+'_pec', np.full((4,4,4), (*np.clip(A[int(ry), int(x0-(x0-xs.min())*.4), :3]*1.15,0,1), .5), np.float32)), rough=.25, alpha=True, coat=.5)
-    for sd in (-1,1):
-        base = p3(q, zp, sd*(half_w(q)*.98)); pts = [base]; K = 9
-        for i in range(K):
-            t = i/(K-1); ang = math.radians(-32 + 42*t); ln = Lp*sc*(.65+.35*math.sin(math.pi*t*.9))
-            pts.append(base + V((-math.cos(ang)*ln, sd*ln*.34, math.sin(ang)*ln)))
-        c.mesh(pts, [(0,i,i+1) for i in range(1,K)], pm, ('pec_R' if sd < 0 else 'pec_L') if not far else weight, [tu]*len(pts))
     if not far:
         # the eye: a dome set in its socket, the photograph's own iris and pupil, a thin metal ring
-        eyem = mat(name+'_eyeball', image(name+'_skin2', rgb), rough=.04, coat=1, glow=.03)
-        ring = mat(name+'_ring', col=(.55,.47,.28), metal=1, rough=.25)
+        eyem = mat(name+'_eyeball', image(name+'_skin2', rgb), rough=.08, coat=.6, glow=.03)
+        ring = mat(name+'_ring', col=(.22,.2,.15), metal=.9, rough=.35)
         euv = lambda p: uvp(p.x/sc+cx, cz-p.z/sc)
         w = half_w(ex); zr = (ez-(ftop(ex)+fbot(ex))/2)/((fbot(ex)-ftop(ex))/2); ys_ = w*max(.15, 1-abs(zr)**2.4)**.5
-        R = er*sc
+        R = er*sc*.9
         for sd in (-1,1):
             base = p3(ex, ez, sd*(ys_-R*.5))
             rr = [[base + V((R*f_*math.cos(k*math.pi/12), sd*R*.7*math.sqrt(max(0,1-f_*f_*.8)), R*f_*math.sin(k*math.pi/12))) for k in range(24)] for f_ in (1,.85,.6,.35,.08)]
             c.loft(rr, eyem, 's0', euv)
-            c.tube([base + V((R*1.04*math.cos(k*math.pi/12), sd*R*.38, R*1.04*math.sin(k*math.pi/12))) for k in range(25)], [R*.09]*25, ring, 's0')
+            c.tube([base + V((R*1.04*math.cos(k*math.pi/12), sd*R*.38, R*1.04*math.sin(k*math.pi/12))) for k in range(25)], [R*.045]*25, ring, 's0')
     bones = [(f's{i}', (heads[i],0,0), (heads[i+1],0,0), f's{i-1}' if i else None) for i in range(nb)]
-    if not far: bones += [(f'pec_{n_}', p3(q, zp, sd*half_w(q)), p3(q-Lp, zp, sd*half_w(q)*1.5), 's1') for sd, n_ in ((-1,'R'),(1,'L'))]
     c.finish(bones)
     Lm = sp['length']
     def wave(fr, N, amp=1., bend=0., yaw=0.):
@@ -350,14 +340,14 @@ def fish(name, far=False):
             head_ang = math.degrees(math.atan(slope)) + bend*(u-.2)
             P[f's{i}'] = (Q(Z, head_ang-prev + (yaw if i == 0 else 0)), None); prev = head_ang
         P['s0'] = (P['s0'][0], (0, Lm*.012*amp*math.sin(2*math.pi*fr/N), 0))
-        if not far:
-            for sd, n_ in ((-1,'R'),(1,'L')): P['pec_'+n_] = (Q(Z, sd*(8+14*math.sin(2*math.pi*fr/N*2+sd))), None)
         return P
     N = 24
     c.action('swim', N, lambda fr: wave(fr, N))
     def turn(fr):
         t = fr/60; e = .5-.5*math.cos(math.pi*min(1, max(0, (t-.2)/.5)))
-        return wave(fr % N, N, .8, 55*math.sin(math.pi*min(1,max(0,(t-.12)/.6))), 110*e)
+        P = wave(fr % N, N, .8, 55*math.sin(math.pi*min(1,max(0,(t-.12)/.6))), 110*e)
+        mid = V((-Lm*.45, 0, 0)); d_ = mid - Q(Z, 110*e)@mid + V((0, 0, 0))
+        P['s0'] = (P['s0'][0], tuple(d_ + V(P['s0'][1]))); return P
     c.action('turn', 60, turn)
     return c
 
@@ -393,14 +383,14 @@ def single():
     main = 'swim' if kind == 'fish' else 'fly'
     if kind == 'fish':
         c.use(main)
-        shoot(co, f'{OUT}/{C}_near.png', (0,-1,.06), dd, 900, 600, 900*3.1, (-size*.02,0,0), 48)
+        shoot(co, f'{OUT}/{C}_near.png', (0,-1,.06), dd, 900, 600, 900*3.1, (-size*.09,0,0), 48)
         shoot(co, f'{OUT}/{C}_near2.png', (.75,-.65,.25), dd, 900, 600, 900*3.1, (0,0,0), 48)
         shoot(co, f'{OUT}/{C}_head.png', (.35,-1,.08), size*1.2, 700, 700, 700*3.0, (size*.28,0,0), 48)
         view = (.15,-1,.1)
     else:
         c.use('rest')
         shoot(co, f'{OUT}/{C}_near.png', (-.001,0,1), dd, 800, 800, F, (0,0,0), 48, 0)
-        shoot(co, f'{OUT}/{C}_near2.png', (.35,-.55,.76), dd, 800, 800, F, (0,0,0), 48, 5)
+        shoot(co, f'{OUT}/{C}_near2.png', (.35,-.55,.76), dd*1.2, 800, 800, F, (0,0,0), 48, 5)
         shoot(co, f'{OUT}/{C}_head.png', (.6,-.7,.35), size*1.1, 700, 700, 700*2.6, (size*.1,0,0), 48, 5)
         shoot(co, f'{OUT}/{C}_under.png', (.1,-1,.05), dd, 800, 800, F, (0,0,size*.1), 48, 40)
         view = (.35,-.55,.76)
@@ -461,8 +451,8 @@ def meadow():
     for j, k in enumerate(kinds):
         c = insect(k)
         def place(i, a, j=j):
-            flyers.append((a, V((random.uniform(-.45,.45), random.uniform(-.15,.55), random.uniform(-.1,.2))), random.uniform(0,6.28), random.choice((-1,1))*random.uniform(.5,1.1), random.uniform(.08,.22), k))
-        copies(c, 2 if k != 'machaon' else 3, 'fly', place); c.arm.hide_render = True
+            flyers.append((a, V((random.uniform(-.24,.24), random.uniform(-.08,.22), random.uniform(-.08,.09))), random.uniform(0,6.28), random.choice((-1,1))*random.uniform(.5,1.1), random.uniform(.03,.09), k))
+        copies(c, 2 if k != 'machaon' else 4, 'fly', place); c.arm.hide_render = True
     for f in range(120):
         t = f/30
         for a, p, ph, w, r, k in flyers:
@@ -470,7 +460,7 @@ def meadow():
             a.location = p + V((r*math.cos(q), r*math.sin(q), .04*math.sin(q*2.3+ph)))
             a.rotation_euler = (0, 0, q + math.copysign(math.pi/2, w)); a.keyframe_insert('location', frame=f); a.keyframe_insert('rotation_euler', frame=f)
     fd = f'{OUT}/film_meadow'; os.makedirs(fd, exist_ok=True)
-    for f in range(120 if FILM else 1): shoot(co, f'{fd}/{f:03d}.jpg', (0,-1,.42), 1.25, 854, 480, 854*1.35, (0,.1,-.07), 8, f)
+    for f in range(120 if FILM else 1): shoot(co, f'{fd}/{f:03d}.jpg', (0,-1,.42), .75, 854, 480, 854*1.35, (0,.04,-.04), 8, f)
 def shoal():
     random.seed(9); co = scene((.015,.11,.16), 1.4); c = fish('sardine'); far = fish('sardine', True); c.obj.hide_render = True
     swim = []
@@ -484,6 +474,6 @@ def shoal():
             a.location = (x, p.y + .12*math.sin(x*2.2), p.z + .015*math.sin(ph+t*2)); a.rotation_euler = (0, 0, math.atan(.264*math.cos(x*2.2)))
             a.keyframe_insert('location', frame=f); a.keyframe_insert('rotation_euler', frame=f)
     fd = f'{OUT}/film_shoal'; os.makedirs(fd, exist_ok=True)
-    for f in range(120 if FILM else 1): shoot(co, f'{fd}/{f:03d}.jpg', (0,-1,.15), 1.7, 960, 540, 960*1.25, (0,.1,0), 10, f)
+    for f in range(120 if FILM else 1): shoot(co, f'{fd}/{f:03d}.jpg', (0,-1,.15), 1.1, 960, 540, 960*1.25, (0,.1,0), 10, f)
 {'meadow': meadow, 'shoal': shoal}.get(C, single)()
 print('DONE', C)
