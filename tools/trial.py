@@ -2,6 +2,7 @@
 Needs Blender on the path as `blender`, or BLENDER. `baked` in the place of step: the same for the finished model that lies in the folder. The places of the near pictures stand in fine/trial.txt: piece height c:azimuth,elevation,x,y,z d:... (x y z = share of the box)"""
 import sys, os, math, json, subprocess, runpy
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if sys.argv[1].startswith('bread_'): sys.exit(subprocess.call(['bash', 'setup/run.sh', 'fine/loaf.py', sys.argv[1], sys.argv[2]], cwd=R))
 if sys.argv[1].startswith('knead_'): sys.exit(subprocess.call(['bash', 'setup/run.sh', 'fine/trough.py', sys.argv[1], sys.argv[2]], cwd=R)) # a piece with its own maker
 def line(piece): return next(l.split() for l in open(os.path.join(R, 'fine', 'trial.txt')) if l.split()[:1] == [piece.partition('_')[0]])
 def inside(what, piece, out):

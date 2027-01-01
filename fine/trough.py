@@ -21,6 +21,8 @@ def parts():
     return B.P
 
 
+
+
 # ==================== the kneading trough on its table ====================
 # A second trough, apart from the feeding one above: python fine/trough.py knead_<what> <out folder>  (run with Blender's Python; see tools/trial.py)
 #   knead_try_a .. f : one wear try, maps 4096, two pictures.   knead_pic_<view> : maps 8192, one picture.   knead_glb : maps 8192, the model.
@@ -162,15 +164,41 @@ def scraper(X, Y, Z):
     c, s = math.cos(.45), math.sin(.45); x = (X+.27)*c+(Y-.005)*s; y = -(X+.27)*s+(Y-.005)*c; z = Z-TOP-.066-.06*x
     d = smax(smax(np.hypot(x*.75, y+.015)-.058, -y-.012, .006), np.abs(z)-(.0022+.0065*ss(.0, .035, y)), .002); return smin(d, box(x, y, z, (.075, .022, .003), (.035, .011, .007), .006), .01)
 def f_scraper(X, Y, Z, vox): return scraper(X, Y, Z)
+# round 4: flour lies in the hollow (floor or heap, whichever is higher), a heap to one end, thin dust elsewhere, finger drags where dough was pulled
+FLOURS = dict(a=(1.0, 1.0, 1.0), b=(1.35, .8, 1.2), c=(.85, 1.35, .9))      # heap, spread of the thin layer, depth of the drags
+FVAR = 'a'
+FLOOR = .0482
+def drags(X, Y):
+    "four finger tracks from the lump towards the middle; returns (cut, raised sides)"
+    cut = X*0; side = X*0
+    for i, (x0, y0, x1, y1, bow, w) in enumerate(((.085, -.052, -.085, -.030, .016, .0085), (.078, -.026, -.125, .002, .020, .0095), (.080, .004, -.105, .030, .015, .0090), (.092, .032, -.055, .058, .010, .0072))):
+        t = np.clip((x0-X)/(x0-x1), 0, 1); yc = y0+(y1-y0)*t+bow*np.sin(math.pi*t)+.0025*vn(X*55, X*0, X*0, 170+i); d = np.hypot(Y-yc, np.maximum(np.maximum(X-x0, x1-X), 0))
+        wt = w*(1-.35*t)+.0012*vn(X*120, Y*120, X*0, 180+i); cut = np.maximum(cut, np.exp(-(d/wt)**4)*(1-.45*t*t)); side = np.maximum(side, np.exp(-((d-wt*1.35)/(wt*.38))**2)*(1-.4*t))
+        side = np.maximum(side, 1.6*np.exp(-((X-x1+.004)**2+(Y-(y1+bow*0))**2)/.00007))          # pushed up where the finger left off
+    return cut, side*(1-cut)
 def flour_h(p, X, Y):
-    h = .0565+.008*p.flour*np.exp(-((X-.17)/.20)**2-((Y+.01)/.09)**2)*3+.004*fbm((X, Y, X*0), (11, 11, 1), p.seed+61)+.0012*fbm((X, Y, X*0), (60, 60, 1), p.seed+62, 2)
-    h -= .017*np.exp(-((X-.13)**2+(Y+.015)**2)/.0016)+.011*np.exp(-((X-.24)**2+(Y-.035)**2)/.0009)        # two hollows of a fist
-    rr = np.hypot(X-.15, (Y-.004)*1.3); h += .0045*np.exp(-((rr-.135)/.016)**2)-.0035*np.exp(-((rr-.108)/.012)**2)+.0028*np.sin(np.hypot(X+.18, Y+.06)*190)*np.exp(-((X+.17)/.09)**2)   # the ridge round the lump, strokes of the knife
-    return h+.018*(p.flour-1)*ss(0, .5, X)-.0055*ss(-.08, -.34, X)+.004*fbm((X, Y, X*0), (28, 28, 1), p.seed+63, 3)
+    heap, spread, dd = FLOURS[FVAR]; O = X*0
+    warp = .030*fbm((X, Y, O), (17, 17, 1), p.seed+64, 3); xx = X+warp; yy = Y+.8*.030*fbm((X, Y, O), (19, 19, 1), p.seed+65, 3)
+    thin = np.exp(-(((xx-.04)/(.20*spread))**4+((yy-.005)/(.098*spread))**4)); patch = fbm((X, Y, O), (24, 24, 1), p.seed+61, 4)
+    h = .0430+.0105*thin+.0085*patch
+    big = np.exp(-(((xx-.315)/.085)**2+((yy-.030)/.078)**2))+.55*np.exp(-(((xx-.262)/.050)**2+((yy+.055)/.045)**2))+.45*np.exp(-(((xx-.37)/.05)**2+((yy+.02)/.085)**2))
+    h = h+.036*heap*big*(1+.22*fbm((X, Y, O), (34, 34, 1), p.seed+66, 3))
+    h = np.maximum(h, .0600*np.exp(-(((xx+.275)/.085)**4+((yy+.01)/.062)**4))+.004*patch)        # what the knife lies in
+    cut, side = drags(X, Y); h = h-.0085*dd*cut+.0036*dd*side*ss(.046, .052, h)
+    h -= .010*np.exp(-((X-.275)**2+(Y-.01)**2)/.0007)*heap                                      # a hand took a fistful from the heap
+    g = vn(X*330, Y*330, O, p.seed+67); g2 = vn(X*105, Y*105, O, p.seed+68)
+    return h+.0011*fbm((X, Y, O), (75, 75, 1), p.seed+62, 2)+.0013*ss(.35, .8, g)+.0022*ss(.45, .8, g2)
 def f_flour(p):
     def sdf(X, Y, Z, vox):
-        d = np.maximum(trough_cav(X, Y, Z)+.0004, Z-TOP-flour_h(p, X, Y)); return smax(d, -scraper(X, Y, Z), .004) if True else d
+        d = np.maximum(trough_cav(X, Y, Z)-.0035, Z-TOP-flour_h(p, X, Y)); return smax(d, -scraper(X, Y, Z), .004)
     return sdf
+def tears(x, y, z):
+    "short tears in the skin of the dough, 0..1"
+    out = x*0
+    for i, (cx, cy, cz, ax, ay, L, w) in enumerate(((.125, -.052, .100, 1, .55, .022, .0028), (.100, .022, .098, .25, 1, .018, .0024), (.190, -.038, .110, 1, -.35, .014, .0020), (.078, -.016, .072, .4, 1, .020, .0032), (.215, .020, .095, -.5, 1, .012, .0018))):
+        n = math.hypot(ax, ay); ux, uy = ax/n, ay/n; a = (x-cx)*ux+(y-cy)*uy; b = -(x-cx)*uy+(y-cy)*ux+.0028*vn(x*260, y*260, z*260, 190+i)
+        out = np.maximum(out, np.exp(-(b/(w*np.clip(1-(a/L)**2, .02, 1)))**2)*ss(1.05, .8, np.abs(a)/L)*ss(.036, .022, np.abs(z-TOP-cz)))
+    return out
 def f_dough(p):
     "what dried: lumps in the corners, a strip in the joint of the table, crumbs"
     r = np.random.default_rng(p.seed+70); B = []
@@ -190,6 +218,8 @@ def f_dough(p):
         q = (np.sqrt(((X-.150)/.105)**2+((Y-.004)/.082)**2+((Z-TOP-.066)/.052)**2)-1)*.055
         q = smax(q, -(np.sqrt((X-.165)**2+(Y-.006)**2+(Z-TOP-.140)**2)-.034), .016); q = smin(q, (np.sqrt(((X-.225)/1.4)**2+(Y+.035)**2+((Z-TOP-.068)*1.5)**2)-.035), .018)
         q += .0045*np.exp(-((Y-.012-.35*(X-.15)-.012*np.sin(X*60))/.006)**2)*ss(TOP+.07, TOP+.10, Z)
+        tail = (np.sqrt(((X-.078)/.050)**2+((Y+.006+.10*(X-.078))/(.017+.22*np.clip(X-.05, 0, .06)))**2+((Z-TOP-.058)/.016)**2)-1)*.014
+        q = smin(q, tail+.0025*fbm((X, Y, Z), (60, 140, 140), p.seed+74, 2), .020); q += .0050*tears(X, Y, Z)
         q = np.maximum(q+.004*fbm((X, Y, Z), (24, 24, 24), p.seed+73, 3), trough_cav(X, Y, Z)+.002); return np.minimum(d, q)
     return sdf
 
@@ -233,7 +263,8 @@ def masks(p, name, kind, V, N):
     cav = trough_cav(x, y, z); o = trough_outer(p, x, y, z)
     if name == 'trough':
         inn = ss(.012, .002, cav); low = ss(TOP+.125, TOP+.062, z)
-        m[:, 0] = p.flour*np.clip(inn*(low*.95+.22+.35*nz)*ss(-.2, .5, up_+.4*n2)+inn*ss(.4, .9, n2+low*.5)*.5 + (1-inn)*ss(.55, .95, up_)*ss(-.2, .5, nz)*.55 + (1-inn)*ss(.1, .8, nz+n2*.6-.35)*.35, 0, 1)
+        near = ss(-.0090, .0005, flour_h(p, x, y)-np.maximum(z-TOP, FLOOR))*low; dust = ss(-.05, .55, fbm(P, (13, 19, 19), p.seed+120, 4))*.30+.07+.16*ss(.1, .6, n2)
+        m[:, 0] = p.flour*np.clip(inn*(near*.80+dust*(.45+.55*low))*ss(-.2, .5, up_+.4*n2)+inn*ss(.5, .95, n2+low*.4)*.22 + (1-inn)*ss(.55, .95, up_)*ss(-.2, .5, nz)*.55 + (1-inn)*ss(.1, .8, nz+n2*.6-.35)*.35, 0, 1)
         m[:, 1] = np.clip(inn*ss(.12, .55, fbm(P, (16, 16, 30), p.seed+103, 4)-(z-TOP-.085)*5)+.6*ss(.35, .6, nz)*ss(TOP+.08, TOP+.17, z)*(1-inn), 0, 1)
         m[:, 2] = np.clip(ss(TOP+H_-.035, TOP+H_-.006, z)*(.55+.45*np.exp(-(x/.28)**2))+ss(L_/2-.02, L_/2+.04, np.abs(x))*.8, 0, 1)
         m[:, 3] = np.clip((1-inn)*(ss(TOP+.07, TOP+.005, z)*.8+.35*ss(-.1, .6, nz)), 0, 1)
@@ -272,11 +303,15 @@ def shade(p, P, Nn, M, name, kind, ax):
     fine = vn(x*900, y*900, z*900, seed+50); speck = vn(x*320, y*320, z*320, seed+51); mid = fbm((x, y, z), (38, 38, 38), seed+52, 3)
     fl, dg, pol, grm, cav, raw, sil = M.T
     if kind == 'flour':
-        col = np.array((.775, .705, .575), F)*(1+.05*fine+.07*mid)[:, None]; bran = ss(.74, .90, speck); col = col+(np.array((.50, .37, .21), F)-col)*(bran*.6)[:, None]; h = .00025*fine+.0004*mid; ro = .93+.04*fine
+        col = np.array((.800, .738, .612), F)*(1+.06*fine+.06*mid+.07*vn(x*130, y*130, z*130, seed+61))[:, None]; bran = ss(.72, .90, speck); col = col+(np.array((.52, .39, .22), F)-col)*(bran*.65)[:, None]; h = .00045*fine+.0005*mid+.00035*speck; ro = .95+.04*fine
+        thick = z-TOP-FLOOR; gr = .5*vn(x*620, y*620, z*620, seed+62)+.35*vn(x*210, y*210, z*210, seed+63)+.3*fbm((x, y, z), (55, 55, 55), seed+64, 3)
+        thin = np.clip(ss(.0058, .0002, thick)*(.75+1.4*gr), 0, .92); col = col+(np.array((.47, .345, .215), F)*(1+.25*vn(x*60, y*700, z*700, seed+65))[:, None]-col)*thin[:, None]      # dust: the board shows between the grains
     elif kind == 'dough':
         ball = ss(TOP+.05, TOP+.075, z)*ss(.13, .11, np.hypot(x-.165, y-.004))
-        crk = ss(.90, .99, 1-np.abs(fbm((x, y, z), (150, 150, 150), seed+53, 2))); col = np.array((.70, .60, .42), F)*(1+.10*mid+.05*fine-.28*crk+.15*vn(x*90, y*90, z*90, seed+54))[:, None]; h = .00018*fine-.0006*crk*(1-ball); ro = .74+.12*mid-.2*ball
-        smooth = np.array((.76, .645, .445), F)*(1+.05*mid+.02*fine)[:, None]; dusty = ss(.1, .7, fbm((x, y, z), (30, 30, 30), seed+59, 4)); smooth = smooth+(np.array((.82, .76, .63), F)-smooth)*(dusty*.8)[:, None]; col = col+(smooth-col)*ball[:, None]
+        crk = ss(.90, .99, 1-np.abs(fbm((x, y, z), (150, 150, 150), seed+53, 2))); col = np.array((.70, .60, .42), F)*(1+.10*mid+.05*fine-.28*crk+.15*vn(x*90, y*90, z*90, seed+54))[:, None]; h = .00018*fine-.0006*crk*(1-ball); ro = .74+.12*mid
+        smooth = np.array((.76, .645, .445), F)*(1+.05*mid+.02*fine)[:, None]; dusty = ss(.1, .7, fbm((x, y, z), (30, 30, 30), seed+59, 4)); smooth = smooth+(np.array((.82, .76, .63), F)-smooth)*(dusty*.8)[:, None]; tr = tears(x, y, z)*ball; smooth = smooth+(np.array((.70, .555, .33), F)*(1+.22*vn(x*500, y*160, z*500, seed+66))[:, None]-smooth)*ss(.2, .8, tr)[:, None]
+        fl_ = np.clip(ss(.45, .97, Nn[2])*(.35+1.2*ss(-.35, .5, fbm((x, y, z), (26, 26, 26), seed+67, 4)))+.9*ss(.55, .85, vn(x*700, y*700, z*700, seed+68)+.25*mid)*ss(0, .6, Nn[2]), 0, .93)*(1-.8*tr)
+        smooth = smooth+(np.array((.83, .775, .655), F)*(1+.06*fine)[:, None]-smooth)*fl_[:, None]; col = col+(smooth-col)*ball[:, None]; ro = ro*(1-ball)+(.80+.16*fl_+.05*mid-.18*tr)*ball; h = h+ball*(.00022*speck*fl_+.00035*mid)
     else:
         col, h = wood(P, Nn, ax, p.seed+{'wood': 3, 'leg': 11, 'cleat': 23}[kind]+len(name), kind)
         if name == 'tcleat' or name == 'cleat': col = col*np.array((.72, .68, .66), F)
@@ -351,7 +386,8 @@ def save(a, path, q=92):
 def run_knead(what, out):
     import bpy
     from mathutils import Vector as Vc
-    os.makedirs(out, exist_ok=True); w = what.split('_'); mode = w[1]; var = w[2] if mode == 'try' else KNEAD_BEST; p = Piece(var); full = mode != 'try'
+    os.makedirs(out, exist_ok=True); global FVAR
+    w = what.split('_'); mode = w[1]; var = w[2] if mode == 'try' else KNEAD_BEST; p = Piece(var); full = mode not in ('try', 'flour'); FVAR = w[2] if mode == 'flour' else KNEAD_FLOUR
     scans = os.environ.get('PROPS_SCANS', '/tmp/scans'); SCAN['planks'] = load(scans+'/weathered_brown_planks/diff.jpg'); SCAN['planks2'] = load(scans+'/wood_planks/diff.jpg')
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; groups = {}
     for name, sdf, lo, hi, vox, tag, ax, kind in parts_knead(p, True):
@@ -393,11 +429,12 @@ def run_knead(what, out):
     cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; cam.clip_start = .01
     C = dict(whole=(18, 20, (0, 0, .45), 3.0, 40), one=(32, 36, (.12, 0, .70), 1.05, 46), inside=(-8, 58, (.10, 0, .70), .95, 46), end=(68, 24, (.52, 0, .74), .75, 46), under=(-35, 8, (-.30, 0, .42), 1.6, 46), top=(0, 82, (0, 0, .70), 1.9, 46),
              near_rim=(5, 34, (.04, -.21, .80), .32, 50), near_dough=(-25, 55, (.28, .03, .70), .36, 50), near_table=(-38, 40, (-.62, -.22, .64), .34, 50), near_leg=(38, 16, (.68, -.22, .56), .36, 50), near_end=(76, 20, (.55, .02, .77), .32, 50))
-    views = ['whole', 'one'] if mode == 'try' else [what[len('knead_pic_'):]] if mode == 'pic' else ['one']
+    views = ['one', 'inside', 'near_dough'] if mode == 'flour' else ['whole', 'one'] if mode == 'try' else [what[len('knead_pic_'):]] if mode == 'pic' else ['one']
     for v in views:
         az, el, t, dist, fov = C[v]; az, el = math.radians(az), math.radians(el); d = Vc((math.sin(az)*math.cos(el), -math.cos(az)*math.cos(el), math.sin(el))); co.location = Vc(t)+d*dist; co.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); cam.angle = math.radians(fov)
         r.resolution_x = r.resolution_y = 1600 if full else 1000; r.image_settings.file_format = 'JPEG'; r.image_settings.quality = 94; r.filepath = f'{out}/{what}_{v}.jpg'; bpy.ops.render.render(write_still=True); log('PICTURE', v)
     for f in os.listdir(out):                          # only pictures and the model leave the machine
         if f.endswith(('_c.jpg', '_n.jpg', '_r.jpg')): os.remove(os.path.join(out, f))
 KNEAD_BEST = 'a'
+KNEAD_FLOUR = 'a'
 if __name__ == '__main__': run_knead(sys.argv[1], sys.argv[2])
