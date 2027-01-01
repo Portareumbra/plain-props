@@ -163,10 +163,10 @@ def scraper(X, Y, Z):
     d = smax(smax(np.hypot(x*.75, y+.015)-.058, -y-.012, .006), np.abs(z)-(.0022+.0065*ss(.0, .035, y)), .002); return smin(d, box(x, y, z, (.075, .022, .003), (.035, .011, .007), .006), .01)
 def f_scraper(X, Y, Z, vox): return scraper(X, Y, Z)
 def flour_h(p, X, Y):
-    h = .052+.008*p.flour*np.exp(-((X-.17)/.20)**2-((Y+.01)/.09)**2)*3+.004*fbm((X, Y, X*0), (11, 11, 1), p.seed+61)+.0012*fbm((X, Y, X*0), (60, 60, 1), p.seed+62, 2)
+    h = .0565+.008*p.flour*np.exp(-((X-.17)/.20)**2-((Y+.01)/.09)**2)*3+.004*fbm((X, Y, X*0), (11, 11, 1), p.seed+61)+.0012*fbm((X, Y, X*0), (60, 60, 1), p.seed+62, 2)
     h -= .017*np.exp(-((X-.13)**2+(Y+.015)**2)/.0016)+.011*np.exp(-((X-.24)**2+(Y-.035)**2)/.0009)        # two hollows of a fist
     rr = np.hypot(X-.15, (Y-.004)*1.3); h += .0045*np.exp(-((rr-.135)/.016)**2)-.0035*np.exp(-((rr-.108)/.012)**2)+.0028*np.sin(np.hypot(X+.18, Y+.06)*190)*np.exp(-((X+.17)/.09)**2)   # the ridge round the lump, strokes of the knife
-    return h+.018*(p.flour-1)*ss(0, .5, X)-.014*ss(-.08, -.34, X)+.006*fbm((X, Y, X*0), (28, 28, 1), p.seed+63, 3)
+    return h+.018*(p.flour-1)*ss(0, .5, X)-.0055*ss(-.08, -.34, X)+.004*fbm((X, Y, X*0), (28, 28, 1), p.seed+63, 3)
 def f_flour(p):
     def sdf(X, Y, Z, vox):
         d = np.maximum(trough_cav(X, Y, Z)+.0004, Z-TOP-flour_h(p, X, Y)); return smax(d, -scraper(X, Y, Z), .004) if True else d
@@ -177,7 +177,7 @@ def f_dough(p):
     for i in range(34):                      # crusts on the walls just above the flour and in the four corners
         x = r.choice((-1, 1))*r.uniform(.30, .43) if i % 2 else r.uniform(-.40, .40); y = r.choice((-1, 1))*r.uniform(.11, .175); z = TOP+r.uniform(.058, .112); B.append((x, y, z, r.uniform(.006, .021), r.uniform(.001, .007), 1))
     for i in range(46):                      # crumbs and pats on the table
-        x = r.uniform(-.70, .70); y = r.choice((-1, 1))*r.uniform(.225, .285); B.append((x, y, TOP-.0004, r.uniform(.002, .011)*(1.9 if i < 5 else 1), r.uniform(.0018, .004), 0))
+        x = r.uniform(-.70, .70); y = r.choice((-1, 1))*r.uniform(.225, .285); B.append((x, y, TOP-.0004, r.uniform(.002, .011)*(1.9 if i < 5 else 1), r.uniform(.0009, .0024), 0))
     def sdf(X, Y, Z, vox):
         d = np.full(X.shape, .05, F); x0, x1 = X.min(), X.max()
         for x, y, z, rx, rz, wall in B:
@@ -189,6 +189,7 @@ def f_dough(p):
         near = np.abs(d) < .008; d[near] += .0012*fbm((X[near], Y[near], Z[near]), (130, 130, 130), p.seed+72)
         q = (np.sqrt(((X-.150)/.105)**2+((Y-.004)/.082)**2+((Z-TOP-.066)/.052)**2)-1)*.055
         q = smax(q, -(np.sqrt((X-.165)**2+(Y-.006)**2+(Z-TOP-.140)**2)-.034), .016); q = smin(q, (np.sqrt(((X-.225)/1.4)**2+(Y+.035)**2+((Z-TOP-.068)*1.5)**2)-.035), .018)
+        q += .0045*np.exp(-((Y-.012-.35*(X-.15)-.012*np.sin(X*60))/.006)**2)*ss(TOP+.07, TOP+.10, Z)
         q = np.maximum(q+.004*fbm((X, Y, Z), (24, 24, 24), p.seed+73, 3), trough_cav(X, Y, Z)+.002); return np.minimum(d, q)
     return sdf
 
@@ -241,12 +242,12 @@ def masks(p, name, kind, V, N):
         top = ss(TOP-.006, TOP-.001, z)*ss(.5, .9, N[:, 2]); under = ss(.0, -.6, N[:, 2]); foot = ss(.07, -.004, o)
         dust = np.clip(.34+.55*fbm(P, (3, 4, 4), p.seed+104, 3)+.12*n2, 0, 1); ring = np.exp(-((o-.028-.02*nz)/.022)**2)
         m[:, 0] = p.flour*top*np.clip(dust*.46+ring*.34*ss(-.4, .5, n2), 0, 1)
-        m[:, 1] = top*ss(.42, .70, fbm(P, (11, 14, 14), p.seed+105, 4))*.8
+        m[:, 1] = top*ss(.55, .85, fbm(P, (13, 30, 30), p.seed+105, 4))*.42
         m[:, 2] = np.clip(ss(.20, .30, np.abs(y))*ss(TOP-.03, TOP, z)+ss(.69, .75, np.abs(x))*ss(TOP-.02, TOP, z)*.7, 0, 1)
         m[:, 3] = np.clip(under*.8+(1-top)*(.35+.4*nz)+top*ss(.25, .7, fbm(P, (7, 7, 7), p.seed+106))*.35+foot*top*.25, 0, 1)
         joint = np.exp(-(y/.006)**2); m[:, 4] = np.clip(joint*.8+under*.5+ss(.006, .0, np.abs(o))*top*.5, 0, 1)
     elif kind == 'leg':
-        m[:, 3] = np.clip(ss(.16, .0, z+.03*nz)+.30*ss(-.1, .6, nz)+ss(TOP-.11, TOP-.07, z)*.5, 0, 1); m[:, 2] = np.clip(ss(.44, .58, z)*ss(-.3, .5, nz)*.6+np.exp(-((z-.18)/.03)**2)*.7*up_, 0, 1); m[:, 0] = p.flour*(up_*ss(-.1, .5, nz)*.6+ss(.25, .6, z)*ss(.35, .7, nz+n2*.4)*.3); m[:, 4] = ss(TOP-.10, TOP-.066, z)*.4
+        m[:, 3] = np.clip(ss(.16, .0, z+.03*nz)+.30*ss(-.1, .6, nz)+ss(TOP-.11, TOP-.07, z)*.5, 0, 1); m[:, 2] = np.clip(ss(.44, .58, z)*ss(-.3, .5, nz)*.6+np.exp(-((z-.18)/.03)**2)*.7*up_, 0, 1); m[:, 0] = p.flour*(up_*ss(-.1, .5, nz)*.6+ss(.25, .6, z)*ss(.35, .7, nz+n2*.4)*.3); head = ss(TOP-.012, TOP-.004, z); m[:, 3] *= 1-.8*head; m[:, 4] = ss(TOP-.10, TOP-.066, z)*.4*(1-head)
     else: m[:, 0] = p.flour*ss(.2, .8, nz+n2)*.35; m[:, 2] = .25
     return m
 SCAN = {}
@@ -261,21 +262,21 @@ def wood(P, Nn, ax, seed, kind):
     pore = ss(.35, .75, vn(t*140, u*1500, v*1500, seed+2))*(.35+.65*(1-late)); ray = ss(.55, .85, vn(an*190, t*26, r*40, seed+3)); fib = vn(t*45, u*800, v*800, seed+4)
     col = np.array((.535, .405, .275), F)*(lum**.60*lum2**.35*(1-.30*late+.09*fib)*(1-.32*pore)*(1+.16*ray)*(1+.18*vn(t*3, u*22, v*22, seed+5)))[:, None]
     h = .00022*late+.00012*fib-.00035*pore+.00035*(lum-1)
-    end = ss(.75, .92, np.abs(d @ Nn))
+    end = ss(.62, .96, np.abs(d @ Nn))
     if end.any():
-        ck = ss(.965, .995, 1-np.abs(vn(an*5+r*12, r*5, t*2, seed+6)))*ss(.02, .07, r); ec = np.array((.40, .29, .19), F)*((1-.5*late)*(1-.35*ss(.3, .7, vn(u*900, v*900, t*50, seed+7)))*(1+.4*ray)*(1-.7*ck))[:, None]
-        col = col*(1-end[:, None])+ec*end[:, None]; h = h*(1-end)+(.0004*late-.0007*ck)*end
+        er = ((r+wob+.0035*vn(u*55, v*55, t*8, seed+8)+.0011*vn(u*260, v*260, t*30, seed+9))/(.0046*(1+.35*vn(r*90, t*0, t*0, seed+10)))) % 1; elate = ss(.45, .85, er)*ss(1.0, .86, er); ck = ss(.975, .998, 1-np.abs(vn(an*5+r*12, r*5, t*2, seed+6)))*ss(.02, .07, r); ec = np.array((.46, .345, .23), F)*((1-.24*elate)*(1+.14*vn(u*38, v*38, t*9, seed+11))*(1-.30*ss(.3, .7, vn(u*900, v*900, t*50, seed+7)))*(1+.4*ray)*(1-.7*ck))[:, None]
+        col = col*(1-end[:, None])+ec*end[:, None]; h = h*(1-end)+(.00016*elate-.0006*ck)*end
     return col.astype(F), h.astype(F)
 def shade(p, P, Nn, M, name, kind, ax):
     seed = p.seed+sum(map(ord, name)); n = P.shape[1]; x, y, z = P
     fine = vn(x*900, y*900, z*900, seed+50); speck = vn(x*320, y*320, z*320, seed+51); mid = fbm((x, y, z), (38, 38, 38), seed+52, 3)
     fl, dg, pol, grm, cav, raw, sil = M.T
     if kind == 'flour':
-        col = np.array((.80, .73, .60), F)*(1+.05*fine+.07*mid)[:, None]; bran = ss(.62, .82, speck); col = col+(np.array((.42, .29, .15), F)-col)*(bran*.75)[:, None]; h = .00025*fine+.0004*mid; ro = .93+.04*fine
+        col = np.array((.775, .705, .575), F)*(1+.05*fine+.07*mid)[:, None]; bran = ss(.74, .90, speck); col = col+(np.array((.50, .37, .21), F)-col)*(bran*.6)[:, None]; h = .00025*fine+.0004*mid; ro = .93+.04*fine
     elif kind == 'dough':
         ball = ss(TOP+.05, TOP+.075, z)*ss(.13, .11, np.hypot(x-.165, y-.004))
         crk = ss(.90, .99, 1-np.abs(fbm((x, y, z), (150, 150, 150), seed+53, 2))); col = np.array((.70, .60, .42), F)*(1+.10*mid+.05*fine-.28*crk+.15*vn(x*90, y*90, z*90, seed+54))[:, None]; h = .00018*fine-.0006*crk*(1-ball); ro = .74+.12*mid-.2*ball
-        smooth = np.array((.76, .66, .47), F)*(1+.05*mid+.02*fine)[:, None]; dusty = ss(.1, .7, fbm((x, y, z), (30, 30, 30), seed+59, 4)); smooth = smooth+(np.array((.82, .76, .63), F)-smooth)*(dusty*.8)[:, None]; col = col+(smooth-col)*ball[:, None]
+        smooth = np.array((.76, .645, .445), F)*(1+.05*mid+.02*fine)[:, None]; dusty = ss(.1, .7, fbm((x, y, z), (30, 30, 30), seed+59, 4)); smooth = smooth+(np.array((.82, .76, .63), F)-smooth)*(dusty*.8)[:, None]; col = col+(smooth-col)*ball[:, None]
     else:
         col, h = wood(P, Nn, ax, p.seed+{'wood': 3, 'leg': 11, 'cleat': 23}[kind]+len(name), kind)
         if name == 'tcleat' or name == 'cleat': col = col*np.array((.72, .68, .66), F)
