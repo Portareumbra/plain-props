@@ -1,0 +1,35 @@
+{
+ "name": "bucket",
+ "result": "PASS",
+ "faults": [],
+ "triangles": 12024,
+ "size_m": [
+  0.3627,
+  0.322,
+  0.5049
+ ],
+ "megabytes": 13.72,
+ "parts": {
+  "bucket": {
+   "triangles": 12024,
+   "size_m": [
+    0.3627,
+    0.322,
+    0.5049
+   ],
+   "lowest_z": -0.0,
+   "pieces": 40,
+   "open_edges": 0,
+   "edges_over_two_faces": 0,
+   "inside_out": 0,
+   "floating": 0,
+   "materials": [
+    "M_bucket"
+   ]
+  }
+ },
+ "blender": "5.2.6 LTS",
+ "notes": [
+  "sheet.jpg, upper row: front, right, eye height; lower row: back, left, above"
+ ]
+}

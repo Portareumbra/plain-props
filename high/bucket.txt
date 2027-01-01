@@ -1,0 +1,1 @@
+GATE PASS bucket: 12024 triangles, 0.363 x 0.322 x 0.505 m, 1 parts
