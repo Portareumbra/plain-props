@@ -1,6 +1,8 @@
 """prep.py FIGURE ORDER-JSON: what one try changes in a figure's own files, on the machine that builds it. head: another head sheet; wide: shoulders moved out by so many dots of the body sheet."""
 import json, os, shutil, sys
 me, o = sys.argv[1], json.loads(sys.argv[2]); src = me+'/source/'
+if o.get('four'):   # four legs are built under out/beast, the job collects from out/figure
+    n = os.path.basename(me); os.makedirs('out/figure', exist_ok=True); os.makedirs('out/beast/'+n, exist_ok=True); os.symlink(os.path.abspath('out/beast/'+n), 'out/figure/'+n)
 if o.get('head'):
     shutil.copy(src+f"head-{o['head']}.png", src+'head.png')
     if os.path.exists(src+'head-normal.png'): os.remove(src+'head-normal.png')   # the twin belongs to the other head

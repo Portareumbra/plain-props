@@ -1,14 +1,7 @@
 {"first": [
-  {"figure": "beast-a", "stage": "quick", "glb": 1, "n": "plain", "spin": "--straight --square", "arm": -68}
+  {"figure": "beast-w1", "stage": "quick", "glb": 1, "n": "w1", "four": 1},
+  {"figure": "beast-w2", "stage": "quick", "glb": 1, "n": "w2", "four": 1},
+  {"figure": "beast-w3", "stage": "quick", "glb": 1, "n": "w3", "four": 1}
 ],
-"then": [
-  {"figure": "beast-a", "stage": "quick", "glb": 1, "n": "wide15", "spin": "--straight --square", "arm": -68, "wide": 15},
-  {"figure": "beast-a", "stage": "quick", "glb": 1, "n": "thick", "spin": "--straight --square", "arm": -68, "wide": 15, "thick": 1.4},
-  {"figure": "beast-a", "stage": "quick", "glb": 1, "n": "hands", "spin": "--straight --square", "arm": -68, "arms": "man broad=2.2 skin", "curl": 25},
-  {"figure": "beast-a", "stage": "quick", "glb": 1, "n": "stance8", "spin": "--straight --square", "arm": -68, "stance": 8},
-  {"figure": "beast-a", "stage": "quick", "glb": 1, "n": "stance14", "spin": "--straight --square", "arm": -68, "stance": 14},
-  {"figure": "beast-a", "stage": "quick", "glb": 1, "n": "all-mild", "spin": "--straight --square", "arm": -68, "wide": 12, "thick": 1.25, "arms": "man broad=2.0 skin", "curl": 22, "stance": 9},
-  {"figure": "beast-a", "stage": "quick", "glb": 1, "n": "all-strong", "spin": "--straight --square", "arm": -68, "wide": 15, "thick": 1.4, "arms": "man broad=2.3 skin", "curl": 28, "stance": 13},
-  {"figure": "beast-a", "stage": "quick", "glb": 1, "n": "all-strong-usual", "arm": -68, "wide": 15, "thick": 1.4, "arms": "man broad=2.3 skin", "curl": 28, "stance": 13},
-  {"figure": "beast-a", "stage": "quick", "glb": 1, "n": "all-mild-ordered", "spin": "--straight --unturned --ordered", "arm": -68, "wide": 12, "thick": 1.25, "arms": "man broad=2.0 skin", "curl": 22, "stance": 9}
-]}
+"then": []
+}
