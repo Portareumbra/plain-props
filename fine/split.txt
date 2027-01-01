@@ -1,3 +1,4 @@
 # id  machines  command  piece  maps  options   (today = fine.py unchanged; bake = tools/split.py; +strips = one strip of the map per machine)
 # the high model as a file: size, save and load time against building it
-blend 1 bake shelf_long all --build 4 --blendtest
+usual 1 bake bucket all --build 4 --lean --cull --px 2048 --step 0.0010 +look
+high 19 bake bucket all --build 4 --lean --cull --px 8192 --step 0.0005 --fixed --samples colour=32,roughness=24,normal=48,occlusion=96 --noise 0.007 +look

@@ -22,7 +22,7 @@ def inside(what, piece, out):
     e = cr.color_ramp.elements; e[0].position = 0; e[0].color = (.10, .07, .04, 1); e[1].position = 1; e[1].color = (.22, .42, .85, 1)
     for at, c_ in ((.48, (.30, .23, .15, 1)), (.52, (.85, .90, 1, 1))): e.new(at).color = c_
     for a_, b_ in ((tc.outputs['Generated'], sx.inputs[0]), (sx.outputs['Z'], mr.inputs['Value']), (mr.outputs[0], cr.inputs[0]), (cr.outputs[0], g.inputs[0])): t_.links.new(a_, b_)
-    r = sc.render; r.engine = 'CYCLES'; sc.cycles.samples = 24; sc.cycles.use_denoising = True; sc.view_settings.view_transform = 'AgX'; r.resolution_x = r.resolution_y = 800; r.image_settings.file_format = 'JPEG'; r.image_settings.quality = 93
+    r = sc.render; r.engine = 'CYCLES'; sc.cycles.samples = int(os.environ.get('PROPS_RAYS', 24)); sc.cycles.use_denoising = True; sc.view_settings.view_transform = 'AgX'; r.resolution_x = r.resolution_y = int(os.environ.get('PROPS_VIEW', 800)); r.image_settings.file_format = 'JPEG'; r.image_settings.quality = 93
     cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; cam.clip_start = .01; cam.angle = math.radians(46); D = bpy.context.evaluated_depsgraph_get(); views = {'m': (32, 24, .5, .5, .45)}; views.update({q[0]: tuple(map(float, q[2:].split(','))) for q in line(piece)[2:]})
     for v, (az, el, *q) in views.items():
         a, e = math.radians(az), math.radians(el); d = V((math.sin(a)*math.cos(e), -math.cos(a)*math.cos(e), math.sin(e))); t = V([lo[i]+(hi[i]-lo[i])*q[i] for i in range(3)])
