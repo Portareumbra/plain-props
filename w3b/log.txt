@@ -1,0 +1,32 @@
+To see each step as it comes, and show it to the user, run beside this: ./bloodlathe watch beast-w3
+spin ... Shaping the body from the drawings
+mean match 93.74 %
+2 eyes; side 3, 89.5 mm at 0.17195633 1.8216953 1.0509608; side 7, 95.8 mm at -0.062575266 1.8390605 1.0402073
+written, done in 37542 ms
+spin 38 s
+close ... Laying on the fine drawings
+not drawn again in fine detail yet: studio/bloodlathe/sharp.sh beast-w3
+light ... Slimming it for a game
+light 9 s
+stand ... Giving it bones
+couldn't find four legs that stand apart
+It stands there painted, but its bones did not come: the line above says why
+stand 0 s
+Built: out/beast/beast-w3/beast-w3.glb
+The checks made remarks, above. Show the user the model all the same
+It came out WITHOUT BONES, so it can't move: the lines above say why. Tell the user
+relief of body: it leaned 7.1 degrees on average, now 8.7
+light goes into 0.0 % of it. 4857 kB
+Nobody said what it is made of, so metal, cloth and leather shine alike. Look at it and say so, no drawing needed: ./bloodlathe materials beast-w3
+explode ... Cutting it into the pieces it comes apart into
+It has no bones, so it can't be cut into pieces
+NOT FINISHED: its pieces aren't right, so it can't be blown up as it should. The lines above say why. Mend that, then: ./bloodlathe explode beast-w3. The model itself is there: show it to the user, and tell them
+See it move, in Chrome, Edge or Safari: http://localhost:4170/#beast-w3
+If that address is gone: ./bloodlathe show beast-w3
+RESULT: no bones. There is a painted figure that can't move. Tell the user:
+  couldn't find four legs that stand apart
+  It stands there painted, but its bones did not come: the line above says why
+  stand 0 s
+What to do:
+  Its bones need a body whose limbs can be told apart. Look at body-beside.png and at source/body.png: the legs apart, with air between them. If the drawing isn't like that: ./bloodlathe orders beast-w3 body. If it is, another drawing won't help: a body like this is more than it can do yet. Tell the user
+All it said: out/steps/beast-w3.log

@@ -1,0 +1,27 @@
+To see each step as it comes, and show it to the user, run beside this: ./bloodlathe watch beast-w1
+spin ... Shaping the body from the drawings
+mean match 77.06 %
+2 eyes; side 3, 38.7 mm at 0.084446415 1.2864372 0.7788238; side 7, 38.7 mm at -0.0973686 1.2864343 0.7860191
+written, done in 36165 ms
+spin 37 s
+close ... Laying on the fine drawings
+not drawn again in fine detail yet: studio/bloodlathe/sharp.sh beast-w1
+light ... Slimming it for a game
+light 14 s
+stand ... Giving it bones
+both eyes share one sheet
+3 pictures left out that nothing needs twice
+pictures 7599 kB, now 3472 kB, and 32 MB in the graphics memory
+28800 triangles, 5402 kB, 33 MB in the graphics memory
+38 bones, 13 moves
+stand 2 s
+Built: out/beast/beast-w1/beast-w1.glb
+relief of body: it leaned 10.1 degrees on average, now 12.2
+light goes into 0.0 % of it. 6209 kB
+Nobody said what it is made of, so metal, cloth and leather shine alike. Look at it and say so, no drawing needed: ./bloodlathe materials beast-w1
+explode ... Cutting it into the pieces it comes apart into
+17 pieces, 1 of them heads, none shorter than 27.0 cm, 20 wounds, 57924 triangles, 5046 KB
+Its pieces: out/beast/beast-w1/beast-w1-pieces.glb
+See it move, in Chrome, Edge or Safari: http://localhost:4170/#beast-w1
+If that address is gone: ./bloodlathe show beast-w1
+RESULT: good. No check found a fault. Whether it looks right, only your eyes can say

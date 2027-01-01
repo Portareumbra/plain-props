@@ -1,0 +1,8 @@
+12:26:50 | INFO: Blender create Mesh node eye-left
+12:26:50 | INFO: Blender create Mesh node eye-right
+12:26:50 | INFO: glTF import finished in 0.09s
+Traceback (most recent call last):
+  File "/home/runner/work/plain-props/plain-props/carve/../beasts/look.py", line 5, in <module>
+    arm = [o for o in S.objects if o.type == 'ARMATURE'][0]; ms = [o for o in S.objects if o.type == 'MESH' and o.visible_get() and not o.name.startswith('Icosphere')]
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^
+IndexError: list index out of range

@@ -1,0 +1,3 @@
+spin 38 s
+light 12 s
+stand 0 s

@@ -1,0 +1,4 @@
+4 processors,    INTEL(R) XEON(R) PLATINUM 8573C
+               total        used        free      shared  buff/cache   available
+Mem:           15982        1237       13580          45        1502       14745
+Swap:           3071           0        3071

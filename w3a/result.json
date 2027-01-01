@@ -1,0 +1,34 @@
+{
+  "name": "beast-w3",
+  "status": "no-bones",
+  "command": "build",
+  "exit": 3,
+  "model": "out/beast/beast-w3/beast-w3.glb",
+  "earlier_model": null,
+  "pieces": null,
+  "steps": [
+    "spin",
+    "close",
+    "light",
+    "stand",
+    "explode"
+  ],
+  "stopped": {
+    "step": "stand",
+    "says": [
+      "couldn't find four legs that stand apart",
+      "It stands there painted, but its bones did not come: the line above says why",
+      "stand 0 s"
+    ]
+  },
+  "faults": [
+    {
+      "step": "stand",
+      "says": "couldn't find four legs that stand apart"
+    }
+  ],
+  "todo": [
+    "Its bones need a body whose limbs can be told apart. Look at body-beside.png and at source/body.png: the legs apart, with air between them. If the drawing isn't like that: ./bloodlathe orders beast-w3 body. If it is, another drawing won't help: a body like this is more than it can do yet. Tell the user"
+  ],
+  "when": "2027-01-01T12:23:25.154Z"
+}

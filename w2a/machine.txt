@@ -1,0 +1,4 @@
+4 processors,    AMD EPYC 7763 64-Core Processor
+               total        used        free      shared  buff/cache   available
+Mem:           15983        1205       13594          43        1521       14778
+Swap:           3071           0        3071

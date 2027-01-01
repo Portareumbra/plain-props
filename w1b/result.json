@@ -1,0 +1,19 @@
+{
+  "name": "beast-w1",
+  "status": "good",
+  "command": "build",
+  "exit": 0,
+  "model": "out/beast/beast-w1/beast-w1.glb",
+  "earlier_model": null,
+  "pieces": "out/beast/beast-w1/beast-w1-pieces.glb",
+  "steps": [
+    "spin",
+    "close",
+    "light",
+    "stand",
+    "explode"
+  ],
+  "faults": [],
+  "todo": [],
+  "when": "2027-01-01T12:23:20.617Z"
+}
