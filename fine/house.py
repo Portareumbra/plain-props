@@ -422,7 +422,7 @@ def maps(kind, n):
 def build_blender(out, glb):
     import bpy
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    scans = os.environ.get('PROPS_SCANS', '/tmp/scans')+'/weathered_brown_planks/'
+    scans = os.path.abspath(os.environ.get('PROPS_SCANS', '/tmp/scans'))+'/weathered_brown_planks/'
     def img(name, a, data=False):
         os.makedirs(out+'/tex', exist_ok=True); n = a.shape[0]; im = bpy.data.images.new(name, n, n, alpha=True); im.colorspace_settings.name = 'Non-Color' if data else 'sRGB'
         px = np.ones((n, n, 4), np.float32); px[:, :, :3] = a; im.pixels.foreach_set(px.ravel()); im.filepath_raw = f'{out}/tex/{name}.{"png" if data and name.endswith("_n") else "jpg"}'; im.file_format = 'PNG' if im.filepath_raw.endswith('png') else 'JPEG'; im.save(quality=92)
@@ -457,6 +457,9 @@ def build_blender(out, glb):
         ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', np.c_[np.clip(C*gain, 0, 1), np.ones(n)].astype(np.float32).ravel())
         me.polygons.foreach_set('use_smooth', np.ones(m, bool)); me.set_sharp_from_angle(angle=math.radians(42))
         me.materials.append(material(kind)); o = bpy.data.objects.new(name, me); o.location = org; bpy.context.scene.collection.objects.link(o); total += m*2
+    S = bpy.context.scene.collection.objects
+    for o in [o for o in S if '_nails__' in o.name]:       # nails and ring hang on their leaf
+        o.parent = S[o.name.replace('_nails__bronze', '__wood')]; o.location = (0, 0, 0)
     OB.clear(); log('blender objects', len(bpy.context.scene.objects), 'triangles', total)
     if glb:
         bpy.ops.export_scene.gltf(filepath=glb, export_format='GLB', export_yup=True, export_image_format='AUTO')
@@ -484,7 +487,7 @@ def render(out, views):
         if v == 'plaster': sun.rotation_euler = (math.radians(58), 0, math.radians(8))
         sc.view_settings.exposure = .55 if opened else -.12
         for o in sc.objects:
-            if o.name.startswith('door_door_front_leaf'): o.rotation_euler = (0, 0, math.radians(100 if 'leafL' in o.name else -75) if opened else 0)
+            if o.name.startswith('door_door_front_leaf') and '_nails' not in o.name: o.rotation_euler = (0, 0, math.radians(100 if 'leafL' in o.name else -75) if opened else 0)
         r.filepath = f'{out}/{v}.jpg'; bpy.ops.render.render(write_still=True); log('picture', v)
 if __name__ == '__main__':
     if '--' in sys.argv: sys.argv = sys.argv[:1]+sys.argv[sys.argv.index('--')+1:]
