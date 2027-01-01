@@ -104,8 +104,8 @@ def surface(p, n, inner, maps):
     for m, (c, R, dep) in enumerate(chips):
         i = near(p, c, R*1.7)
         if i:
-            q = (p[i]-c)*np.array([1, 1, 1.35], F); pi_ = p[i]; w = np.sqrt((q*q).sum(1))/R*(1+.42*noise(pi_, 70, 20+m)+.16*noise(pi_, 190, 40+m)); k = np.clip((1-w)*14, 0, 1)
-            d[i] -= k*(.55+.45*np.clip(1-w*w, 0, 1))*R*dep*(1+.35*noise(pi_, 120, 60+m)); raw[i] = np.maximum(raw[i], k)
+            q = (p[i]-c)*np.array([1, 1, 1.35], F); pi_ = p[i]; w = np.sqrt((q*q).sum(1))/R*(1+.32*noise(pi_, 70, 20+m)+.09*noise(pi_, 190, 40+m)); k = np.clip((1-w)*14, 0, 1)
+            d[i] -= k*(.55+.45*np.clip(1-w*w, 0, 1))*R*dep*(1+.14*noise(pi_, 120, 60+m)); raw[i] = np.maximum(raw[i], k)
     crack = np.zeros(z.shape, F); rad = np.hypot(p[..., 0], p[..., 1])
     for m, (ct, cz, L, slant) in enumerate(cracks):
         s = (z-cz)/L+.5; bend = .004*noise(p, 45, 80+m)+.0016*noise(p, 160, 90+m); x = adiff(th, ct+slant*(z-cz)*3)*rad+bend
@@ -135,7 +135,7 @@ def surface(p, n, inner, maps):
     for m, (hz, tilt) in enumerate(bands):
         dz = z-hz-tilt*np.cos(th-CAM)-.002*noise(p, 25, 17+m)
         w = np.exp(-(dz/.011)**4)+.6*np.exp(-((dz-.022-.004*noise(p, 9, 19+m))/.0045)**2)
-        rope = np.maximum(rope, np.clip(w*np.clip(.85+.7*noise(p, 14, 23+m), 0, 1), 0, 1)*(.45+.55*G['scuff'])*out)
+        rope = np.maximum(rope, np.clip(w*np.clip(.85+.7*noise(p, 14, 23+m), 0, 1), 0, 1)*(.75+.25*G['scuff'])*out)
     d -= .0008*rope
     if not maps: return d
     base = np.array(G['color'], F); scan = triplanar(CC, p, n, F(.30)); fine = triplanar(CD, p, n, F(.16))
@@ -167,17 +167,18 @@ def surface(p, n, inner, maps):
     bloom = ss(noise(p, 11, 67)+.6*noise(p, 48, 68)+.3*noise(p, 170, 69), .35, 1.1); mix(col*.6+np.array([.20, .17, .13], F), bloom*(.2+.5*G['age']))
     film = ss(noise(p, 17, 43)+.4*noise(p, 70, 44), -.2, .9)*G['age']; mix(col*.72+np.array([.05, .045, .035], F), film*.75)
     low = ss(-z+.035*noise(p, 30, 45), -.14, -.01)*out; mix((.12, .09, .062), low*(.35+.45*G['age']))
-    gr = np.clip(-ring*2, 0, 1); mix((.17, .12, .08), gr*G['age']*.45*np.clip(.6+noise(p, 25, 46), 0, 1))
+    gr = np.clip(-ring*2, 0, 1); mix((.17, .12, .08), gr*G['age']*.27*np.clip(.6+noise(p, 25, 46), 0, 1))
     oil = np.zeros(z.shape, F); drop = np.zeros(z.shape, F)
     for m, (ct, top, L, w, drift, sway, ph) in enumerate(drips):
         t = (top-z)/L; tc = np.clip(t, 0, 1); x = adiff(th, ct+drift*tc*tc+sway*np.sin(tc*4.5+ph)*tc+.05*noise(p, 30, 130+m)*tc)*np.hypot(p[..., 0], p[..., 1])
         wz = w*np.clip(1+.75*noise(p, 42, 150+m), .35, 1.7)*(1-.35*tc)
         core = ss(wz-np.abs(x), -.0005, .0007)*((t > 0) & (t < 1))
-        bead = ss(w*2.1-np.hypot(x, (t-1)*L*.65), -.0005, .0009)
-        oil = np.maximum(oil, np.maximum(core, bead)); drop = np.maximum(drop, bead)
+        bead = ss(w*1.35-np.hypot(x, (t-1)*L*.5), -.0005, .0009)
+        soak = ss(wz*3.2-np.abs(x), -.001, .0045)*((t > 0) & (t < 1))*.38
+        oil = np.maximum(oil, np.maximum(np.maximum(core*(1-.3*tc), soak*(1-.6*tc)), bead*.8)); drop = np.maximum(drop, bead)
     oil = oil*out; halo = ss(noise(p, 14, 47)+.3*noise(p, 50, 48), .15, .8)*ss(z, H*.84, H*.95)*ss(G['oil'], .2, 1)*out
-    mix(col*np.array([.62, .52, .40], F), halo*.45); mix((.085, .040, .014), oil*np.clip(.72+.5*noise(p, 60, 140)+drop*.4, .35, .95)); rough = rough-oil*.40-halo*.12; h += drop*.0005+oil*.00012
-    mix(col*1.25+np.array([.24, .20, .15], F), rope*(.80+.25*fib)); rough = rough-rope*.24; h += rope*fib*.00035
+    mix(col*np.array([.62, .52, .40], F), halo*.45); mix((.115, .056, .018), oil*np.clip(.66+.6*noise(p, 60, 140)+drop*.2, .35, .93)); rough = rough-oil*.30-halo*.12; h += drop*.00022+oil*.00008
+    mix(col*1.28+np.array([.28, .24, .18], F), rope*(.90+.15*fib)); rough = rough-rope*.30; h += rope*fib*.00035
     # pitch round the mouth
     pitch = ss(z+.006*noise(p, 60, 49)+.012*np.clip(noise(p, 22, 50), 0, 1), H-.019, H-.015) if G['seal'] < 2 else ss(z+.02*noise(p, 45, 49)-.012, H-.012, H-.008)*.8
     pitch = pitch*ss(-np.hypot(p[..., 0]-LEAN[0], p[..., 1]), -RL-.007, -RL-.002)*np.clip(.9+.5*noise(p, 45, 77), 0, 1)
