@@ -23,6 +23,8 @@ def parts():
 
 
 
+
+
 # ==================== the kneading trough on its table ====================
 # A second trough, apart from the feeding one above: python fine/trough.py knead_<what> <out folder>  (run with Blender's Python; see tools/trial.py)
 #   knead_try_a .. f : one wear try, maps 4096, two pictures.   knead_pic_<view> : maps 8192, one picture.   knead_glb : maps 8192, the model.
@@ -219,7 +221,7 @@ def f_dough(p):
         q = smax(q, -(np.sqrt((X-.165)**2+(Y-.006)**2+(Z-TOP-.140)**2)-.034), .016); q = smin(q, (np.sqrt(((X-.225)/1.4)**2+(Y+.035)**2+((Z-TOP-.068)*1.5)**2)-.035), .018)
         q += .0045*np.exp(-((Y-.012-.35*(X-.15)-.012*np.sin(X*60))/.006)**2)*ss(TOP+.07, TOP+.10, Z)
         tail = (np.sqrt(((X-.078)/.050)**2+((Y+.006+.10*(X-.078))/(.017+.22*np.clip(X-.05, 0, .06)))**2+((Z-TOP-.058)/.016)**2)-1)*.014
-        q = smin(q, tail+.0025*fbm((X, Y, Z), (60, 140, 140), p.seed+74, 2), .020); q += .0050*tears(X, Y, Z)
+        q = smin(q, tail+.0025*fbm((X, Y, Z), (60, 140, 140), p.seed+74, 2), .020); q += .0030*tears(X, Y, Z)
         q = np.maximum(q+.004*fbm((X, Y, Z), (24, 24, 24), p.seed+73, 3), trough_cav(X, Y, Z)+.002); return np.minimum(d, q)
     return sdf
 
@@ -309,8 +311,8 @@ def shade(p, P, Nn, M, name, kind, ax):
     elif kind == 'dough':
         ball = ss(TOP+.05, TOP+.075, z)*ss(.13, .11, np.hypot(x-.165, y-.004))
         crk = ss(.90, .99, 1-np.abs(fbm((x, y, z), (150, 150, 150), seed+53, 2))); col = np.array((.70, .60, .42), F)*(1+.10*mid+.05*fine-.28*crk+.15*vn(x*90, y*90, z*90, seed+54))[:, None]; h = .00018*fine-.0006*crk*(1-ball); ro = .74+.12*mid
-        smooth = np.array((.76, .645, .445), F)*(1+.05*mid+.02*fine)[:, None]; dusty = ss(.1, .7, fbm((x, y, z), (30, 30, 30), seed+59, 4)); smooth = smooth+(np.array((.82, .76, .63), F)-smooth)*(dusty*.8)[:, None]; tr = tears(x, y, z)*ball; smooth = smooth+(np.array((.70, .555, .33), F)*(1+.22*vn(x*500, y*160, z*500, seed+66))[:, None]-smooth)*ss(.2, .8, tr)[:, None]
-        fl_ = np.clip(ss(.45, .97, Nn[2])*(.35+1.2*ss(-.35, .5, fbm((x, y, z), (26, 26, 26), seed+67, 4)))+.9*ss(.55, .85, vn(x*700, y*700, z*700, seed+68)+.25*mid)*ss(0, .6, Nn[2]), 0, .93)*(1-.8*tr)
+        smooth = np.array((.76, .645, .445), F)*(1+.05*mid+.02*fine)[:, None]; dusty = ss(.1, .7, fbm((x, y, z), (30, 30, 30), seed+59, 4)); smooth = smooth+(np.array((.82, .76, .63), F)-smooth)*(dusty*.8)[:, None]; tr = tears(x, y, z)*ball; smooth = smooth+(np.array((.75, .63, .43), F)*(1+.18*vn(x*500, y*160, z*500, seed+66))[:, None]-smooth)*ss(.2, .8, tr)[:, None]
+        fl_ = np.clip(ss(.45, .97, Nn[2])*(.70+1.0*ss(-.35, .5, fbm((x, y, z), (26, 26, 26), seed+67, 4)))+.9*ss(.55, .85, vn(x*700, y*700, z*700, seed+68)+.25*mid)*ss(0, .6, Nn[2]), 0, .93)*(1-.8*tr)
         smooth = smooth+(np.array((.83, .775, .655), F)*(1+.06*fine)[:, None]-smooth)*fl_[:, None]; col = col+(smooth-col)*ball[:, None]; ro = ro*(1-ball)+(.80+.16*fl_+.05*mid-.18*tr)*ball; h = h+ball*(.00022*speck*fl_+.00035*mid)
     else:
         col, h = wood(P, Nn, ax, p.seed+{'wood': 3, 'leg': 11, 'cleat': 23}[kind]+len(name), kind)

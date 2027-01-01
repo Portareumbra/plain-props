@@ -22,7 +22,7 @@ def parts():
 import time
 T0 = time.time(); F = np.float32
 # size, dome, groove, burn, flour, gloss, crumb openness, seed
-TRY = dict(a=dict(burn=1.0, flour=1.0, groove=1.0, gloss=1.0, open=1.0), b=dict(burn=1.35, flour=.6, groove=1.15, gloss=1.5, open=1.4),
+TRY = dict(a=dict(burn=.9, flour=1.35, groove=.95, gloss=.4, open=1.25), b=dict(burn=1.35, flour=.6, groove=1.15, gloss=1.5, open=1.4),
            c=dict(burn=.75, flour=1.5, groove=.85, gloss=.7, open=.7), d=dict(burn=1.15, flour=1.0, groove=1.35, gloss=1.2, open=1.9), e=dict(burn=.95, flour=1.25, groove=1.1, gloss=1.0, open=1.25))
 PICK = 'a'
 LOAVES = dict(one=dict(R=.118, H=.082, seed=11, burn=1.0, crack=(-2.4, 1.7), phase=.10),
@@ -75,13 +75,13 @@ def skin(L, x, y, z, d):
     s = L['seed']; cake = L['cake']
     if not cake:
         g = lines(L, x, y); r = np.hypot(x, y); topm = ss(L['H']*.30, L['H']*.52, z); G = L['groove']
-        depth = .0085*G*(.75+.35*vn(x*40, y*40, x*0, s+11))*ss(.004, .016, r)
+        depth = .0068*G*(.75+.35*vn(x*40, y*40, x*0, s+11))*ss(.004, .016, r)
         w = .0033*(1+.35*vn(x*60, y*60, z*60, s+12))
-        d = d+topm*(depth*np.exp(-(g/w)**2)+.0030*G*np.exp(-(g/.0090)**2)-.0019*np.exp(-((g-w*1.7)/.0024)**2))
+        d = d+topm*(depth*np.exp(-(g/w)**2)+.0024*G*np.exp(-(g/.0100)**2)-.0019*np.exp(-((g-w*1.7)/.0024)**2))
         d = d-.0025*np.exp(-(r/.010)**2)*topm
         cz, wide = crack_of(L, x, y, z); rr, _ = rad(L, x, y); side = ss(.70, .86, rr/L['R'])
         h = .0052*wide*(1+.4*vn(x*70, y*70, z*70, s+13))
-        d = d+side*(.0095*wide*np.exp(-(cz/(h+.0006))**4)-.0026*wide*np.exp(-((cz-h*1.7-.001)/.0040)**2))
+        d = d+side*(.0095*wide*np.exp(-(cz/(h+.0006))**4)-.0015*wide*np.exp(-((cz-h*1.7-.001)/.0040)**2))
         d = d+side*np.exp(-(cz/(h+.002))**2)*wide*.0024*fbm((x, y, z), (260, 260, 260), s+14, 2)
     else:
         a = np.arctan2(y, x); rr = np.hypot(x, y)
@@ -90,7 +90,7 @@ def skin(L, x, y, z, d):
             b = np.abs(da*rr+.003*vn(rr*110, rr*0+k, rr*0, s+15)); d = d+.005*wd*np.exp(-(b/(.0004+.0016*wd))**2)
         d = d+.0045*np.exp(-((x-.006)**2+(y+.004)**2)/.00022)*ss(.012, .022, z)       # the baker's thumb
         d = d-.0017*ss(.25, .75, vn(x*260, y*260, z*260, s+16))
-    d = d-.0023*fbm((x, y, z), (42, 42, 42), s+17, 3)-.0008*fbm((x, y, z), (140, 140, 140), s+18, 2)
+    d = d-.0015*fbm((x, y, z), (42, 42, 42), s+17, 3)-.0008*fbm((x, y, z), (140, 140, 140), s+18, 2)
     d = d-.00075*ss(.38, .8, vn(x*210, y*210, z*210, s+19))                  # blisters
     d = d+.00060*ss(.55, .9, vn(x*420, y*420, z*420, s+20))                  # pits
     return d
@@ -98,7 +98,7 @@ def skin(L, x, y, z, d):
 def tear(L, y, z):
     "where the loaf was torn: x of the broken face"
     s = L['seed']
-    return (.013*vn(y*24, z*24, y*0, s+30)+.0065*vn(y*55, z*60, y*0, s+31)+.0026*(1-2*np.abs(vn(y*150, z*95, y*0, s+32)))+.0009*vn(y*420, z*420, y*0, s+33)+.10*y*0)
+    return (.013*vn(y*24, z*24, y*0, s+30)+.0065*vn(y*55, z*60, y*0, s+31)+.0014*(1-2*np.abs(vn(y*150, z*95, y*0, s+32)))+.0009*vn(y*420, z*420, y*0, s+33)+.10*y*0)
 
 def bubbles(L):
     "gas holes of the crumb, many small and few large, only near the torn face"
@@ -122,7 +122,7 @@ def loaf_sdf(L, part=0):
         if not part: return d
         xs = X[:, 0, 0]; ys = Y[0, :, 0]; zs = Z[0, 0, :]
         f = np.empty(X.shape, F); f[:] = tear(L, Y[0], Z[0])[None]
-        cut = (X-f)*part; nr = np.abs(cut) < .006; cut[nr] -= .0011*fbm((X[nr], Y[nr], Z[nr]), (300, 300, 300), L['seed']+34, 2)+.0012*ss(.2, .8, vn(X[nr]*90, Y[nr]*210, Z[nr]*210, L['seed']+35))
+        cut = (X-f)*part; nr = np.abs(cut) < .006; cut[nr] -= .0006*fbm((X[nr], Y[nr], Z[nr]), (300, 300, 300), L['seed']+34, 2)+.0008*ss(.2, .8, vn(X[nr]*90, Y[nr]*210, Z[nr]*210, L['seed']+35))
         d = smax(d, cut, .0012)
         for y, z, dx, rx, ry, rz, tw, side in B:
             if side != part: continue
@@ -161,7 +161,7 @@ def ramp(t, stops):
     t = np.clip(t, 0, 1); xs = [a for a, _ in stops]
     return np.stack([np.interp(t, xs, [c[i] for _, c in stops]) for i in range(3)], 1).astype(F)
 
-CRUST = ((0, (.80, .645, .40)), (.22, (.76, .55, .27)), (.42, (.68, .42, .15)), (.60, (.54, .285, .085)), (.76, (.38, .17, .052)), (.90, (.23, .095, .036)), (1, (.085, .048, .030)))
+CRUST = ((0, (.82, .69, .47)), (.22, (.76, .59, .35)), (.42, (.68, .47, .23)), (.60, (.54, .33, .14)), (.76, (.39, .21, .09)), (.90, (.23, .095, .036)), (1, (.085, .048, .030)))
 
 def loaf_shade(L, P, Nn, M):
     x, y, z = P; s = L['seed']; n = x.size
@@ -175,12 +175,12 @@ def loaf_shade(L, P, Nn, M):
         husk = ss(.72, .9, vn(x*210, y*640, z*420, s+55)); col = col+(np.array((.34, .23, .11), F)-col)*(husk*.7)[:, None]
         ro = .88+.06*fine; h = .00035*fine+.0006*ss(.4, .7, grit)
     else:
-        b = (.34+.20*ss(.25, .95, zr)+.30*big+.17*mid+.07*speck+.30*ridge-.12*ss(.35, .1, zr)+.12*ss(-.15, .5, fbm(P3, (9, 9, 9), s+56, 2)))*(.55+.45*L['burn'])
+        b = (.34+.20*ss(.25, .95, zr)+.30*big+.17*mid+.07*speck+.22*ridge-.12*ss(.35, .1, zr)+.12*ss(-.15, .5, fbm(P3, (9, 9, 9), s+56, 2)))*(.55+.45*L['burn'])
         col = ramp(b, CRUST)
         blister = ss(.40, .78, vn(x*210, y*210, z*210, s+19)); col = col*(1-.30*blister*ss(.35, .7, b))[:, None]+(np.array((.80, .55, .24), F)-col*(1-.30*blister[:, None]*0))*(.30*ss(.45, .8, vn(x*330, y*330, z*330, s+57))*ss(.25, .6, b)*(1-ss(.7, .9, b)))[:, None]
         craz = ss(.86, .98, 1-np.abs(fbm(P3, (190, 190, 190), s+58, 2)))*ss(-.1, .4, fbm(P3, (30, 30, 30), s+59, 2)); col = col+(np.array((.82, .64, .36), F)-col)*(craz*.45)[:, None]
         col = col*(1+.07*fine+.05*speck)[:, None]
-        ro = (.62-.12*(L['gloss']-1)+.14*mid+.08*fine); h = .00012*fine+.00020*speck-.0002*craz
+        ro = (.70-.10*(L['gloss']-1)+.14*mid+.08*fine); h = .00012*fine+.00020*speck-.0002*craz
         # the opened cuts and the split: pale, dry, torn dough
         pale = ramp(.16+.35*mid+.22*big+.30*ss(.55, .9, zr)*0, CRUST)
         torn = np.clip(ss(.30, .85, groove+.25*mid)+ss(.15, .6, split+.2*mid), 0, 1)
@@ -188,7 +188,7 @@ def loaf_shade(L, P, Nn, M):
         # flour: lies in the cuts, thin patches on the shoulders
         patch = ss(-.05, .55, fbm(P3, (21, 21, 21), s+62, 4)); grain = vn(x*820, y*820, z*820, s+63)*.6+vn(x*300, y*300, z*300, s+64)*.5
         up = ss(.3, .9, Nn[2])
-        fl = np.clip(L['flour']*(groove*ss(-.5, .4, fbm(P3, (38, 38, 38), s+76, 3)+.5*grain)*(.55+.5*mid+.8*grain)+up*patch*np.clip(.20+1.2*grain, 0, 1)*.75+.9*ss(.52, .8, grain+.25*patch)*up*.7+.5*split*ss(.2, .8, grain)), 0, .95)
+        fl = np.clip(L['flour']*(groove*ss(-.5, .4, fbm(P3, (38, 38, 38), s+76, 3)+.5*grain)*(.55+.5*mid+.8*grain)+up*patch*np.clip(.38+1.1*grain, 0, 1)*.80+up*.10+.9*ss(.52, .8, grain+.25*patch)*up*.7+.5*split*ss(.2, .8, grain)), 0, .95)
         col = col+(np.array((.87, .81, .68), F)*(1+.06*fine)[:, None]-col)*fl[:, None]; ro = ro+(.95-ro)*fl; h = h+.00018*fl*speck
     # flat floury floor of the loaf, with specks of ash from the oven
     base = ramp(.20+.75*ss(.0, .6, fbm(P3, (24, 24, 24), s+65, 4))+.15*mid, ((0, (.78, .65, .43)), (.5, (.65, .47, .24)), (.8, (.44, .27, .12)), (1, (.20, .12, .065))))
@@ -199,14 +199,14 @@ def loaf_shade(L, P, Nn, M):
     # crumb
     if crumb.any():
         rim = ss(-.0085, -.0030, outer(L, x, y, z))
-        cr = np.array((.845, .745, .535), F)*(1+.055*mid+.04*fine+.06*vn(x*130, y*260, z*260, s+72))[:, None]
+        cr = np.array((.845, .745, .535), F)*(1+.055*mid+.04*fine+.035*vn(x*130, y*260, z*260, s+72))[:, None]
         cr = cr+(np.array((.93, .86, .68), F)-cr)*(ss(.2, .7, vn(x*90, y*180, z*180, s+73))*.55)[:, None]
         bran = ss(.70, .88, vn(x*520, y*520, z*520, s+74)); cr = cr+(np.array((.50, .34, .17), F)-cr)*(bran*.65)[:, None]
-        cr = cr+(np.array((.74, .55, .27), F)-cr)*(depth*.65)[:, None]
+        cr = cr+(np.array((.78, .63, .40), F)-cr)*(depth*.55)[:, None]
         cr = cr+(np.array((.58, .36, .14), F)-cr)*(rim*.75)[:, None]
         cro = .80+.08*fine-.34*depth
-        col = col+(cr-col)*crumb[:, None]; ro = ro+(cro-ro)*crumb; h = h*(1-crumb)+crumb*(.00030*vn(x*640, y*640, z*640, s+75)+.00025*speck)*(1-.7*depth)
-    col = col*(1-.34*np.clip(ao*(1-under), 0, 1))[:, None]
+        col = col+(cr-col)*crumb[:, None]; ro = ro+(cro-ro)*crumb; h = h*(1-crumb)+crumb*(.00018*vn(x*640, y*640, z*640, s+75)+.00012*speck)*(1-.7*depth)
+    col = col*(1-.26*np.clip(ao*(1-under), 0, 1))[:, None]
     return np.clip(col, 0, 1), h.astype(F), np.clip(ro, .25, 1).astype(F)
 
 # ---------------------------------------------------------------- build and draw
@@ -281,11 +281,11 @@ def views(co, out, name, objs, H, res, broken=False):
         shot(co, f'{out}/{name}_under.jpg', 10, 62, (0, 0, H*.9), .34, res=res)
     else:
         a, b = objs                                  # the halves turned so that both torn faces look up and forward
-        a.rotation_euler = (0, 0, math.radians(-62)); a.location = (-.062, .014, 0)
-        b.rotation_euler = (0, 0, math.radians(58)); b.location = (.062, .020, 0)
+        a.rotation_euler = (0, 0, math.radians(-92)); a.location = (-.125, 0, 0)
+        b.rotation_euler = (0, 0, math.radians(62)); b.location = (.120, .02, 0)
         shot(co, f'{out}/{name}_one.jpg', 4, 30, (0, 0, H*.45), 1.0, res=res)
-        shot(co, f'{out}/{name}_pair.jpg', 4, 24, (0, 0, H*.45), .46, res=res)
-        shot(co, f'{out}/{name}_near.jpg', 14, 16, (-.06, -.03, H*.5), .30, ray=True, res=res)
+        shot(co, f'{out}/{name}_pair.jpg', 0, 30, (0, 0, H*.4), .64, res=res)
+        shot(co, f'{out}/{name}_near.jpg', 8, 20, (-.125, -.02, H*.5), .30, res=res)
 
 def scan_loaf(out):
     "a CC0 scan (ambientCG 3DBread006, CC0 1.0) brought to the size of our loaf, same light and cameras"
