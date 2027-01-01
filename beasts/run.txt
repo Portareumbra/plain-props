@@ -1,7 +1,50 @@
-{"first": [
-  {"figure": "beast-w1", "stage": "quick", "glb": 1, "n": "w1", "four": 1},
-  {"figure": "beast-w2", "stage": "quick", "glb": 1, "n": "w2", "four": 1},
-  {"figure": "beast-w3", "stage": "quick", "glb": 1, "n": "w3", "four": 1}
-],
-"then": []
+{
+ "first": [
+  {
+   "figure": "beast-w1",
+   "stage": "quick",
+   "glb": 1,
+   "n": "w1a",
+   "four": 1
+  },
+  {
+   "figure": "beast-w1",
+   "stage": "quick",
+   "glb": 1,
+   "n": "w1b",
+   "four": 1,
+   "spin": "--level --beast"
+  },
+  {
+   "figure": "beast-w2",
+   "stage": "quick",
+   "glb": 1,
+   "n": "w2a",
+   "four": 1
+  },
+  {
+   "figure": "beast-w2",
+   "stage": "quick",
+   "glb": 1,
+   "n": "w2b",
+   "four": 1,
+   "spin": "--level --beast"
+  },
+  {
+   "figure": "beast-w3",
+   "stage": "quick",
+   "glb": 1,
+   "n": "w3a",
+   "four": 1
+  },
+  {
+   "figure": "beast-w3",
+   "stage": "quick",
+   "glb": 1,
+   "n": "w3b",
+   "four": 1,
+   "spin": "--level --beast"
+  }
+ ],
+ "then": []
 }
