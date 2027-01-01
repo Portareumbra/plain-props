@@ -377,7 +377,7 @@ def shoot(co, path, direction, dist, wd, ht, focal_px, target=(0,0,0), samples=2
     d = V(direction).normalized(); co.location = V(target) + d*dist; co.rotation_euler = d.to_track_quat('Z','Y').to_euler()
     co.data.lens = 36*focal_px/max(wd,ht); co.data.clip_start = dist*.02; co.data.clip_end = dist*40
     S.render.resolution_x = wd; S.render.resolution_y = ht; S.cycles.samples = samples; S.frame_set(frame)
-    S.render.filepath = path; bpy.ops.render.render(write_still=True)
+    S.render.filepath = path; S.render.image_settings.file_format = 'JPEG' if path.endswith('.jpg') else 'PNG'; S.render.image_settings.quality = 88; bpy.ops.render.render(write_still=True)
 
 def single():
     kind = spec_of(C)[1]['kind']; make = fish if kind == 'fish' else insect
@@ -417,12 +417,12 @@ def single():
             for nm in ('swim','swim','swim','turn'):
                 c.use(nm)
                 for k in range(c.actions[nm][1]):
-                    v = (.1,-.75,.66) ; shoot(co, f'{fd}/{f:03d}.png', v, size*3.6, 480, 360, 480*2.9, (0,0,0), 10, k); f += 1
+                    v = (.1,-.75,.66) ; shoot(co, f'{fd}/{f:03d}.jpg', v, size*3.6, 480, 360, 480*2.9, (0,0,0), 10, k); f += 1
         else:
             for nm in ('fly','rest'):
                 c.use(nm)
                 for k in range(c.actions[nm][1]):
-                    shoot(co, f'{fd}/{f:03d}.png', (.5,-.8,.35), size*4.0, 420, 420, 420*3.0, (0,0,0), 10, k); f += 1
+                    shoot(co, f'{fd}/{f:03d}.jpg', (.5,-.8,.35), size*4.0, 420, 420, 420*3.0, (0,0,0), 10, k); f += 1
 
 # ---------- swarms ----------
 def copies(c, count, action, place):
@@ -470,7 +470,7 @@ def meadow():
             a.location = p + V((r*math.cos(q), r*math.sin(q), .04*math.sin(q*2.3+ph)))
             a.rotation_euler = (0, 0, q + math.copysign(math.pi/2, w)); a.keyframe_insert('location', frame=f); a.keyframe_insert('rotation_euler', frame=f)
     fd = f'{OUT}/film_meadow'; os.makedirs(fd, exist_ok=True)
-    for f in range(120 if FILM else 1): shoot(co, f'{fd}/{f:03d}.png', (0,-1,.42), 1.25, 960, 540, 960*1.35, (0,.1,-.07), 10, f)
+    for f in range(120 if FILM else 1): shoot(co, f'{fd}/{f:03d}.jpg', (0,-1,.42), 1.25, 854, 480, 854*1.35, (0,.1,-.07), 8, f)
 def shoal():
     random.seed(9); co = scene((.015,.11,.16), 1.4); c = fish('sardine'); far = fish('sardine', True); c.obj.hide_render = True
     swim = []
@@ -484,6 +484,6 @@ def shoal():
             a.location = (x, p.y + .12*math.sin(x*2.2), p.z + .015*math.sin(ph+t*2)); a.rotation_euler = (0, 0, math.atan(.264*math.cos(x*2.2)))
             a.keyframe_insert('location', frame=f); a.keyframe_insert('rotation_euler', frame=f)
     fd = f'{OUT}/film_shoal'; os.makedirs(fd, exist_ok=True)
-    for f in range(120 if FILM else 1): shoot(co, f'{fd}/{f:03d}.png', (0,-1,.15), 1.7, 960, 540, 960*1.25, (0,.1,0), 10, f)
+    for f in range(120 if FILM else 1): shoot(co, f'{fd}/{f:03d}.jpg', (0,-1,.15), 1.7, 960, 540, 960*1.25, (0,.1,0), 10, f)
 {'meadow': meadow, 'shoal': shoal}.get(C, single)()
 print('DONE', C)
