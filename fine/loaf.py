@@ -392,7 +392,7 @@ def run_bread(what, out):
 # front is -y, ground z 0. clay dome 1.4 m wide, 1.08 m high, on a base of stone and mud brick with a wood store.
 CY, Z0, RD, HD, WALL = .03, .58, .70, 1.08, .095
 MW, MS = .25, .17                                  # arched mouth: half width, upright part
-OV = dict(a=dict(stroke=1.0, crack=1.0, straw=1.0, warm=0.0, cell=.19),
+OV = dict(a=dict(stroke=1.2, crack=1.3, straw=1.8, warm=.2, cell=.19),
           b=dict(stroke=1.8, crack=.7, straw=.7, warm=.5, cell=.24),
           c=dict(stroke=.5, crack=1.5, straw=1.5, warm=-.4, cell=.15),
           d=dict(stroke=1.3, crack=1.2, straw=1.3, warm=.2, cell=.28),
@@ -446,7 +446,7 @@ def patches(x, y, z):
 
 def o_dome(X, Y, Z, vox):
     d = dome_q(X, Y, Z, 0, RD, HD); inner = dome_q(X, Y, Z, 0, RD-WALL, HD-WALL)
-    near = (np.abs(d) < .05) | (np.abs(inner) < .03) | ((Y < -.45) & (Z < Z0+.62))
+    near = (np.abs(d) < .035) | (np.abs(inner) < .022) | ((Y < -.45) & (Z < Z0+.62))
     x, y, z = X[near], Y[near], Z[near]; o = d[near]+.013*fbm((x, y, z), (3.2, 3.2, 3.2), 340, 3)+.0045*fbm((x, y, z), (17, 17, 17), 341, 2)
     i = inner[near]+.008*fbm((x, y, z), (6, 6, 6), 342, 3)
     # frame of clay around the mouth
@@ -518,10 +518,10 @@ def o_logs(X, Y, Z, vox):
     return d
 
 def ashz(x, y):
-    return Z0+.022+.030*np.exp(-((x/.30)**2+((y+.08)/.26)**2))+.012*fbm((x, y, x*0), (11, 11, 1), 370, 3)+.004*fbm((x, y, x*0), (60, 60, 1), 371, 3)
+    return Z0+.022+.030*np.exp(-((x/.30)**2+((y+.08)/.26)**2))+.012*fbm((x, y, x*0), (11, 11, 1), 370, 3)+.009*fbm((x, y, x*0), (48, 48, 1), 371, 3)
 def o_ash(X, Y, Z, vox):
     r = np.hypot(X, Y-CY)+.04*vn(X*9, Y*9, X*0, 372)
-    spill = np.maximum(np.maximum(np.abs(X)-.17-.04*vn(X*20, Y*20, X*0, 373), -.72-Y), Y+.45)
+    spill = np.maximum(np.maximum(np.abs(X)-.11-.09*vn(X*17, Y*17, X*0, 373), -.66-.07*vn(X*31, Y*31, X*0, 374)-Y), Y+.45)
     return np.maximum(np.maximum(Z-ashz(X, Y), Z0-.01-Z), np.minimum(r-.56, spill))
 
 def embers():
@@ -590,7 +590,7 @@ def straw(x, y, z, s, cell):
                 dx, dy, dz = X-I-h[0], Y-J-h[1], Z-K-h[2]; ux, uy, uz = h[3]-.5, h[4]-.5, h[5]-.5
                 n = np.sqrt(ux*ux+uy*uy+uz*uz)+1e-6; ux, uy, uz = ux/n, uy/n, uz/n
                 t = np.clip(dx*ux+dy*uy+dz*uz, -.55, .55); d = np.sqrt((dx-t*ux)**2+(dy-t*uy)**2+(dz-t*uz)**2)
-                m = ss(.085, .045, d*(1+.5*np.abs(t)))*(h[3] > .35)
+                m = ss(.125, .065, d*(1+.5*np.abs(t)))*(h[3] > .35)
                 tone = np.where(m > best, h[4], tone); best = np.maximum(best, m)
     return best, tone
 
@@ -630,13 +630,13 @@ def o_shade(p, P, Nn, M, name, kind, ax):
         col = mix(col, (.16, .11, .075), np.maximum(hair*.85, craze*.55)); h = h-.0011*hair-.0004*craze
         # burnt orange clay round the mouth, then old smoke
         a = arch(x, z)+.035*blot+.02*mid; front = ss(-.30, -.52, y)
-        burnt = ss(.19, .04, a)*front; col = mix(col, col*np.array((1.22, .74, .50), F), burnt*(.75+.25*ss(-.3, .4, mid)))
+        burnt = ss(.19, .04, a)*front; col = mix(col, col*np.array((1.10, .83, .68), F), burnt*(.75+.25*ss(-.3, .4, mid)))
         col = mix(col, (.55, .40, .32), ss(.10, .0, a)*front*ss(.15, .6, blot)*.7)
         soot = sooting(x, y, z); lip = ss(.05, .0, arch(x, z))*front*(.35+.5*ss(-.2, .4, blot))*ss(Z0+.10, Z0+.34, z)
         vent = ss(.13, .05, np.hypot(x-.02, y-.27)+.03*mid)*ss(Z0+.7, Z0+.9, z)
         s = np.clip(soot*1.1+lip+vent*.9, 0, .96)
         col = mix(col, (.045, .038, .032), s); col = mix(col, (.17, .12, .085), ss(0, .5, s)*ss(.9, .35, s)*.35); ro = ro-.22*s
-        ins = np.array((.075, .055, .042), F)*(1+.5*blot+.2*fine)[:, None]
+        ins = np.array((.14, .10, .07), F)*(1+.5*blot+.2*fine)[:, None]
         ins = mix(ins, (.30, .17, .10), ss(.12, .55, fbm(P3, (5, 5, 5), 447, 3))*ss(Z0+.5, Z0+.15, z))
         col = col+(ins-col)*inside[:, None]
         col = mix(col, (.30, .22, .15), ss(Z0+.10, Z0, z)*(1-inside)*.5)
@@ -649,7 +649,7 @@ def o_shade(p, P, Nn, M, name, kind, ax):
         plaster = np.maximum(ss(-.08, .12, fbm((x, y, z), (2.6, 2.6, 4), 351, 3)+.35*ss(.40, .52, z)), ss(.51, .53, z))
         brick = (1-plaster)*(1-stone)
         bc = np.array((.47, .31, .19), F)*(1+.22*vn(np.floor((z-.2)/.108)*3.1, np.floor((x+y)/.34)*2.7, x*0, 450)+.10*mid+.08*fine)[:, None]
-        joint = ss(-.006, -.0105, core); bc = mix(bc, (.62, .52, .38), joint)
+        joint = np.maximum(ss(.044, .054, np.abs(((z-.20)/.108) % 1-.5)*.108), ss(.162, .170, np.abs(((np.where(np.abs(y+.01) > np.abs(x)*.97, x, y)+.17*(np.floor((z-.2)/.108) % 2))/.34) % 1-.5)*.34)); bc = mix(bc, (.62, .52, .38), joint)
         col = col+(bc-col)*brick[:, None]
         sc = np.array((.55, .52, .45), F)*(1+.18*mid+.12*blot+.07*fine)[:, None]
         sc = mix(sc, (.36, .33, .29), ss(.15, .6, fbm(P3, (17, 17, 17), 451, 4))); sc = mix(sc, (.68, .65, .56), ss(.55, .85, vn(x*160, y*160, z*160, 452))*.6)
@@ -660,8 +660,8 @@ def o_shade(p, P, Nn, M, name, kind, ax):
         col = mix(col, (.08, .065, .055), ss(.35, .7, fbm(P3, (15, 15, 15), 455, 3))*ss(.55, .59, z)*ss(.5, .2, np.hypot(x, y+.75))*.8)
     elif kind == 'ash':
         g = vn(x*190, y*190, z*190, 460); f1, f2, who = cells(x/.014, y/.014, z/.014, 461)
-        col = np.array((.52, .49, .45), F)*(1+.25*mid+.14*g+.08*fine)[:, None]
-        col = mix(col, (.76, .73, .68), ss(.1, .5, blot)); col = mix(col, (.06, .05, .045), ss(.55, .35, f1)*(who > .72))
+        col = np.array((.33, .30, .27), F)*(1+.25*mid+.14*g+.08*fine)[:, None]
+        col = mix(col, (.62, .59, .54), ss(.0, .6, blot+.5*g)); col = mix(col, (.10, .08, .065), ss(.6, .2, f1)*(who > .86))
         col = mix(col, (.13, .10, .08), ss(.2, .7, fbm(P3, (9, 9, 9), 462, 3))*ss(-.35, -.05, y)*.7)
         h = .0018*ss(.6, .2, f1)+.0007*g; ro = .97+x*0
     elif kind == 'ember':
@@ -705,7 +705,7 @@ def o_glow(p, P, Nn, M, name, kind, ax):
     x, y, z = P; f1, f2, who = cells(x/.017, y/.017, z/.017, 490)
     heat = np.clip(.65*ss(.30, .03, f2-f1)+1.1*fbm((x, y, z), (38, 38, 38), 491, 3)+.25*ss(.4, -.5, Nn[2]), 0, 1)
     heat = heat*ss(.36, .12, np.hypot(x, (y+.17)*1.3))*(1-.7*M[:, 4])
-    col = np.stack([np.interp(heat, (0, .25, .55, .8, 1), c) for c in ((0, .18, .85, 1, 1), (0, .01, .16, .45, .75), (0, 0, .01, .05, .22))], 1).astype(F)
+    col = np.stack([np.interp(heat, (0, .25, .55, .8, 1), c) for c in ((0, .16, .70, 1, 1), (0, .006, .07, .22, .48), (0, 0, .004, .02, .09))], 1).astype(F)
     return col, x*0, x*0+1
 
 def o_parts(fine):
@@ -727,6 +727,13 @@ def o_simple(x, y, z):
     base = T.smax(T.box(x, y, z, (0, -.06, .30), (.80, .80, .29), .04), -T.box(x, y, z, (0, -.70, .16), (NICHE[0], .52, .24), .05), .01)
     return np.minimum(np.minimum(d, base), z)
 
+def o_split(name, V, Q):
+    x, y, z = V[Q].mean(1).T
+    if name == 'trough': lab = np.where((y < -.50) & (arch(x, z) < .10), np.where(arch(x, z) < .04, 1, 2), 0)
+    elif name == 'base': lab = np.where(z > .515, 1, np.where((np.abs(x) < .47) & (y < -.10) & (y > -.735) & (z < .45), 2, 0))
+    else: return [Q]
+    return [Q[lab == k] for k in range(3) if (lab == k).any()]
+
 def o_build(out, var, fine, draft):
     import bpy
     global G
@@ -737,7 +744,9 @@ def o_build(out, var, fine, draft):
         for dist, w in ((.018, .5), (.065, .5)):
             Pn = V+N*F(dist); M[:, 4] += w*np.clip(1-o_simple(*Pn.T)/(dist*.75), 0, 1)
         if name == 'ember': M[:, 4] *= .3
-        groups.setdefault((tag, size), []).append((name, kind, None, V, Q, N, M)); total += len(Q)*2; log('form', name, len(Q)*2, 'triangles, voxel', round(vox*1000, 2), 'mm')
+        for sq in o_split(name, V, Q):
+            u = np.unique(sq); ren = np.zeros(len(V), np.int32); ren[u] = np.arange(len(u)); groups.setdefault((tag, size), []).append((name, kind, None, V[u], ren[sq], N[u], M[u]))
+        total += len(Q)*2; log('form', name, len(Q)*2, 'triangles, voxel', round(vox*1000, 2), 'mm')
     log('ALL', total, 'triangles')
     objs = []
     for (tag, size), ms in groups.items():
@@ -753,7 +762,7 @@ def o_build(out, var, fine, draft):
             if nc: t.image.colorspace_settings.name = 'Non-Color'
             return t
         Lk(img('c', 0).outputs[0], b.inputs['Base Color']); nn = n.new('ShaderNodeNormalMap'); Lk(img('n', 1).outputs[0], nn.inputs['Color']); Lk(nn.outputs[0], b.inputs['Normal']); sp = n.new('ShaderNodeSeparateColor'); Lk(img('r', 1).outputs[0], sp.inputs[0]); Lk(sp.outputs['Green'], b.inputs['Roughness'])
-        if tag == 'ember': Lk(img('e', 0).outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 5.0
+        if tag == 'ember': Lk(img('e', 0).outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 2.2
         for (name, kind, ax, V, Q, N, M), uv in zip(ms, UV):
             nm_ = 'oven_'+kind; me = bpy.data.meshes.new(nm_); me.vertices.add(len(V)); me.vertices.foreach_set('co', V.astype(F).ravel()); me.loops.add(Q.size); me.polygons.add(len(Q)); me.loops.foreach_set('vertex_index', Q.astype(np.int32).ravel()); me.polygons.foreach_set('loop_start', np.arange(0, Q.size, 4, dtype=np.int32)); me.update(calc_edges=True)
             l = me.uv_layers.new(name='UVMap'); l.data.foreach_set('uv', uv.astype(F).ravel()); me.materials.append(m); me.polygons.foreach_set('use_smooth', np.full(len(Q), True)); me.update(); o = bpy.data.objects.new(nm_, me); bpy.context.scene.collection.objects.link(o); objs.append(o)
@@ -768,7 +777,7 @@ def o_daylight(samples):
         tc = n.new('ShaderNodeTexCoord'); mp = n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (.55,)*3; t = n.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(scans+'/clay_floor_001/diff.jpg'); Lk(tc.outputs['Object'], mp.inputs[0]); Lk(mp.outputs[0], t.inputs[0]); hs = n.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = .45; hs.inputs['Value'].default_value = 1.0; Lk(t.outputs[0], hs.inputs['Color']); Lk(hs.outputs[0], b.inputs['Base Color'])
     else: b.inputs['Base Color'].default_value = (.22, .17, .12, 1)
     l = bpy.data.lights.new('s', 'SUN'); l.energy = 3.4; l.angle = .015; l.color = (1, .94, .85); o = bpy.data.objects.new('s', l); sc.collection.objects.link(o); o.rotation_euler = Vc((-.55, -.62, .60)).to_track_quat('Z', 'Y').to_euler()
-    g_ = bpy.data.lights.new('fire', 'POINT'); g_.energy = 5.0; g_.color = (1, .36, .09); g_.shadow_soft_size = .1; f = bpy.data.objects.new('fire', g_); sc.collection.objects.link(f); f.location = (0, -.14, Z0+.13)
+    g_ = bpy.data.lights.new('fire', 'POINT'); g_.energy = 16.0; g_.color = (1, .36, .09); g_.shadow_soft_size = .1; f = bpy.data.objects.new('fire', g_); sc.collection.objects.link(f); f.location = (0, -.14, Z0+.13)
     wo = bpy.data.worlds.new('w'); sc.world = wo; wo.use_nodes = True; g = wo.node_tree.nodes['Background']; g.inputs[0].default_value = (.52, .60, .76, 1); g.inputs[1].default_value = .8
     r = sc.render; r.engine = 'CYCLES'; sc.cycles.samples = samples; sc.cycles.use_denoising = True; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; r.threads_mode = 'FIXED'; r.threads = 4
     cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; cam.clip_start = .01
@@ -798,7 +807,7 @@ def run_oven(what, out):
         bpy.context.view_layer.objects.active = objs[0]; g = out+'/oven.glb'; bpy.ops.export_scene.gltf(filepath=g, export_format='GLB', export_image_format='AUTO', use_selection=True); b = open(g, 'rb').read(); os.remove(g)
         for i in range(0, len(b), 90_000_000): open(f'{g}.{i//90_000_000:02d}', 'wb').write(b[i:i+90_000_000])
         open(out+'/oven.txt', 'w').write(f'triangles {total}\nglb bytes {len(b)}\nmaps 8192 dome, 8192 base, 4096 small, 2048 embers\n')
-    co = o_daylight(40 if trial_ else 96)
+    co = o_daylight(40 if trial_ else 64)
     if trial_:
         for v in ('side', 'mouth', 'clay'): o_shot(co, f'{out}/{what}_{v}.jpg', v, 900)
     elif mode == 'pic': o_shot(co, f'{out}/oven_{w[3]}.jpg', w[3], 1600)
