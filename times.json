@@ -1,0 +1,142 @@
+[
+ {
+  "job_start": 1798782405,
+  "draw_start": 1798782420,
+  "end": 1798782783,
+  "peak_gb": 8.1,
+  "ok": true,
+  "machine": "shot-back",
+  "start_after_push_s": 682,
+  "draw_after_push_s": 697
+ },
+ {
+  "job_start": 1798782407,
+  "draw_start": 1798782474,
+  "end": 1798782785,
+  "peak_gb": 7.0,
+  "ok": true,
+  "machine": "shot-belly",
+  "start_after_push_s": 684,
+  "draw_after_push_s": 751
+ },
+ {
+  "job_start": 1798782407,
+  "draw_start": 1798782426,
+  "end": 1798782770,
+  "peak_gb": 7.1,
+  "ok": true,
+  "machine": "shot-foot",
+  "start_after_push_s": 684,
+  "draw_after_push_s": 703
+ },
+ {
+  "job_start": 1798782405,
+  "draw_start": 1798782447,
+  "end": 1798782666,
+  "peak_gb": 8.1,
+  "ok": true,
+  "machine": "shot-handle",
+  "start_after_push_s": 682,
+  "draw_after_push_s": 724
+ },
+ {
+  "job_start": 1798782404,
+  "draw_start": 1798782424,
+  "end": 1798782688,
+  "peak_gb": 8.1,
+  "ok": true,
+  "machine": "shot-mouth",
+  "start_after_push_s": 681,
+  "draw_after_push_s": 701
+ },
+ {
+  "job_start": 1798782404,
+  "draw_start": 1798782423,
+  "end": 1798782651,
+  "peak_gb": 7.1,
+  "ok": true,
+  "machine": "shot-near",
+  "start_after_push_s": 681,
+  "draw_after_push_s": 700
+ },
+ {
+  "job_start": 1798782405,
+  "draw_start": 1798782435,
+  "end": 1798782702,
+  "peak_gb": 8.1,
+  "ok": true,
+  "machine": "shot-stamp",
+  "start_after_push_s": 682,
+  "draw_after_push_s": 712
+ },
+ {
+  "job_start": 1798782405,
+  "draw_start": 1798782433,
+  "end": 1798782798,
+  "peak_gb": 8.1,
+  "ok": true,
+  "machine": "shot-turned",
+  "start_after_push_s": 682,
+  "draw_after_push_s": 710
+ },
+ {
+  "job_start": 1798782404,
+  "draw_start": 1798782419,
+  "end": 1798782697,
+  "peak_gb": 7.1,
+  "ok": true,
+  "machine": "shot-whole",
+  "start_after_push_s": 681,
+  "draw_after_push_s": 696
+ },
+ {
+  "job_start": 1798781766,
+  "draw_start": 1798781778,
+  "end": 1798782392,
+  "peak_gb": 8.6,
+  "ok": true,
+  "machine": "v11",
+  "start_after_push_s": 43,
+  "draw_after_push_s": 55
+ },
+ {
+  "job_start": 1798781769,
+  "draw_start": 1798781790,
+  "end": 1798782863,
+  "peak_gb": 7.5,
+  "ok": true,
+  "machine": "v13",
+  "start_after_push_s": 46,
+  "draw_after_push_s": 67
+ },
+ {
+  "job_start": 1798781767,
+  "draw_start": 1798781782,
+  "end": 1798783199,
+  "peak_gb": 8.5,
+  "ok": true,
+  "machine": "v15",
+  "start_after_push_s": 44,
+  "draw_after_push_s": 59
+ },
+ {
+  "job_start": 1798781767,
+  "draw_start": 1798781786,
+  "end": 1798783166,
+  "peak_gb": 9.2,
+  "ok": true,
+  "machine": "v4",
+  "start_after_push_s": 44,
+  "draw_after_push_s": 63
+ },
+ {
+  "job_start": 1798781770,
+  "draw_start": 1798781791,
+  "end": 1798782815,
+  "peak_gb": 7.8,
+  "ok": true,
+  "machine": "v7",
+  "start_after_push_s": 47,
+  "draw_after_push_s": 68
+ }
+]
