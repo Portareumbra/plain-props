@@ -1,3 +1,4 @@
-# Photographs cut from their background (the only change besides size, turning level and colour balance). Source and licence:
-# above.png: Polyommatus icarus; licence creativecommons.org/publicdomain/zero/1.0/; www.gbif.org/occurrence/1934671640; DCH
+# Photographs, cropped and resized only. Source and licence:
+# above.png: Polyommatus icarus; licence CC0 1.0; www.inaturalist.org/observations/89037853; iNaturalist
+8fb0f3c48f7fafbc3dcb01fcf9dc5825dea757146118852279edd53393edb119  source/above.png
 a61b9805174440428ccfd896abaafd1291ed7f6e624720c8d44d8b9ace1c7849  source/above.png

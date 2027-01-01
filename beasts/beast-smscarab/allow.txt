@@ -1,0 +1,3 @@
+# Photographs, cropped and resized only. Source and licence:
+# photo.png: Scarabaeus; licence CC0 1.0; www.inaturalist.org/observations/245529215; iNaturalist
+65375c9580471cc2b26346ab49221bca82bfe64937aca94e2f24c4d18a48037a  source/photo.png

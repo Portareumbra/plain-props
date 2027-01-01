@@ -50,7 +50,7 @@ class Creature:
         for p in me.polygons: p.use_smooth = smooth
         o = bpy.data.objects.new(s.name+'_p', me); S.collection.objects.link(o); G = {}
         for i, v in enumerate(verts):
-            for b, x in (weights(V(v)) if callable(weights) else {weights: 1.}).items(): G.setdefault(b, []).append((i, x))
+            for b, x in (weights(V(v)) if callable(weights) else (weights[i] if isinstance(weights, list) else {weights: 1.})).items(): G.setdefault(b, []).append((i, x))
         for b, L in G.items():
             g = o.vertex_groups.new(name=b)
             for i, x in L: g.add([i], x, 'REPLACE')
@@ -87,16 +87,19 @@ class Creature:
         # pose(frame) -> {bone: (turn in the creature's axes, shift or None)}
         s.arm.animation_data_create(); ac = bpy.data.actions.new(s.name+'_'+name); s.arm.animation_data.action = ac
         for f in range(frames+1):
-            for n, (q, d) in pose(f % frames).items():
+            for n, v in pose(f % frames).items():
+                q, d = v[0], v[1]
                 r = s.arm.data.bones[n].matrix_local.to_quaternion(); pb = s.arm.pose.bones[n]
                 pb.rotation_quaternion = r.inverted() @ q @ r; pb.keyframe_insert('rotation_quaternion', frame=f)
                 if d is not None: pb.location = r.inverted() @ V(d); pb.keyframe_insert('location', frame=f)
+                if len(v) > 2: pb.scale = (v[2],)*3; pb.keyframe_insert('scale', frame=f)
         s.actions[name] = (ac, frames)
     def use(s, name):
         ac = s.actions[name][0]; ad = s.arm.animation_data; ad.action = ac
         if hasattr(ac, 'slots') and len(ac.slots): ad.action_slot = ac.slots[0]
-    def export(s, path):
+    def export(s, path, extra=None):
         bpy.ops.object.select_all(action='DESELECT'); s.obj.select_set(True); s.arm.select_set(True)
+        if extra: extra.select_set(True)
         ad = s.arm.animation_data; ad.action = None
         for n, (ac, fr) in s.actions.items():
             t = ad.nla_tracks.new(); t.name = n; t.strips.new(n, 0, ac).name = n
@@ -110,7 +113,7 @@ def spec_of(name):
 def insect(name, far=False):
     d, sp = spec_of(name); moth = sp['kind'] == 'moth'; A = load(d+'above.png'); H, W = A.shape[:2]; a = sp['above']
     B = load(d+'below.png') if 'below' in sp else None
-    if name == 'icarus': A[:,:,:3] = np.clip(A[:,:,:3]*1.3, 0, 1)
+    
     head = np.array(a['head']); tail = np.array(a['tail']); f = (head-tail)/np.linalg.norm(head-tail); rt = np.array((-f[1], f[0])); cen = tail + (head-tail)*.62
     half = a['half']; yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     lat = (xx-cen[0])*rt[0] + (yy-cen[1])*rt[1]; al = A[:,:,3]
@@ -126,7 +129,7 @@ def insect(name, far=False):
         bsy = np.where(bxx < bc[0], bsl, bsr)
     nm = None if far else image(name+'_n', normals(A, 2.5), True)
     c = Creature(name+('_far' if far else '')); rng = np.random.default_rng(3); noise = rng.random((64,64))
-    step = max(6, int(W/(11 if far else 64)))
+    step = max(6, int(W/(11 if far else 46)))
     for sd, side in ((-1,'L'), (1,'R')):
         wing = (al > .04) & (lat*sd > half*.45)
         for part in ('fore', 'hind'):
@@ -178,7 +181,7 @@ def insect(name, far=False):
     dark = mat(name+'_limb', col=tuple(float(x) for x in (col*.25)), rough=.6)
     if not far:
         random.seed(5); hv=[]; hf=[]; hu=[]; LL = hw*(.28 if moth else .9)
-        for i in range(6000 if moth else 2000):
+        for i in range(6000 if moth else 900):
             t = random.uniform(.03, .93 if moth else .8); ang = random.uniform(0, 6.283); r = np.interp(t, [p[0] for p in prof], [p[1] for p in prof])*hw
             p = V((xh-t*L, r*math.cos(ang), r*.9*math.sin(ang)+droop(t))); dr = V((-random.uniform(.5,1.4), math.cos(ang), math.sin(ang))).normalized()
             side = dr.orthogonal().normalized()*hw*(.012 if moth else .022); k = len(hv); hv += [p-side, p+side, p+dr*LL*random.uniform(.4,1)*(1 if t < .55 else .55)]
@@ -251,7 +254,7 @@ def fish(name, far=False):
     ex, ez = s['eye'][0]; er = s['eye_r']; gx, gz = s['gill']; mx, mz = s['mouth']
     nm = None if far else image(name+'_n', normals(A, 3.5), True)
     rgb = A.copy(); rgb[:,:,3] = 1
-    skin = mat(name+'_skin', image(name+'_skin', rgb[::2,::2] if far else rgb), rough=.36, metal=.32, coat=.22, bump=nm, glow=.02)
+    skin = mat(name+'_skin', image(name+'_skin', rgb[::2,::2] if far else rgb), rough=.58, metal=.06, coat=0., bump=nm, glow=.02)
     uvp = lambda px, pz: (px/W, 1-pz/H)
     def half_w(px):
         u = (x1-px)/(x1-x0)       # 0 snout, 1 tail root
@@ -284,7 +287,9 @@ def fish(name, far=False):
             ring.append(p3(px, pz, y))
         rings.append(ring)
     def body_uv(p):
-        px = p.x/sc+cx; pz = cz-p.z/sc; q = min(max(px, x0), x1-2); zt, zb = ftop(q), fbot(q); pad = min(4, (zb-zt)*.2)
+        px = p.x/sc+cx; pz = cz-p.z/sc
+        f_ = max(0., (px-(x1-(x1-x0)*.16))/((x1-x0)*.16)); px -= f_*abs(p.y)/sc*1.4
+        q = min(max(px, x0), x1-2); zt, zb = ftop(q), fbot(q); pad = min(4, (zb-zt)*.2)
         return uvp(q if px > x1-2 else px, min(max(pz, zt+pad), zb-pad))
     nb = 3 if far else 8
     bonex = [x1 - (x1-x0)*k/nb for k in range(nb+1)]; tip = float(xs.min()); bonex[-1] = tip + (x0-tip)*.4
@@ -297,6 +302,18 @@ def fish(name, far=False):
                 t = (centres[i]-p.x)/(centres[i]-centres[i+1]); return {f's{i}': 1-t, f's{i+1}': t}
     c = Creature(name+('_far' if far else ''))
     c.loft(rings, skin, weight, body_uv)
+    if not far:
+        lip = mat(name+'_lip', col=tuple(float(v)*.45 for v in A[int(mz), int(mx-3), :3]), rough=.6)
+        def side_y(px, pz):
+            zt, zb = ftop(px), fbot(px); zr = (pz-(zt+zb)/2)/max((zb-zt)/2, 1); return half_w(px)*max(0, 1-abs(zr)**2.4)**.45
+        for sd in (-1,1):
+            ms = [(mx + (x1-mx)*t, mz - (mz-sy)*t) for t in (0,.25,.5,.75,.97)]
+            for off, rad in ((-.016, .011), (.016, .009)):
+                c.tube([p3(px, pz+off*hmax, sd*(side_y(px, pz+off*hmax)+.002*hmax*sc)) for px, pz in ms], [hmax*sc*rad*v for v in (.5,1,1,.9,.6)], lip, 's0', sides=6)
+            zt, zb = ftop(gx), fbot(gx); gp = []
+            for u in np.linspace(-.72, .8, 10):
+                pz = (zt+zb)/2 + u*(zb-zt)/2; px = gx - .045*(x1-x0)*(1-u*u); gp.append(p3(px, pz, sd*side_y(px, pz)*1.035))
+            c.tube(gp, [hmax*sc*.006*v for v in (.3,.8,1,1,1,1,1,1,.8,.3)], lip, 's0', sides=5)
     # fins: what the photograph shows outside the body, as thin membranes, fading toward the tips
     yy, xx = np.mgrid[0:H, 0:W]
     tx = np.array([ftop(x) for x in range(W)]); bx = np.array([fbot(x) for x in range(W)])
@@ -316,7 +333,7 @@ def fish(name, far=False):
     c.mesh(verts, faces, fm, weight, uv)
     if not far:
         # the eye: a dome set in its socket, the photograph's own iris and pupil, a thin metal ring
-        eyem = mat(name+'_eyeball', image(name+'_skin2', rgb), rough=.08, coat=.6, glow=.03)
+        eyem = mat(name+'_eyeball', image(name+'_skin2', rgb), rough=.12, coat=.4, glow=.03)
         ring = mat(name+'_ring', col=(.22,.2,.15), metal=.9, rough=.35)
         euv = lambda p: uvp(p.x/sc+cx, cz-p.z/sc)
         w = half_w(ex); zr = (ez-(ftop(ex)+fbot(ex))/2)/((fbot(ex)-ftop(ex))/2); ys_ = w*max(.15, 1-abs(zr)**2.4)**.5
@@ -351,7 +368,6 @@ def fish(name, far=False):
     c.action('turn', 60, turn)
     return c
 
-# ---------- pictures ----------
 def scene(bg, strength=.9):
     if RENDER:
         S.render.engine = 'CYCLES'; S.cycles.device = 'CPU'; S.cycles.transparent_max_bounces = 32
@@ -369,111 +385,473 @@ def shoot(co, path, direction, dist, wd, ht, focal_px, target=(0,0,0), samples=2
     S.render.resolution_x = wd; S.render.resolution_y = ht; S.cycles.samples = samples; S.frame_set(frame)
     S.render.filepath = path; S.render.image_settings.file_format = 'JPEG' if path.endswith('.jpg') else 'PNG'; S.render.image_settings.quality = 88; bpy.ops.render.render(write_still=True)
 
+# ---------- birds and insects: a body lofted through cross sections marked on one CC0 photograph ----------
+def lerp(a, b, t): return a + (b-a)*t
+def col(c): return tuple(float((v/255)**2.2) for v in c)
+def spline(P, k):
+    out = []
+    for i in range(len(P)-1):
+        a, b, c, d = P[max(i-1,0)], P[i], P[i+1], P[min(i+2,len(P)-1)]
+        for j in range(k):
+            t = j/k; out.append(.5*(2*b + (c-a)*t + (2*a-5*b+4*c-d)*t*t + (3*b-a-3*c+d)*t**3))
+    return out + [P[-1]]
+class Body:
+    def __init__(s, name, sp, A, far):
+        s.sp = sp; s.A = A; s.H, s.W = A.shape[:2]; s.top = sp['plane'] == 'top'
+        P = [np.array(p, float) for p in sp['pairs']]; m0 = (P[0][:2]+P[0][2:])/2; m1 = (P[-1][:2]+P[-1][2:])/2
+        s.fwd = (m1-m0)/np.linalg.norm(m1-m0) if s.top else np.array((1. if m1[0] > m0[0] else -1., 0.))
+        s.up = np.array((-s.fwd[1], s.fwd[0])) if s.top else np.array((0., -1.))
+        s.o = np.mean([(p[:2]+p[2:])/2 for p in P], axis=0)
+        s.sc = sp['length']/float(np.linalg.norm(m1-m0))
+        s.ratio = sp['ratio']; s.S = spline(P, 2 if far else 7); s.n = 12 if far else (26 if sp['kind'] == 'bug' else 32)
+    def pos(s, q, depth=0.):
+        d = np.asarray(q, float) - s.o
+        if s.top: return V((float(d @ s.fwd)*s.sc, float(d @ s.up)*s.sc, depth))
+        return V((float(d @ s.fwd)*s.sc, depth, float(d @ s.up)*s.sc))
+    def uv(s, q): return (float(q[0])/s.W, 1-float(q[1])/s.H)
+    def depth(s, q):
+        # half thickness of the body behind the picture point q
+        best = None
+        for p in s.S:
+            c = (p[:2]+p[2:])/2; h = (p[:2]-p[2:])/2; L = max(np.linalg.norm(h), 1e-3); d = np.asarray(q, float)-c
+            along = abs(d[0]*h[1]-d[1]*h[0])/L
+            if best is None or along < best[0]: best = (along, L, float(d@h)/L/L)
+        _, L, u = best
+        return s.ratio*L*s.sc*max(.15, 1-min(1, u*u))**.5
+    def loft(s, c, m, w):
+        rings, uvs, weights = [], [], []
+        N = len(s.S)
+        for i, p in enumerate(s.S):
+            ct = (p[:2]+p[2:])/2; h = (p[:2]-p[2:])/2; wd = s.ratio*np.linalg.norm(h)*s.sc
+            if i in (0, N-1): wd *= .5; h = h*.8
+            for k in range(s.n):
+                a = 2*math.pi*k/s.n; ca, sa = math.cos(a), math.sin(a)
+                q = ct + h*math.copysign(abs(ca)**.85, ca)
+                rings.append(s.pos(q, wd*math.copysign(abs(sa)**.85, sa)))
+                uvs.append(s.uv(ct + (q-ct)*.9)); weights.append(w(i/(N-1)))
+        n = s.n; faces = []
+        for i in range(N-1): faces += [(i*n+k, (i+1)*n+k, (i+1)*n+(k+1)%n, i*n+(k+1)%n) for k in range(n)]
+        faces += [tuple(range(n)), tuple(range((N-1)*n, N*n))[::-1]]
+        a, b, d = rings[faces[n//4][0]], rings[faces[n//4][1]], rings[faces[n//4][2]]
+        if (b-a).cross(d-a).dot(a - s.pos((s.S[0][:2]+s.S[0][2:])/2)) < 0: faces = [f[::-1] for f in faces]
+        return c.mesh(rings, faces, m, weights, uvs)
+def eyeball(c, name, centre, out, r, iris, bone, far, pupil=.5, ring=None):
+    out = V(out).normalized(); n = 5 if far else 10
+    c.ball(centre, r, mat(name+'_iris', col=col(iris), rough=.12, coat=1, glow=.08), bone, n=n)
+    c.ball(V(centre)+out*r*(1-pupil*.72), r*pupil, mat(name+'_pupil', col=(.004,.003,.003), rough=.04, coat=1), bone, n=n)
+    if not far:
+        c.ball(V(centre)+out*r*1.0+V((r*.22,0,r*.3)), r*.09, mat(name+'_glint', col=(1,1,1), rough=.3, glow=.6), bone, n=4)
+        if ring:
+            a = out.orthogonal().normalized(); b = out.cross(a)
+            c.tube([V(centre)+out*r*.45+(a*math.cos(t)+b*math.sin(t))*r*.98 for t in np.linspace(0, 6.2832, 25)], [r*.13]*25, mat(name+'_lid', col=col(ring), rough=.6), bone)
+def feather_tex(name, base, tip, tipfrac, shaft, spots=None, bar=None, seed=1):
+    h, w = 256, 64; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); t = yy/(h-1); u = (xx-(w-1)/2)/(w/2)
+    rng = np.random.default_rng(seed)
+    a = np.array(base, np.float32)/255 + (np.array(tip, np.float32)/255 - np.array(base, np.float32)/255)*np.clip((t-(1-tipfrac))/.06, 0, 1)[:,:,None]
+    barbs = np.sin((yy*.9 - np.abs(u)*38))*.05 + blur(rng.random((h,w)).astype(np.float32), 2)*.3 - .15
+    a = a*(1 + barbs[:,:,None])
+    if bar: a[(t > bar[0]) & (t < bar[1])] = np.array(bar[2])/255
+    if spots:
+        for ty in (.5, .68, .86):
+            for sd in (-.5, .5):
+                d = ((t-ty)/.045)**2 + ((u-sd)/.3)**2; a[d < 1] = np.array(spots)/255
+    a[np.abs(u) > .82] *= .78
+    a[np.abs(u) < .045*(1.3-t)] = np.array(shaft)/255
+    return image(name, np.dstack([a, np.ones((h,w))]).astype(np.float32))
+def feather(c, root, direction, length, width, normal, top, under, bone, far, blunt=.5, camber=.05):
+    d = V(direction).normalized(); nz = V(normal).normalized(); side = nz.cross(d).normalized()
+    ts = [0,.25,.6,.85,1] if far else [0,.08,.2,.35,.5,.65,.78,.88,.95,1]
+    verts, uv = [], []; cols = 3
+    for t in ts:
+        wd = width*.5*(min(1, .45+t*3))*(1-max(0, (t-.62)/.38)**(2 if blunt > .4 else 1.3)*(1-.12*blunt))
+        for k in range(cols):
+            s = k-1
+            verts.append(V(root) + d*(length*t) + side*(wd*s) - nz*(camber*length*(t*t*.7 + abs(s)*.15)))
+            uv.append((.5+.5*s*max(wd/(width*.5), .15), t))
+    faces = []
+    for i in range(len(ts)-1):
+        for k in range(cols-1):
+            j = i*cols+k; faces.append((j, j+1, j+cols+1, j+cols))
+    a, b, e = verts[faces[2][0]], verts[faces[2][1]], verts[faces[2][2]]
+    if (b-a).cross(e-a).dot(nz) < 0: faces = [f[::-1] for f in faces]
+    c.mesh(verts, faces, top, bone, uv)
+    c.mesh([v - nz*length*.004 for v in verts], [f[::-1] for f in faces], under, bone, uv)
+
+def bird(name, far=False):
+    d, sp = spec_of(name); A = load(d+'photo.png'); B = Body(name, sp, A, far)
+    c = Creature(name+('_far' if far else '')); L = sp['length']
+    nm = None if far else image(name+'_n', normals(A, 3.0), True)
+    rgb = A.copy(); rgb[:,:,3] = 1
+    skin = mat(name+'_skin', image(name+'_skin', rgb[::2,::2] if far else rgb), rough=.72, bump=nm, glow=.04)
+    neck = sp.get('neck', .72); owl = 'owl' in sp
+    def w(t):
+        if owl: return {'root': 1.}
+        k = min(1, max(0, (t-neck+.08)/.16)); return {'root': 1-k, 'head': k}
+    B.loft(c, skin, w)
+    tilt = sp['tilt']; ti = Q(Y, -tilt)            # the body as it stands, seen from the level flying frame
+    pr = [(p[:2]+p[2:])/2 for p in B.S]
+    mid = B.pos(pr[int(len(pr)*.52)]); tailp = B.pos(pr[int(len(pr)*sp.get('tailroot', .25))]); neckp = B.pos(pr[int(len(pr)*neck)])
+    # head, eyes, beak
+    if owl:
+        o = sp['owl']; F = load(d+'face.png'); F[:,:,3] = 1; fh, fw = F.shape[:2]; hc = B.pos(o['head']); R = o['r']*B.sc
+        face = mat(name+'_face', image(name+'_face', F[::2,::2] if far else F), rough=.75, bump=None if far else image(name+'_fn', normals(F, 3.0), True), glow=.05)
+        n = 14 if far else 48; fcx, fcy, fhw, fhh = o['face']
+        verts, uvf, uvb = [], [], []
+        for i in range(n//2+1):
+            el = math.pi*i/(n//2) - math.pi/2
+            for k in range(n):
+                az = 2*math.pi*k/n
+                ux, uy, uz = math.cos(el)*math.cos(az), math.cos(el)*math.sin(az), math.sin(el)
+                flat = 1 - .16*max(0, ux)**3
+                verts.append(hc + V((ux*R*.88*flat, uy*R, uz*R*sp['owl']['flat'])))
+                uvf.append((float(fcx + uy*fhw)/fw, 1-float(fcy - uz*fhh)/fh))
+                uvb.append(B.uv(np.array(o['back']) + np.array((uy*o['r']*.8, -uz*o['r']*.6))))
+        ff, fb = [], []
+        for i in range(n//2):
+            for k in range(n):
+                q = (i*n+k, i*n+(k+1)%n, (i+1)*n+(k+1)%n, (i+1)*n+k)
+                (ff if sum(verts[j].x for j in q)/4 > hc.x + R*.22 else fb).append(q)
+        c.mesh(verts, ff, face, 'head', uvf); c.mesh(verts, fb, skin, 'head', uvb)
+        def on(px, py, push=0.):
+            uy = (px-fcx)/fhw; uz = -(py-fcy)/fhh; ux = math.sqrt(max(.02, 1-uy*uy-uz*uz))
+            return hc + V((ux*R*.88*(1-.16*ux**3) + push, uy*R, uz*R*o['flat']))
+        er = o['er']/fhw*R
+        for e in o['eyes']: eyeball(c, name, on(*e, -er*.45), (1, 0, 0), er, sp['iris'], 'head', far, .52, (70,58,30))
+        base, tip = on(*o['beak'][0]), on(*o['beak'][1], R*.1)
+        bm = mat(name+'_beak', col=col(sp['beakc']), rough=.35)
+        c.tube([base + V((-R*.1,0,R*.03)), lerp(base, tip, .45)+V((R*.1,0,0)), lerp(base,tip,.8)+V((R*.08,0,0)), tip], [R*.13, R*.1, R*.06, R*.008], bm, 'head', sides=8)
+        headpivot = hc + V((0,0,-R*.7))
+    else:
+        er = sp['eye'][2]*B.sc; eq = np.array(sp['eye'][:2]); dp = B.depth(eq)
+        for sd in (-1,1): eyeball(c, name, B.pos(eq, sd*(dp-er*.5)), (.12, sd, 0), er, sp['iris'], 'head', far, sp.get('pupil', .6), sp.get('ring'))
+        bt, bb, tp = (B.pos(q) for q in sp['beak']); bm = mat(name+'_beak', col=col(sp['beakc']), rough=.32, coat=.2); bm2 = mat(name+'_beak2', col=tuple(v*.65 for v in col(sp['beakc'])), rough=.4)
+        mouth = lerp(bt, bb, .55); hh = (bt-bb).length
+        for a_, m_, lift, thick in ((bt, bm, .03, .5), (bb, bm2, -.01, .4)):
+            start = lerp(mouth, a_, .5); hook = V((0,0,-hh*sp.get('hook', 0))) if lift > 0 else V((0,0,0))
+            path = [start - (tp-mouth)*.25, start, lerp(start, tp, .5)+V((0,0,hh*lift)), lerp(start,tp,.85), tp+hook]
+            rad = [hh*thick*v for v in (.9, 1., .68, .34, .06)]
+            c.tube(path, rad, m_, 'head', sides=10 if not far else 5)
+        if sp.get('spot'): c.ball(lerp(bb, tp, .68)+V((0,0,hh*.05)), (hh*.28, hh*.23, hh*.14), mat(name+'_spot', col=col((190,45,20)), rough=.4), 'head', n=6)
+        headpivot = neckp
+    # legs and toes; the feet decide where the ground is
+    legm = mat(name+'_leg', col=col(sp['legc']), rough=.55); claw = mat(name+'_claw', col=(.02,.015,.012), rough=.35)
+    half = sp['legr']*B.sc; foot_q = np.array(sp['foot']); hip_q = np.array(sp['hip']); gz = B.pos(foot_q).z
+    for sd, side in ((1,'L'), (-1,'R')):
+        dy = sd*sp['legw']*B.sc; hip = B.pos(hip_q, dy*.8); foot = B.pos(foot_q, dy); foot.x += sd*half
+        knee = lerp(hip, foot, .45) + V((-(hip-foot).length*.1, 0, 0))
+        c.tube([hip, knee, foot+V((0,0,half))], [half*2.2, half*1.05, half*.85], legm, 'leg_'+side, sides=8 if not far else 4)
+        T = sp['toe']*B.sc
+        for ang, ln in ((-28,1), (4,1.15), (34,.95), (180,.7)):
+            dv = V((math.cos(math.radians(ang)), math.sin(math.radians(ang))*1.0, 0))
+            p0 = foot+V((0,0,half)); p1 = foot + dv*T*ln*.55 + V((0,0,half*1.1)); p2 = foot + dv*T*ln + V((0,0,half*.4))
+            c.tube([p0, p1, p2], [half*.75, half*.6, half*.4], legm, 'leg_'+side, sides=6 if not far else 3)
+            if not far: c.tube([p2, p2+dv*half*1.4+V((0,0,-half*.1)), p2+dv*half*2.1+V((0,0,-half*.7))], [half*.34, half*.2, half*.03], claw, 'leg_'+side, sides=5)
+    # wings and tail: layers of feathers, built level, then turned to the standing body
+    W = sp['wing']; tx = {}
+    def fm(kind, part, rough=.62):
+        f = W[part]
+        t = feather_tex(f'{name}_{part}_{kind}', f['c'] if kind == 'top' else f['u'], f.get('t', f['c']) if kind == 'top' else f.get('tu', f['u']), f.get('tf', 0.01), f.get('shaft', (40,32,26)),
+                        f.get('spots') if kind == 'top' else None, f.get('bar'), len(part))
+        return mat(f'{name}_{part}_{kind}_m', t, rough=rough, glow=.05, cull=True)
+    for part in ('prim', 'sec', 'cov', 'small', 'tail'): tx[part] = (fm('top', part), fm('under', part))
+    half_w = B.depth(pr[int(len(pr)*.55)])
+    span = sp['span']/2 - half_w*.6; chord = sp['chord']; pointed = sp['pointed']
+    turn = lambda v: mid + ti @ (v - mid)
+    rot = lambda v: ti @ V(v)
+    shoulder = {}
+    for sd, side in ((1,'L'), (-1,'R')):
+        S0 = mid + V((chord*.28, sd*half_w*.6, sp['shz']*L)); arm = span*.42
+        wrist = S0 + V((chord*.12, sd*arm, 0)); shoulder[side] = (turn(S0), turn(wrist), turn(wrist + V((0, sd*span*.4, 0))))
+        bw, bh = 'wing_'+side, 'hand_'+side
+        def F(root, direction, ln, wd, part, bone, z=0., blunt=.5, rise=0.):
+            feather(c, turn(root + V((0,0,z))), rot((direction[0], direction[1]*sd, rise)), ln, wd, rot((0,0,1)), tx[part][0], tx[part][1], bone, far, blunt, .04)
+        ns = 5 if far else 11
+        for i in range(ns):
+            u = i/(ns-1); root = S0.lerp(wrist, u*.97) + V((-chord*.12, 0, -i*chord*.002))
+            F(root, (-1, -.12+.22*u), chord*(.88-.08*u)-chord*.12, arm/ns*2.0 if not far else arm/ns*2.4, 'sec', bw, -.0004*L, .7)
+        npr = 6 if far else 10; hand = span - arm
+        for i in range(npr):
+            u = i/(npr-1); root = wrist + V((-chord*.1 - chord*.04*(1-u), sd*hand*.22*u, -i*chord*.001))
+            tip = np.array((lerp(-chord*.92, -chord*pointed, u**.8), lerp(hand*.04, hand, u**(.75 if pointed < .8 else .5))))
+            base = np.array((root.x-wrist.x, abs(root.y-wrist.y))); vec = tip - base; ln = float(np.linalg.norm(vec))
+            F(root, (vec[0]/ln, vec[1]/ln), ln, chord*(.2 if not far else .3)*(1-.3*u*(pointed > .3)), 'prim', bh, i*.00012*L, .6 if pointed < .8 else .2)
+        for part, row, lnf, z, cnt in (('cov', 0, .46, .006, 10), ('small', 1, .27, .012, 12)):
+            nn = 5 if far else cnt
+            for i in range(nn):
+                u = i/(nn-1); root = S0.lerp(wrist, u) + V((chord*(.02+.05*row) - chord*.1*(row == 0), 0, 0))
+                F(root, (-1, .06+.3*u), chord*lnf*(1-.15*u), arm/nn*2.1, part, bw, z*L*.5, .8)
+            for i in range(max(3, nn*2//3)):
+                u = i/max(1, nn*2//3-1); root = wrist + V((chord*(.01+.04*row) - chord*.1, sd*hand*.38*u, 0))
+                F(root, (-.8+.15*u, .35+.5*u), chord*lnf*(1-.35*u), hand/nn*1.3, part, bh, z*L*.5, .7)
+        # the leading edge: flesh of arm and hand
+        rc = mat(name+'_arm_'+side, col=col(W['small']['c']), rough=.75)
+        c.tube([turn(S0+V((chord*.03,0,0))), turn(S0.lerp(wrist,.5)+V((chord*.08,0,0))), turn(wrist+V((0,0,0)))], [chord*.085, chord*.06, chord*.045], rc, bw, sides=8 if not far else 4)
+        c.tube([turn(wrist), turn(wrist+V((-chord*.08, sd*hand*.4, 0)))], [chord*.045, chord*.01], rc, bh, sides=8 if not far else 4)
+    nt = 6 if far else 12; tl = sp['taillen']*L
+    for i in range(nt):
+        u = i/(nt-1)*2-1; ang = math.radians(u*sp['fan'])
+        ln = tl*(1 + sp['fork']*abs(u)**3) if sp['fork'] >= 0 else tl*(1 + sp['fork']*u*u)
+        feather(c, turn(tailp + V((0, u*half_w*.3, -abs(u)*.001*L + i*.00015*L))), rot((-math.cos(ang), math.sin(ang), 0)), ln,
+                tl*(.24 if not far else .42)*(1-.5*abs(u)*(sp['fork'] > .3)), rot((0,0,1)), tx['tail'][0], tx['tail'][1], 'tail', far, .15 if sp['fork'] > .3 else .8, .02)
+    bones = [('root', mid, mid + V((L*.1,0,0)), None), ('head', headpivot, headpivot + V((0,0,L*.12)), 'root'), ('tail', turn(tailp), turn(tailp - V((L*.1,0,0))), 'root')]
+    for side in 'LR':
+        a, b, e = shoulder[side]; bones += [('wing_'+side, a, b, 'root'), ('hand_'+side, b, e, 'wing_'+side)]
+        h = B.pos(hip_q, (1 if side == 'L' else -1)*sp['legw']*B.sc*.8); bones.append(('leg_'+side, h, h - V((0,0,L*.1)), 'root'))
+    c.finish(bones); c.ground = gz
+    AX, AZ = ti @ X, ti @ Z
+    def pose(wing=0., th=0., hand=0., sweep=0., pitch=0., bob=(0,0,0), hyaw=0., hpitch=0., tail=0., legs=0., roll=0.):
+        s = max(.001, wing)
+        P = {'root': (Q(Y, pitch), bob), 'head': (Q(AZ, hyaw) @ Q(Y, hpitch), None), 'tail': (Q(Y, -6*math.sin(th/57.3)), None, max(.001, tail))}
+        for sd, side in ((1,'L'), (-1,'R')):
+            P['wing_'+side] = (Q(AX, sd*th) @ Q(AZ, sd*sweep), None, s)
+            P['hand_'+side] = (Q(AX, sd*hand) @ Q(AZ, sd*sweep*1.4), None, 1.)
+            P['leg_'+side] = (Q(Y, legs), None, 1. - .55*min(1, abs(legs)/60))
+        return P
+    level = tilt*.85                                    # nose down from the standing pose
+    def snap(keys, t):
+        v = keys[0][1]
+        for at, val in keys:
+            if t >= at: v = lerp(v, val, min(1, (t-at)/.035))
+        return v
+    yaws = [(0,0), (.1,48), (.26,-12), (.4,-55), (.55,-55), (.62,6), (.74,34), (.9,0)]
+    nods = [(0,0), (.18,-9), (.3,5), (.47,12), (.66,-6), (.8,0)]
+    k = 1.9 if owl else 1.
+    c.action('idle', 120, lambda f: pose(hyaw=snap(yaws, f/120)*k, hpitch=snap(nods, f/120)*(.6 if owl else 1), bob=(0,0, -L*.012*(owl and .55 < f/120 < .6))))
+    def peck(f):
+        t = f/36; e = math.sin(math.pi*min(1, max(0, (t-.1)/.35))) + math.sin(math.pi*min(1, max(0, (t-.55)/.3)))*.8
+        return pose(pitch=(tilt+32)*e, hpitch=(12 if owl else 38)*e, bob=(L*.02*e, 0, -L*.03*e), legs=-(tilt+32)*e*.9, hyaw=8*math.sin(t*9)*(t > .85))
+    c.action('peck', 36, peck)
+    hz = 2*math.pi
+    def beat(ph, amp=1.):
+        th = 12 + 52*amp*math.cos(ph); hd = 30*amp*math.cos(ph-1.1) - 4
+        return th, hd
+    per = sp['beat']
+    def fly(f):
+        ph = hz*f/per; th, hd = beat(ph)
+        return pose(1, th, hd, -6, level, (0,0, -L*.05*math.cos(ph+.6)), 0, -level*.9, 1, 65)
+    c.action('fly', per*3, fly)
+    def glide(f):
+        t = f/48; return pose(1, 8 + 2.5*math.sin(t*hz*2), -7, -12, level, (0,0, L*.03*math.sin(t*hz)), 14*math.sin(t*hz), -level*.9, 1, 70, )
+    c.action('glide', 48, glide)
+    def takeoff(f):
+        t = f/30
+        crouch = math.sin(math.pi*min(1, t/.3)) if t < .3 else 0
+        u = min(1, max(0, (t-.2)/.65)); e = u*u*(3-2*u)
+        ph = hz*max(0, t-.2)*30/per; th, hd = beat(ph)
+        o = min(1, max(0, (t-.12)/.16))
+        return pose(o, lerp(80, th, min(1,u*3)), hd*u, -40*(1-o), lerp(tilt*.5*crouch, level*.6, e), (L*.9*e, 0, L*(1.3*e - .12*crouch)), 0, -level*.6*e, o, -25*crouch + 55*e)
+    c.action('takeoff', 30, takeoff)
+    return c
+
+# ---------- insects: same body, code wings with veins, jointed legs ----------
+def wing_tex(name, tint, clear, stripes):
+    h, w = 128, 384; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); u = xx/(w-1); v = yy/(h-1)
+    rng = np.random.default_rng(7); a = np.ones((h,w,4), np.float32); a[:,:,:3] = np.array(tint)/255; a[:,:,3] = clear
+    vein = np.zeros((h,w), bool)
+    for v0, v1, thick in ((.02,.44,.022), (.2,.4,.014), (.38,.62,.012), (.5,.9,.01), (.6,1.02,.008), (.15,.16,.009)):
+        line = v0 + (v1-v0)*u**1.6; vein |= np.abs(v-line) < thick*(1.4-u)
+    pts = rng.random((260,2))*(1,1/3.)
+    d = np.sqrt((u[:,:,None][::2,::2]-pts[:,0])**2 + ((v[:,:,None][::2,::2]/3.)-pts[:,1])**2); d.sort(axis=2)
+    cell = np.kron((d[:,:,1]-d[:,:,0]) < .004, np.ones((2,2), bool))
+    vein |= cell
+    a[vein] = (.06,.045,.03,.85)
+    if stripes: a[(np.abs(u-.86) < .025) & (v < .1)] = (.05,.04,.03,.95)
+    return image(name, a)
+def wing_mesh(c, m, root, out, back, length, width, bone, far):
+    n = 7 if far else 24; out = V(out).normalized(); back = V(back).normalized()
+    verts, uv = [], []
+    for i in range(n+1):
+        t = i/n
+        lead = .10*math.sin(math.pi*t**.8)*width - .02*width*t
+        trail = -width*max(.06, math.sin(math.pi*(.12+.88*t**1.25)*.97))**.75
+        for k, y in enumerate((lead, lerp(lead, trail, .5), trail)):
+            verts.append(V(root) + out*(length*t) - back*y + V((0,0, -length*.03*t*t)))
+            uv.append((t, 1-k*.5))
+    faces = [(i*3+k, i*3+k+1, i*3+k+4, i*3+k+3) for i in range(n) for k in range(2)]
+    c.mesh(verts, faces, m, bone, uv)
+def bug(name, far=False):
+    d, sp = spec_of(name); A = load(d+'photo.png'); B = Body(name, sp, A, far)
+    c = Creature(name+('_far' if far else '')); L = sp['length']
+    nm = None if far else image(name+'_n', normals(A, 3.0), True)
+    rgb = A.copy(); rgb[:,:,3] = 1
+    if sp.get('dark'): rgb[:,:,:3] *= sp['dark']
+    skin = mat(name+'_skin', image(name+'_skin', rgb[::2,::2] if far else rgb), rough=sp['rough'], coat=sp.get('coat', 0), bump=nm, glow=.04)
+    neck = sp.get('neck', .8)
+    def w(t):
+        k = min(1, max(0, (t-neck+.03)/.06)); return {'root': 1-k, 'head': k}
+    B.loft(c, skin, w)
+    pr = [(p[:2]+p[2:])/2 for p in B.S]
+    def at(t): return B.pos(pr[int(t*(len(pr)-1))])
+    def half(t):
+        p = B.S[int(t*(len(B.S)-1))]; h = float(np.linalg.norm(p[:2]-p[2:]))/2*B.sc
+        return (h*B.ratio, h) if not B.top else (h, h*B.ratio)        # (to the side, up)
+    mid = at(.5)
+    for e in sp['eyes']:
+        er = e[2]*B.sc; q = np.array(e[:2])
+        if B.top:
+            p = B.pos(q, half(.92)[1]*.35); eyeball(c, name, p, (.3, 1 if p.y > 0 else -1, .6), er, sp['iris'], 'head', far, .35)
+        else:
+            dp = B.depth(q)
+            for sd in (-1,1): eyeball(c, name, B.pos(q, sd*(dp-er*.45)), (.25, sd, .1), er, sp['iris'], 'head', far, .35)
+    hx = B.pos(np.array(sp['eyes'][0][:2])); hx.y = 0
+    legm = mat(name+'_leg', col=col(sp['legc']), rough=.45, coat=.2)
+    # legs: hip under the thorax, knee out and up, shin down, foot along the ground
+    zs = [at(t).z - half(t)[1] for t in (.5,.6,.7)]; ground = min(zs) - sp['stand']*L
+    r = sp['legr']*L
+    for i, (tp, dx, out) in enumerate(((sp['legs'][0], .16, .8), (sp['legs'][1], .0, 1.0), (sp['legs'][2], -.22, 1.1))):
+        for sd, side in ((1,'L'), (-1,'R')):
+            hw, hh = half(tp); hip = at(tp) + V((0, sd*hw*.5, -hh*.6))
+            reach = L*sp['reach']*out
+            knee = hip + V((dx*L*.4, sd*reach*.55, L*sp['stand']*.25))
+            ankle = V((hip.x + dx*L*.75, hip.y + sd*reach*.9, ground + r*2.5))
+            foot = V((ankle.x + dx*L*.12 + L*.04, ankle.y + sd*reach*.18, ground + r*.5))
+            th = 1.0
+            if i == 2 and sp.get('jump'):
+                knee = hip + V((-L*.17, sd*L*.07, L*.27)); ankle = V((hip.x - L*.1, sd*L*.13, ground+r*2.5)); foot = ankle + V((L*.1, sd*L*.03, -r*2)); th = 2.6
+            bn = f'leg{i}_{side}'
+            c.tube([hip, lerp(hip, knee, .5), knee], [r*th, r*th*1.15, r*.8], legm, bn, sides=8 if not far else 3)
+            c.tube([knee, lerp(knee, ankle, .5), ankle], [r*.75, r*.62, r*.5], legm, bn, sides=8 if not far else 3)
+            c.tube([ankle, lerp(ankle, foot, .6)+V((0,0,r*.3)), foot], [r*.45, r*.36, r*.16], legm, bn, sides=6 if not far else 3)
+            if not far:
+                for j in range(1,6):
+                    p = knee.lerp(ankle, j/6); c.tube([p, p + V((-r*.6, sd*r*1.4, -r*1.2))], [r*.16, r*.02], legm, bn, sides=3)
+    an = sp.get('antenna')
+    if an:
+        for sd in (-1,1):
+            p0 = hx + V((L*.03, sd*half(.95)[0]*.45, half(.95)[1]*.3))
+            path = [p0 + V((an[0]*L*u, sd*an[1]*L*u, L*(an[2]*u - an[3]*u*u))) for u in (0,.15,.3,.5,.7,.85,1)]
+            if sp.get('elbow'): path[3:] = [path[2] + V((an[0]*L*v, sd*an[1]*L*v*1.3, -L*.06*v*v)) for v in (.25,.45,.6,.75)]
+            rad = [r*.45]*6 + [r*.4]
+            if sp.get('club'): rad = [r*.4]*4 + [r*.6, r*1.2, r*.8]
+            c.tube(path, rad[:len(path)], legm, 'head', sides=6 if not far else 3)
+    # wings
+    wings = sp.get('wings', []); wm = None
+    if wings:
+        wm = mat(name+'_wing', wing_tex(name+'_wt', sp['tint'], sp['clear'], sp.get('stigma', 0)), rough=.28, alpha=True, glow=.03)
+    roots = {}
+    for j, (tp, ln, wd, sweep, restsw, lift) in enumerate(wings):
+        for sd, side in ((1,'L'), (-1,'R')):
+            hw, hh = half(tp); root = at(tp) + V((0, sd*hw*.45, hh*.85 + j*L*.004))
+            out = V((-math.sin(math.radians(sweep)), sd*math.cos(math.radians(sweep)), 0))
+            wing_mesh(c, wm, root, out, V((-math.cos(math.radians(sweep)), -sd*math.sin(math.radians(sweep)), 0)), ln*L, wd*L, f'wing{j}_{side}', far)
+            roots[f'wing{j}_{side}'] = (root, sd, j, restsw - sweep, lift)
+    if sp.get('shell'):     # wing cases of a beetle are the back of the photograph; a dark seam and ridges
+        seam = mat(name+'_seam', col=(.003,.003,.003), rough=.5)
+        if not far: c.tube([at(t) + V((0,0,half(t)[1]*1.005)) for t in np.linspace(.08,.55,12)], [L*.005]*12, seam, 'root', sides=5)
+    if sp.get('tooth'):
+        for i in range(7):
+            a = math.radians(-66+22*i); p = hx + V((L*.06 + math.cos(a)*L*.06, math.sin(a)*L*.16, 0))
+            c.tube([p - V((math.cos(a),math.sin(a),0))*L*.03, p + V((math.cos(a),math.sin(a),0))*L*.035], [L*.022, L*.002], legm, 'head', sides=6)
+    glow = None
+    if sp.get('glow'):
+        gm = mat(name+'_glow', col=col((210,255,90)), rough=.4)
+        bs = gm.node_tree.nodes['Principled BSDF']; bs.inputs['Emission Color'].default_value = (*col((200,255,70)),1); bs.inputs['Emission Strength'].default_value = 5.
+        before = len(c.parts); hw, hh = half(.2)
+        c.ball(at(.1) - V((0,0,hh*.35)), (L*.15, hw*1.02, hh*.9), gm, 'root', n=6 if far else 12)
+        glow = c.parts.pop(before)
+    bones = [('root', mid, mid + V((L*.15,0,0)), None), ('head', at(neck), at(neck) + V((L*.1,0,0)), 'root')]
+    for i in range(3):
+        for sd, side in ((1,'L'), (-1,'R')):
+            hw, hh = half(sp['legs'][i]); h = at(sp['legs'][i]) + V((0, sd*hw*.5, -hh*.6)); bones.append((f'leg{i}_{side}', h, h + V((0, sd*L*.1, 0)), 'root'))
+    for n_, (root, sd, j, rs, lift) in roots.items(): bones.append((n_, root, root + V((0, sd*L*.1, 0)), 'root'))
+    c.finish(bones); c.ground = ground
+    if glow:
+        glow.name = c.name+'_glow'; glow.parent = c.arm; glow.modifiers.new('bones', 'ARMATURE').object = c.arm; c.glow = glow
+        c.tris += sum(len(p.vertices)-2 for p in glow.data.polygons)
+    hz = 2*math.pi
+    def pose(rest=1., flap=0., step=0., amp=0., yaw=0., bob=0., pitch=0.):
+        P = {'root': (Q(Y, -pitch), (0,0,bob)), 'head': (Q(Z, yaw), None)}
+        for i in range(3):
+            for sd, side in ((1,'L'), (-1,'R')):
+                ph = step + (math.pi if (i + (sd > 0)) % 2 else 0)
+                P[f'leg{i}_{side}'] = (Q(Z, -sd*14*amp*math.sin(ph)) @ Q(X, sd*(10*amp*max(0, math.cos(ph)) - 30*(1-rest))), None)
+        for n_, (root, sd, j, rs, lift) in roots.items():
+            th = (lift*rest + (1-rest)*(8 + 52*math.sin(flap - j*math.pi*.5*sp.get('phase', 0))))
+            P[n_] = (Q(X, sd*th) @ Q(Z, sd*rs*rest), None, max(.001, 1-rest) if sp.get('hide') else 1.)
+        return P
+    c.action('idle', 90, lambda f: pose(yaw=14*((.2 < f/90 < .4)*1 - (.6 < f/90 < .8)*1), bob=L*.008*math.sin(f/90*hz*3)))
+    c.action('walk', 24, lambda f: pose(step=hz*f/12, amp=1, bob=L*.012*math.sin(hz*f/6)))
+    if wings or sp.get('shell') is None:
+        c.action('fly', 24, lambda f: pose(0, hz*f/sp['fbeat'], amp=.1, step=1., bob=L*.05*math.sin(hz*f/24), pitch=sp.get('flypitch', 8)))
+    return c
+
+# ---------- pictures ----------
+def frames(co, c, fd, seq, view, dist, focal, target, f0=0):
+    f = f0
+    for nm, count, stride in seq:
+        if nm not in c.actions: continue
+        c.use(nm); n = c.actions[nm][1]
+        for k in range(count):
+            shoot(co, f'{fd}/{f:03d}.jpg', view, dist, 480, 480, focal, target, 10, (k*stride) % n if nm != 'takeoff' else min(k, n)); f += 1
+    return f
 def single():
-    kind = spec_of(C)[1]['kind']; make = fish if kind == 'fish' else insect
+    sp = spec_of(C)[1]; kind = sp['kind']; make = {'fish': fish, 'butterfly': insect, 'moth': insect, 'bird': bird, 'bug': bug}[kind]
     c = make(C); far = make(C, True)
-    size = spec_of(C)[1]['length' if kind == 'fish' else 'span']
+    size = sp.get('view') or sp['length' if kind in ('fish','bird','bug') else 'span']
     info = dict(creature=C, tris=c.tris, far_tris=far.tris, bones=len(c.arm.data.bones), size_m=size, actions={n: f for n, (a, f) in c.actions.items()})
-    c.export(f'{OUT}/{C}.glb'); far.export(f'{OUT}/{C}_far.glb')
+    for x, suffix in ((c, ''), (far, '_far')):
+        x.export(f'{OUT}/{C}{suffix}.glb', getattr(x, 'glow', None))
     print('INFO', json.dumps(info)); json.dump(info, open(f'{OUT}/{C}.json','w'))
     if not RENDER: return
-    far.obj.hide_render = True
+    def hide(x, v):
+        x.obj.hide_render = v
+        if getattr(x, 'glow', None): x.glow.hide_render = v
+    hide(far, True)
     co = scene((.10,.22,.27) if kind == 'fish' else (.36,.46,.55), 1.0)
-    F = 800*3.1; dd = size*3.4
-    main = 'swim' if kind == 'fish' else 'fly'
+    F = 800*3.1; fd = f'{OUT}/film_{C}'
+    if FILM: os.makedirs(fd, exist_ok=True)
     if kind == 'fish':
-        c.use(main)
-        shoot(co, f'{OUT}/{C}_near.png', (0,-1,.06), dd, 900, 600, 900*3.1, (-size*.09,0,0), 48)
-        shoot(co, f'{OUT}/{C}_near2.png', (.75,-.65,.25), dd, 900, 600, 900*3.1, (0,0,0), 48)
+        c.use('swim'); dd = size*3.4
+        shoot(co, f'{OUT}/{C}_side.png', (0,-1,.06), dd, 800, 800, F*1.05, (-size*.09,0,0), 48)
+        shoot(co, f'{OUT}/{C}_three.png', (.75,-.65,.25), dd, 800, 800, F*1.05, (0,0,0), 48)
+        shoot(co, f'{OUT}/{C}_fly.png', (1,-.55,.12), size*2.2, 800, 800, F*1.05, (size*.2,0,0), 48)
         shoot(co, f'{OUT}/{C}_head.png', (.35,-1,.08), size*1.2, 700, 700, 700*3.0, (size*.28,0,0), 48)
-        view = (.15,-1,.1)
-    else:
-        c.use('rest')
-        shoot(co, f'{OUT}/{C}_near.png', (-.001,0,1), dd, 800, 800, F, (0,0,0), 48, 0)
-        shoot(co, f'{OUT}/{C}_near2.png', (.35,-.55,.76), dd*1.2, 800, 800, F, (0,0,0), 48, 5)
+        view = (.15,-1,.1); main = 'swim'
+        if FILM: frames(co, c, fd, (('swim',48,1), ('turn',60,1)), (.55,-.75,.4), size*3.6, 480*2.9, (0,0,0))
+    elif kind in ('butterfly','moth'):
+        c.use('rest'); dd = size*3.4
+        shoot(co, f'{OUT}/{C}_side.png', (-.001,0,1), dd, 800, 800, F, (0,0,0), 48, 0)
+        shoot(co, f'{OUT}/{C}_three.png', (.35,-.55,.76), dd*1.2, 800, 800, F, (0,0,0), 48, 5)
         shoot(co, f'{OUT}/{C}_head.png', (.6,-.7,.35), size*1.1, 700, 700, 700*2.6, (size*.1,0,0), 48, 5)
-        shoot(co, f'{OUT}/{C}_under.png', (.1,-1,.05), dd, 800, 800, F, (0,0,size*.1), 48, 40)
-        view = (.35,-.55,.76)
+        c.use('fly'); shoot(co, f'{OUT}/{C}_fly.png', (.5,-.8,.35), dd, 800, 800, F, (0,0,0), 48, 8)
+        view = (.35,-.55,.76); main = 'fly'
+        if FILM: frames(co, c, fd, (('fly',90,1), ('rest',30,3)), (.5,-.8,.35), size*4.0, 480*3.0, (0,0,0))
+    else:
+        bird_ = kind == 'bird'
+        gz = c.ground; c.use('idle'); S.frame_set(0)
+        zc = (gz + max(v.co.z for v in c.obj.data.vertices if abs(v.co.y) < size*.15))/2
+        tg = (0, 0, zc); dd = size*(3.6 if bird_ else 4.2)
+        if not bird_ and sp['plane'] == 'top':
+            sidev, threev = (-.001,-.25,1), (.7,-.7,.55)
+        else: sidev, threev = (0,-1,.08), (.72,-.65,.22)
+        ground = mat(C+'_ground', col=col((120,112,98)), rough=.9)
+        bpy.ops.mesh.primitive_plane_add(size=size*60, location=(0,0,gz - size*.002)); gp = bpy.context.object; gp.data.materials.append(ground)
+        hf = F if bird_ else F*1.05
+        shoot(co, f'{OUT}/{C}_side.png', sidev, dd, 800, 800, hf, tg, 48, 0)
+        shoot(co, f'{OUT}/{C}_three.png', threev, dd, 800, 800, hf, tg, 48, 0)
+        hp = c.arm.data.bones['head'].head_local
+        shoot(co, f'{OUT}/{C}_head.png', (1,-.35,.12) if bird_ else (1,-.7,.6), size*1.3, 700, 700, 700*2.9 if bird_ else 700*2.2, (hp.x + size*.03, 0, hp.z + (size*.1 if bird_ else 0)), 48, 0)
+        gp.hide_render = True
+        if 'fly' in c.actions:
+            c.use('fly'); sp_ = sp.get('span', size*1.4)
+            shoot(co, f'{OUT}/{C}_fly.png', (.55,-.6,.6) if bird_ else (.5,-.6,.62), max(sp_, size)*2.6, 800, 800, F, (0,0,zc if not bird_ else 0), 48, 2)
+            if bird_: shoot(co, f'{OUT}/{C}_below.png', (.25,-.3,-1), sp_*2.6, 800, 800, F, (0,0,0), 48, 4)
+        view = threev; main = 'idle'; gp.hide_render = False
+        if FILM:
+            if bird_:
+                f = frames(co, c, fd, (('idle',60,2), ('peck',36,1)), (.65,-.72,.22), size*4.2, 480*3.0, tg)
+                f = frames(co, c, fd, (('takeoff',31,1),), (.4,-.9,.2), size*11, 480*3.0, (size*.5,0,size*.7), f)
+                gp.hide_render = True
+                frames(co, c, fd, (('fly',36,1), ('glide',24,2)), (.6,-.7,.4), sp['span']*3.2, 480*3.0, (0,0,0), f)
+            else:
+                f = frames(co, c, fd, (('idle',30,3), ('walk',36,1)), threev, size*4.6, 480*3.0, tg)
+                gp.hide_render = True
+                frames(co, c, fd, (('fly',36,1),), threev, size*6.5, 480*3.0, tg, f)
+        gp.hide_render = True
     c.use(main)
     shoot(co, f'{OUT}/{C}_1m.png', view, 1.0, 320, 320, 960, (0,0,0), 48, 3)
-    play = 3.0
-    shoot(co, f'{OUT}/{C}_play.png', view, play, 160, 160, 960, (0,0,0), 48, 3)
-    c.obj.hide_render = True; far.obj.hide_render = False; far.use(main)
-    shoot(co, f'{OUT}/{C}_far.png', view, play, 160, 160, 960, (0,0,0), 48, 3)
-    c.obj.hide_render = False; far.obj.hide_render = True
-    if FILM:
-        fd = f'{OUT}/film_{C}'; os.makedirs(fd, exist_ok=True); f = 0
-        if kind == 'fish':
-            for nm in ('swim','swim','swim','turn'):
-                c.use(nm)
-                for k in range(c.actions[nm][1]):
-                    v = (.1,-.75,.66) ; shoot(co, f'{fd}/{f:03d}.jpg', v, size*3.6, 480, 360, 480*2.9, (0,0,0), 10, k); f += 1
-        else:
-            for nm in ('fly','rest'):
-                c.use(nm)
-                for k in range(c.actions[nm][1]):
-                    shoot(co, f'{fd}/{f:03d}.jpg', (.5,-.8,.35), size*4.0, 420, 420, 420*3.0, (0,0,0), 10, k); f += 1
-
-# ---------- swarms ----------
-def copies(c, count, action, place):
-    ac, N = c.actions[action]; out = []
-    c.arm.animation_data.action = None
-    for i in range(count):
-        a = c.arm.copy(); o = c.obj.copy(); S.collection.objects.link(a); S.collection.objects.link(o); o.parent = a; o.modifiers['bones'].object = a
-        a.animation_data_clear(); a.animation_data_create(); t = a.animation_data.nla_tracks.new()
-        st = t.strips.new('s', -random.randrange(N), ac); st.repeat = 20
-        out.append(a); place(i, a)
-    c.obj.hide_render = True; return out
-def meadow():
-    random.seed(8)
-    co = scene((.52,.68,.85), 1.0)
-    c0 = Creature('ground')
-    def flat(col, r=.7): return mat('m', col=col, rough=r)
-    c0.mesh([(-6,-6,-.25),(6,-6,-.25),(6,6,-.25),(-6,6,-.25)], [(0,1,2,3)], flat((.07,.13,.025)))
-    greens = [flat((.09,.2,.03)), flat((.16,.27,.05))]
-    for g in greens:
-        vs=[]; fs=[]
-        for i in range(5000):
-            x, y = random.uniform(-1.6,1.8), random.uniform(-.9,2.2); h = random.uniform(.05,.17); lx, ly = random.uniform(-.04,.04), random.uniform(-.04,.04); k = len(vs)
-            vs += [V((x-.003,y,-.25)), V((x+.003,y,-.25)), V((x+lx,y+ly,-.25+h))]; fs.append((k,k+1,k+2))
-        c0.mesh(vs, fs, g, smooth=False)
-    petals = [flat((.85,.82,.75)), flat((.85,.55,.03)), flat((.42,.12,.45)), flat((.7,.06,.04))]; heart = flat((.5,.28,.02))
-    for i in range(240):
-        x, y = random.uniform(-1.1,1.3), random.uniform(-.6,1.6); z = -.25+random.uniform(.08,.2); m = random.choice(petals); r = random.uniform(.012,.022)
-        c0.tube([(x,y,-.25),(x+.005,y,z)], [.0016,.0012], greens[0], sides=3)
-        n = random.choice((5,6,8))
-        for k in range(n):
-            a = 2*math.pi*k/n; u = V((math.cos(a), math.sin(a), 0)); w = V((-u.y, u.x, 0))*r*.38; p = V((x+.005,y,z))
-            c0.mesh([p, p+u*r*.65-w+Z*r*.1, p+u*r+Z*r*.22, p+u*r*.65+w+Z*r*.1], [(0,1,2,3)], m)
-        c0.ball((x+.005,y,z+.002), (r*.25,r*.25,r*.16), heart, n=4)
-    kinds = [k for k in ('machaon','podalirius','atalanta','icarus','moth') if os.path.exists(f'{ROOT}/beasts/beast-sm{k}/brief.json')]
-    flyers = []
-    for j, k in enumerate(kinds):
-        c = insect(k)
-        def place(i, a, j=j):
-            flyers.append((a, V((random.uniform(-.24,.24), random.uniform(-.08,.22), random.uniform(-.08,.09))), random.uniform(0,6.28), random.choice((-1,1))*random.uniform(.5,1.1), random.uniform(.03,.09), k))
-        copies(c, 2 if k != 'machaon' else 4, 'fly', place); c.arm.hide_render = True
-    for f in range(120):
-        t = f/30
-        for a, p, ph, w, r, k in flyers:
-            q = ph + w*t*(1.6 if k == 'moth' else 1)
-            a.location = p + V((r*math.cos(q), r*math.sin(q), .04*math.sin(q*2.3+ph)))
-            a.rotation_euler = (0, 0, q + math.copysign(math.pi/2, w)); a.keyframe_insert('location', frame=f); a.keyframe_insert('rotation_euler', frame=f)
-    fd = f'{OUT}/film_meadow'; os.makedirs(fd, exist_ok=True)
-    for f in range(120 if FILM else 1): shoot(co, f'{fd}/{f:03d}.jpg', (0,-1,.42), .75, 854, 480, 854*1.35, (0,.04,-.04), 8, f)
-def shoal():
-    random.seed(9); co = scene((.015,.11,.16), 1.4); c = fish('sardine'); far = fish('sardine', True); c.obj.hide_render = True
-    swim = []
-    def place(i, a):
-        swim.append((a, V((random.uniform(-.75,.75), random.uniform(-.2,.6), random.gauss(0,.11))), random.uniform(0,6.28), random.uniform(.9,1.1)))
-    copies(far, 30, 'swim', lambda i, a: place(i, a)); copies(c, 14, 'swim', lambda i, a: place(i, a)); c.arm.hide_render = far.arm.hide_render = True
-    for f in range(120):
-        t = f/30
-        for a, p, ph, v in swim:
-            x = p.x + .22*t*v - .45
-            a.location = (x, p.y + .12*math.sin(x*2.2), p.z + .015*math.sin(ph+t*2)); a.rotation_euler = (0, 0, math.atan(.264*math.cos(x*2.2)))
-            a.keyframe_insert('location', frame=f); a.keyframe_insert('rotation_euler', frame=f)
-    fd = f'{OUT}/film_shoal'; os.makedirs(fd, exist_ok=True)
-    for f in range(120 if FILM else 1): shoot(co, f'{fd}/{f:03d}.jpg', (0,-1,.15), 1.1, 960, 540, 960*1.25, (0,.1,0), 10, f)
-{'meadow': meadow, 'shoal': shoal}.get(C, single)()
-print('DONE', C)
+    dist = 6.0 if kind == 'bird' else 3.0
+    shoot(co, f'{OUT}/{C}_play.png', view, dist, 160, 160, 960, (0,0,0), 48, 3)
+    hide(c, True); hide(far, False); far.use(main)
+    shoot(co, f'{OUT}/{C}_far.png', view, dist, 160, 160, 960, (0,0,0), 48, 3)
+single(); print('DONE', C)

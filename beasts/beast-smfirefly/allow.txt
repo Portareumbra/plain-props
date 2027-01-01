@@ -1,0 +1,3 @@
+# Photographs, cropped and resized only. Source and licence:
+# photo.png: Lampyris; licence CC0 1.0; www.inaturalist.org/observations/225043142; iNaturalist
+3a14aeca97786d082a643f284f217e0165f0bf7b33874d79591be0e470105711  source/photo.png

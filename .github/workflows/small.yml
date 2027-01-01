@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 12
-      matrix: {creature: [machaon, podalirius, atalanta, icarus, moth, aurata, sardine, mullet, diplodus, grouper, meadow, shoal]}
+      matrix: {creature: [swallow, sparrow, gull, dove, owl, bee, dfly, cicada, hopper, scarab, firefly, icarus]}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
