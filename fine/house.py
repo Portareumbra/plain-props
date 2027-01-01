@@ -178,8 +178,9 @@ def slab(name, o, a, b, c, na, nb, nc, col, tile=1., rough=.006, rad=.012, seed=
     if uv_grain:      # grain runs along a
         ox, oy = R.rand(2); UV = np.zeros((len(F), 4, 2)); Q = q[F]; fn = np.abs(np.cross(Q[:, 1]-Q[:, 0], Q[:, 3]-Q[:, 0])+np.cross(Q[:, 3]-Q[:, 2], Q[:, 1]-Q[:, 2]))
         k = fn.argmax(1); across = np.where(k == 1, 2, 1)
-        UV[:, :, 1] = Q[:, :, 0]/1.6+oy; UV[:, :, 0] = np.take_along_axis(Q, across[:, None, None].repeat(4, 1), 2)[:, :, 0]/1.6+ox
-        UV[k == 0, :, 1] = Q[k == 0, :, 2]/.25+oy
+        low = 1-(69.3+46.3*R.randint(11))/600+.004   # the scan's grain runs along u; one board keeps inside one scanned plank
+        UV[:, :, 0] = Q[:, :, 0]/1.6+ox; UV[:, :, 1] = low+np.take_along_axis(Q, across[:, None, None].repeat(4, 1), 2)[:, :, 0]/4.2
+        UV[k == 0, :, 0] = Q[k == 0, :, 2]/.25+oy
         V = P; use = V; OB.setdefault(name, []).append((V, F, UV, C));
         if org is not None: ORG[name] = A(org, float)
         return
