@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths: ['fine/split.txt']
 permissions: {contents: read}
-concurrency: {group: split, cancel-in-progress: false}
+concurrency: {group: 'split-${{ github.sha }}', cancel-in-progress: false}
 env: {PROPS_VENV: /tmp/pv, UV_PYTHON_INSTALL_DIR: /tmp/pv-python, PROPS_SCANS: /tmp/scans}
 jobs:
   scans:
