@@ -1,0 +1,42 @@
+[   31s] wood 8192 radius 0.1135 0.1621
+[   32s] rope 6.64 m 829 points
+[   32s] CLEARANCE mm: rope to wood least -0.85 typical -0.3 | rope to rope least -1.17 | lowest over quay 0.0 | last speed mm 0.0
+[   32s] strands (3, 2200, 61, 3)
+[   34s] shape saved
+[  174s] oak: scan laid
+[  197s] oak: grain
+[  204s] oak: wet and salt
+[  221s] oak done
+[  271s] end grain done
+[  284s] hemp done
+[  286s] iron done
+[  292s] quay done
+	Maximum resident set size (kbytes): 8392612
+MESH post_side 1718000 triangles
+MESH post_head 378000 triangles
+MESH rope_0 191258 triangles
+MESH rope_cap_00 60 triangles
+MESH rope_cap_0-1 60 triangles
+MESH rope_1 191258 triangles
+MESH rope_cap_10 60 triangles
+MESH rope_cap_1-1 60 triangles
+MESH rope_2 191258 triangles
+MESH rope_cap_20 60 triangles
+MESH rope_cap_2-1 60 triangles
+MESH yarn 21312 triangles
+MESH twine 6174 triangles
+MESH hair 291096 triangles
+MESH iron_band 48546 triangles
+MESH iron_end_0 27 triangles
+MESH iron_end_899 27 triangles
+MESH nail_0 3600 triangles
+MESH nail_1 3600 triangles
+MESH nail_2 3600 triangles
+MESH nail_3 3600 triangles
+MESH nail_4 3600 triangles
+MESH nail_5 3600 triangles
+MESH nail_6 3600 triangles
+ALL 3062516 triangles
+GLB 132 MB 15 s
+00:18.874  cycles           | WARNING CUEW initialization failed: Error opening the library
+00:18.874  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
