@@ -58,7 +58,7 @@ BARE = [('f', .02, 3.0, .16, 2.9), ('f', .0, 5.3, .34, .5), ('f', 7.08, 3.15, .4
 def bare_f(wall, s, z, P):
     f = np.full(len(s), -1.)
     for w, cs, cz, hs, hz in BARE:
-        if w == wall: f = np.maximum(f, 1-np.sqrt(((s-cs)/hs)**2+((z-cz)/hz)**2) + (fb(P, 4.2, 31, 3)-.5)*1.15+(vn(P, 38, 32)-.5)*.16+(vn(P, 17, 33)-.5)*.26+(vn(P, 85, 34)-.5)*.09)
+        if w == wall: f = np.maximum(f, 1-np.sqrt(((s-cs)/hs)**2+((z-cz)/hz)**2) + (fb(P, 4.2, 31, 3)-.5)*1.15+(vn(P, 38, 32)-.5)*.16+(vn(P, 17, 33)-.5)*.26+(vn(P, 85, 34)-.5)*.20+(vn(P, 190, 39)-.5)*.09)
     return f
 def wallcol(P, wall, s, z, n, top):
     C = np.tile(LIME, (len(P), 1))*(.955+.075*fb(P, 1.3, 2, 4))[:, None]
@@ -78,8 +78,9 @@ def wallcol(P, wall, s, z, n, top):
     mix_ = ss(.012, -.012, z-edge)*(1-.6*ss(.035, 0, edge-z)*ss(.35, .70, vn(H, 120, 7)))
     bl = z < edge+.013
     if bl.any():
-        thin = ss(.64, .78, fb(P*A([.8, .8, 1.5]), 6.5, 61, 4))*.55+ss(.62, .86, fb(H, 38, 62, 3))*.18+ss(.56, .42, z+(fb(P, 7, 64)-.5)*.2)*ss(.55, .75, fb(P, 13, 65, 3))*.45
-        B = BLUE*(.74+.52*fb(P, 2.2, 63, 3))[:, None]*(.88+.24*vn(H, 45, 66))[:, None]
+        thin = ss(.71, .80, fb(P*A([.8, .8, 1.5]), 6.5, 61, 4))*.45+ss(.76, .90, vn(H, 120, 62))*.10+ss(.52, .42, z+(fb(P, 7, 64)-.5)*.16)*ss(.60, .78, fb(P, 13, 65, 3))*.40
+        thin = thin+ss(.80, .90, vn(P, 95, 67))*ss(.52, .70, fb(P, 3, 68, 2))*.40       # small pits through the paint
+        B = BLUE*(.80+.40*fb(P, 2.2, 63, 3))[:, None]*(.88+.24*vn(H, 45, 66))[:, None]
         a = (mix_*(1-np.clip(thin, 0, .8)))[bl][:, None]
         C[bl] = C[bl]*(1-a)+B[bl]*a
     foot = ss(1.25, .42, z+.5*(fb(P, 3.0, 71, 3)-.5))*(.55+.4*fb(P, 9, 72, 3))
@@ -163,7 +164,7 @@ def wallface(wall, p0, p1, L0, L1, eave, gable=False, corner=(True, True), zfrom
         add(f'wall_{wall}_edge__lime', PL2, lime, C=C2, tile=1.6)
         add(f'wall_{wall}_edgebrick__mud', PM2, mud, C=MC2, tile=.6)
         tri = [t for a, b in rim for t in ((b, a, a+N), (b, a+N, b+N))]
-        add(f'wall_{wall}_rim__lime', np.vstack([PL2, PM2]), tri, C=np.vstack([C2*.95, C2*A([.74, .68, .60])]), tile=.3)
+        add(f'wall_{wall}_rim__lime', np.vstack([PL2, PM2]), tri, C=np.vstack([C2*.86, C2*A([.66, .58, .48])]), tile=.3)
     crumbs(wall, s, z, f, n, t, pos, ev, u, tp)
 def crumbs(wall, s, z, f, n, t, pos, ev, u, tp):
     """small flakes of lime along the broken edge and straw in the mud"""
