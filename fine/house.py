@@ -51,7 +51,7 @@ def lines(br, step):
     return A(out+[br[-1]])
 
 # ---------------------------------------------------------------- walls
-LIME = lin(227, 218, 205); BLUE = lin(32, 84, 136); MUD = lin(184, 146, 100); SOOT = lin(120, 105, 85)
+LIME = lin(233, 224, 211); BLUE = lin(32, 84, 136); MUD = lin(194, 152, 102); SOOT = lin(120, 105, 85)
 # mud brick shows: (wall, centre along, centre z, half along, half z)
 BARE = [('f', .02, 3.0, .16, 2.9), ('f', .0, 5.3, .34, .5), ('f', 7.08, 3.15, .42, .55), ('f', .65, .88, .22, .10), ('l', 5.78, 5.5, .26, .7), ('l', .02, 2.9, .13, 2.8), ('l', 5.78, 3.0, .16, 2.9),
         ('b', 7.05, 2.9, .40, .75), ('b', 6.55, 2.6, .55, .28), ('b', .04, 3.4, .14, 2.4), ('b', 2.75, .88, .18, .09), ('wf', 10.43, 1.1, .12, .35)]
@@ -78,8 +78,8 @@ def wallcol(P, wall, s, z, n, top):
     mix_ = ss(.012, -.012, z-edge)*(1-.6*ss(.035, 0, edge-z)*ss(.35, .70, vn(H, 120, 7)))
     bl = z < edge+.013
     if bl.any():
-        thin = ss(.52, .74, fb(P*A([.6, .6, 1.5]), 5.0, 61, 4))*.62+ss(.55, .80, fb(H, 38, 62, 3))*.28+ss(.60, .40, z+(fb(P, 7, 64)-.5)*.2)*ss(.45, .7, fb(P, 13, 65, 3))*.5
-        B = BLUE*(.70+.62*fb(P, 2.2, 63, 3))[:, None]*(.88+.24*vn(H, 45, 66))[:, None]
+        thin = ss(.64, .78, fb(P*A([.8, .8, 1.5]), 6.5, 61, 4))*.55+ss(.62, .86, fb(H, 38, 62, 3))*.18+ss(.56, .42, z+(fb(P, 7, 64)-.5)*.2)*ss(.55, .75, fb(P, 13, 65, 3))*.45
+        B = BLUE*(.74+.52*fb(P, 2.2, 63, 3))[:, None]*(.88+.24*vn(H, 45, 66))[:, None]
         a = (mix_*(1-np.clip(thin, 0, .8)))[bl][:, None]
         C[bl] = C[bl]*(1-a)+B[bl]*a
     foot = ss(1.25, .42, z+.5*(fb(P, 3.0, 71, 3)-.5))*(.55+.4*fb(P, 9, 72, 3))
@@ -92,7 +92,7 @@ def brick(P, s, z):
     """mud bricks: relief (m) and colour"""
     row = np.floor(z/.095).astype(np.int64); sh = hsh(row, row*0, row*0, 3)*.4; col = np.floor((s+sh)/.38).astype(np.int64)
     fz = z/.095-row; fs = (s+sh)/.38-col; w = (vn(P, 22, 8)-.5)*.10
-    joint = np.maximum(ss(.16, .04, np.minimum(fz, 1-fz)+w), ss(.035, .008, np.minimum(fs, 1-fs)+w*.3)); k = hsh(row, col, row*0, 9)
+    joint = np.maximum(ss(.22, .09, np.minimum(fz, 1-fz)+w), ss(.048, .018, np.minimum(fs, 1-fs)+w*.3)); k = hsh(row, col, row*0, 9)
     rel = -joint*.018+(k-.5)*.008+(fb(P, 30, 81, 3)-.5)*.007
     C = MUD*(.72+.5*k)[:, None]*(.85+.3*fb(P, 12, 82, 3))[:, None]; C = C*(1-joint[:, None]*.65)+lin(206, 188, 156)*joint[:, None]*.65
     return rel, C
@@ -125,8 +125,8 @@ def wallface(wall, p0, p1, L0, L1, eave, gable=False, corner=(True, True), zfrom
         for end, on in ((u, corner[0]), (L-u, corner[1])):
             if on: q = np.clip(r-end, 0, r); cut = cut+(r-np.sqrt(r*r-q*q*.96))
         lip = ss(-.35, 0, f)*.004                  # the plaster swells a little before it breaks
-        deep = ss(.17, .24, f+(vn(P, 11, 35)-.5)*.55+(vn(P, 47, 36)-.5)*.14)[:, None]     # 0 the old under coat, 1 the bare brick
-        coat = LIME*A([.80, .72, .60])*(.72+.5*fb(P, 60, 37, 3))[:, None]
+        deep = ss(.06, .12, f+(vn(P, 11, 35)-.5)*.55+(vn(P, 47, 36)-.5)*.14)[:, None]     # 0 the old under coat, 1 the bare brick
+        coat = LIME*A([.76, .64, .47])*(.80+.36*fb(P, 60, 37, 3))[:, None]
         dm = d-cut+(-.016+(fb(P, 55, 38, 3)-.5)*.007)*(1-deep[:, 0])+(-.034+rel)*deep[:, 0]
         return pos(u, z, d+lip-cut), pos(u, z, dm), wallcol(P, wall, s, z, n, tp), (coat*(1-deep)+MC*deep)*(1-ss(1.4, .1, tp-z)[:, None]*.2), f
     PL, PM, C, MC, f = ev(u, z, s, tp)
@@ -168,7 +168,7 @@ def wallface(wall, p0, p1, L0, L1, eave, gable=False, corner=(True, True), zfrom
 def crumbs(wall, s, z, f, n, t, pos, ev, u, tp):
     """small flakes of lime along the broken edge and straw in the mud"""
     rs = np.random.RandomState(sum(map(ord, wall))+41); nn = np.r_[n, 0.]; tt = np.r_[t, 0.]; up = A([0, 0, 1.])
-    for kind, mask, count in (('flake', (f > -.07) & (f < .16), .055), ('straw', f > .30, .20)):
+    for kind, mask, count in (('flake', (f > -.05) & (f < .12), .035), ('straw', f > .22, .045)):
         idx = np.nonzero(mask & (z > SOC+.03) & (z < tp-.03))[0]
         if not len(idx): continue
         idx = rs.choice(idx, int(len(idx)*count), replace=False)
@@ -176,14 +176,14 @@ def crumbs(wall, s, z, f, n, t, pos, ev, u, tp):
         for i in range(len(idx)):
             ang = rs.uniform(0, math.pi); a = tt*math.cos(ang)+up*math.sin(ang); b = up*math.cos(ang)-tt*math.sin(ang)
             if kind == 'flake':
-                on = f[idx[i]] < 0; k = 6; r = rs.uniform(.006, .022)*(1 if rs.rand() > .12 else 1.8); th = rs.uniform(.003, .007)
-                c = (PL[i]+nn*.0012) if on else PM[i]+nn*th*.6; col = (CL[i]*rs.uniform(.86, 1.02))
+                on = f[idx[i]] < 0; k = 6; r = rs.uniform(.004, .013)*(1 if rs.rand() > .1 else 1.8); th = rs.uniform(.002, .004)
+                c = (PL[i]+nn*.0012) if on else PM[i]+nn*th*.6; col = (CL[i]*A([.80, .76, .69])*rs.uniform(.85, 1.05))
                 ring = [c+a*math.cos(q)*r*rs.uniform(.5, 1.25)+b*math.sin(q)*r*rs.uniform(.4, .9) for q in np.arange(k)*2*math.pi/k]
                 top = [p+nn*th+(nn*rs.uniform(0, .004)) for p in ring]
             else:
-                k = 4; L = rs.uniform(.012, .038); w = rs.uniform(.0008, .0018); c = PM[i]+nn*.0012
+                k = 4; L = rs.uniform(.006, .020); w = rs.uniform(.0006, .0014); c = PM[i]+nn*.0012
                 ring = [c-a*L-b*w, c+a*L-b*w, c+a*L+b*w, c-a*L+b*w]
-                top = [p+nn*.0018+a*rs.uniform(-.004, .004) for p in ring]; col = lin(222, 190, 120)*rs.uniform(.6, 1.1)
+                top = [p+nn*.0018+a*rs.uniform(-.004, .004) for p in ring]; col = lin(206, 170, 108)*rs.uniform(.6, 1.1)
             V += ring+top; C += [col]*(2*k)
             for e in range(k): F.append((base+e, base+(e+1) % k, base+k+(e+1) % k, base+k+e))
             for e in range(1, k-1, 2): F.append((base+k, base+k+e, base+k+e+1, base+k+min(e+2, k-1)))
@@ -240,17 +240,17 @@ def socle():
                     if u < a: w = a-u
                     else: w -= b-u; u = b
             if w < .045 or h < .035: return
-            pr = R.uniform(.018, .055); gap = R.uniform(.007, .016); tip = R.uniform(-.016, .016); hh = h-gap
+            pr = R.uniform(.022, .042); gap = R.uniform(.004, .010); tip = R.uniform(-.010, .010); hh = h-gap
             o = np.r_[p0+t*(u+gap/2)+n*(pr-.14), z+.004+max(0, -tip)]; sd = int(R.randint(999))
             def bend(P, N, o=o, hh=hh, sd=sd):       # corners knocked about, edges not straight
-                q = np.c_[P @ np.r_[t, 0], P[:, 2]]; k = (fb(P, 9, sd, 2)-.5)*.034; m = (fb(P, 9, sd+5, 2)-.5)*.030
+                q = np.c_[P @ np.r_[t, 0], P[:, 2]]; k = (fb(P, 9, sd, 2)-.5)*.022; m = (fb(P, 9, sd+5, 2)-.5)*.018
                 return P+np.c_[t[0]*k, t[1]*k, m*ss(.015, .06, P[:, 2])]
             slab(f'socle_{wall}__stone', o, np.r_[t*(w-gap), tip], (0, 0, hh-abs(tip)*.5), np.r_[n*.14, 0], max(3, int(w/.014)), max(3, int(hh/.012)), 5,
-                 STONE*R.uniform(.66, 1.16)*A([1, R.uniform(.96, 1.02), R.uniform(.9, 1.05)]), tile=.7, rough=.013, rad=min(.028, hh*.35), seed=sd, wear=bend)
+                 STONE*R.uniform(.66, 1.16)*A([1, R.uniform(.96, 1.02), R.uniform(.9, 1.05)]), tile=.7, rough=.009, rad=min(.015, hh*.25), seed=sd, wear=bend)
         u = -.035+R.rand()*.03
         while u < L+.03:
             w = min(R.uniform(.17, .52), L+.035-u)
-            rows = R.choice([1, 2, 3, 4], p=[.10, .38, .38, .14]); hs = R.uniform(.5, 1.5, rows); hs *= SOC/hs.sum(); z = 0.
+            rows = R.choice([2, 3, 4], p=[.22, .50, .28]); hs = R.uniform(.5, 1.5, rows); hs *= SOC/hs.sum(); z = 0.
             for h in hs:
                 x = 0.
                 while x < w-.02:
@@ -389,7 +389,7 @@ def openings():
             slab(f'step_{w}{i+1}__stone', at(m-half, -out, z+.002), t*(2*half), A([0, 0, .178]), -n*(out-.03), 150, 20, int(out/.012), STONE*R.uniform(.88, 1.0), tile=.7, rough=.006, rad=.03, seed=70+i,
                  wear=lambda P, N: P-A([0, 0, 1])*(np.exp(-(((P@t)-m)/.34)**2)*.020*ss(.4, .9, N[:, 2]))[:, None])
 # ---------------------------------------------------------------- roof
-CLAY = lin(196, 98, 60)
+CLAY = lin(213, 108, 62)
 def claycol(P, k):
     tone = [(1, 1, 1), (1.10, 1.07, 1.0), (.82, .76, .74), (1.16, 1.18, 1.15), (.92, .98, 1.0), (1.0, .90, .84)][k % 6]
     C = CLAY*A(tone)*R.uniform(.80, 1.18)*(.82+.36*fb(P, 5, 91, 3))[:, None]
