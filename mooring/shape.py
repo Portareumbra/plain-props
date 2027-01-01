@@ -147,13 +147,13 @@ def tube(p, r, kind, sides): tubes.append((np.asarray(p, float), np.asarray(r, f
 g = np.random.default_rng(90)
 for k in range(3):                                    # yarns of the frayed end
     c, t_, e, b_, al = ST[k]
-    for y in range(NY+9):
+    for y in range(NY+22):
         if y < NY: aa = al[-1, 0]+(y)/NY*tau; rad = rs*.80
         else: aa = g.uniform(0, tau); rad = rs*.45*math.sqrt(g.uniform(0, 1))
-        out = math.cos(aa)*e[-1]+math.sin(aa)*b_[-1]; back = g.integers(4, 12); p = [c[-back]+(math.cos(al[-back, 0]+y/NY*tau)*e[-back]+math.sin(al[-back, 0]+y/NY*tau)*b_[-back])*rad*(1 if y < NY else .5)]; d = t_[-1]+out*g.uniform(.12, .5)+g.normal(0, .09, 3); d /= np.linalg.norm(d); ln = g.uniform(.035, .105)*(.6 if g.random() < .25 else 1); m = 16; bend = g.normal(0, .07, 3); kx, ky = g.normal(0, 1, 3), g.uniform(0, 6)
-        for i in range(m): d = d+bend+g.normal(0, .07, 3)+kx*.16*math.sin(ky+i*ln/m*tau/.021); d[2] -= .07; d /= np.linalg.norm(d); q = p[-1]+d*ln/m; q[2] = max(q[2], .0013+.0009*(y % 5)); p.append(q)
+        out = math.cos(aa)*e[-1]+math.sin(aa)*b_[-1]; back = g.integers(4, 16); p = [c[-back]+(math.cos(al[-back, 0]+y/NY*tau)*e[-back]+math.sin(al[-back, 0]+y/NY*tau)*b_[-back])*rad*(1 if y < NY else .5)]; d = t_[-1]+out*g.uniform(.12, .5)+g.normal(0, .09, 3); d /= np.linalg.norm(d); ln = g.uniform(.035, .105)*(.6 if g.random() < .25 else 1); m = 16; bend = g.normal(0, .07, 3); kx, ky = g.normal(0, 1, 3), g.uniform(0, 6)
+        for i in range(m): d = d+bend+g.normal(0, .045, 3)+kx*.08*math.sin(ky+i*ln/m*tau/.021); d[2] -= .07; d /= np.linalg.norm(d); q = p[-1]+d*ln/m; q[2] = max(q[2], .0013+.0009*(y % 5)); p.append(q)
         pp = np.array(p); tube(pp, np.linspace(1, .35, m+1)*g.uniform(.0010, .0015), 'yarn', 6)
-        for _ in range(20):                           # its own fibres, a small brush
+        for _ in range(26):                           # its own fibres, a small brush
             i = min(m, int(m*g.beta(3, 1))+1); d2 = pp[i]-pp[i-1]; d2 = d2/np.linalg.norm(d2)+g.normal(0, .35, 3); w = [pp[i]]
             for _ in range(6): d2 = d2/np.linalg.norm(d2)+g.normal(0, .2, 3); w.append(w[-1]+d2/np.linalg.norm(d2)*g.uniform(.002, .005)); w[-1][2] = max(w[-1][2], .0003)
             tube(w, np.linspace(.00013, .00005, 7), 'hair', 3)
