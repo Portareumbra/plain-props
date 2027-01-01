@@ -58,27 +58,33 @@ CAM = -pi/2+.52                                                     # the side t
 HAND = [RG.uniform(-.05, .05), pi+RG.uniform(-.07, .07)]
 HZ = [(H-.062, bz+(zn-bz)*.66), (H-.068, bz+(zn-bz)*.62+RG.uniform(-.012, .012))]
 def at(th, z, off=0): r = r_out(z)+off; return np.array([r*math.cos(th), r*math.sin(th), z], F)
-chips = []
-for _ in range(int(round(G['damage']*9))):
-    w = RG.random(); th = CAM+RG.normal(0, .9)
-    if w < .34: chips.append((at(th, H-.006, .004), RG.uniform(.008, .017)*(.6+G['damage'])))
-    elif w < .55: chips.append((at(th, .018), RG.uniform(.012, .022)))
+RC = np.random.default_rng(int(G['seed'])+11)                       # the events have their own draw
+chips = []                                                          # (place, radius, depth per radius): mostly rim, handles, foot
+def clear(c, R): return all(np.linalg.norm(c-at(h, zz)) > R+.045 for h, pair in zip(HAND, HZ) for zz in pair)
+for _ in range(int(round(2+G['damage']*9))):
+    w = RC.random(); th = CAM+RC.normal(0, .85)
+    if w < .55: chips.append((at(th, H-.006, .005), RC.uniform(.007, .015)*(.7+G['damage']), .42))
+    elif w < .85: chips.append((at(th, RC.uniform(.012, .04), .002), RC.uniform(.010, .021)*(.7+.5*G['damage']), .34))
     else:
-        c, R = at(th, RG.uniform(.12, zn)), RG.uniform(.009, .028)*(.5+G['damage'])
-        if all(np.linalg.norm(c-at(h, zz)) > R+.045 for h, pair in zip(HAND, HZ) for zz in pair): chips.append((c, R))
-if G['damage'] > .45: chips.append((at(CAM-.25+RG.uniform(-.2, .2), H+.002, .006), .022*(.5+G['damage'])))
-cracks = [(CAM+RG.normal(0, .7), RG.uniform(.25, .75)*H, RG.uniform(.06, .19), RG.uniform(-.7, .7)) for _ in range(int(G['damage']*3+G['age']*1.2))]
-drips = [(CAM+RG.normal(0, 1.1), H-.006-RG.uniform(0, .03), RG.uniform(.05, .36)*(.5+G['oil']), RG.uniform(.0022, .0085)) for _ in range(int(round(G['oil']*7)))]
+        c, R = at(th, RC.uniform(.12, zn)), RC.uniform(.007, .016)*(.6+G['damage'])
+        if clear(c, R): chips.append((c, R, .24))
+if G['damage'] > .45: chips.append((at(CAM-.25+RC.uniform(-.2, .2), H+.002, .006), .022*(.5+G['damage']), .42))
+cracks = [(CAM+RC.normal(0, .7), RC.uniform(.25, .75)*H, RC.uniform(.06, .19), RC.uniform(-.7, .7)) for _ in range(int(G['damage']*3+G['age']*1.2))]
+twigs = [[(RC.uniform(.12, .88), RC.choice((-1, 1)), RC.uniform(.006, .022), RC.uniform(-1.1, 1.1)) for _ in range(int(RC.integers(2, 6)))] for _ in cracks]
+# drips: from the mouth, thin, bending round the belly: angle, top, length, half width, drift, sway, phase
+drips = [(CAM+RC.normal(0, .9), H-.004-RC.uniform(0, .012), min(RC.uniform(.05, .30)*(.6+G['oil']), H*.7), RC.uniform(.0011, .0028), RC.uniform(-.55, .55), RC.uniform(.04, .16), RC.uniform(0, 6)) for _ in range(int(round(G['oil']*6+1)) if G['oil'] > .08 else 0)]
 dimples = []
 for th, (z1, z2) in zip(HAND, HZ):
     for z, sg in ((z1, 1), (z2, -1)):
         for m in range(3): dimples.append((at(th+(m-1)*.022/max(r_out(z), .05)*1.4+RG.normal(0, .02), z-sg*.031+RG.normal(0, .003)), RG.uniform(.008, .011), RG.uniform(.0018, .0028)))
-barn = []
-for _ in range(int(G['salt']**1.6*170)):
-    th = G['saltdir']+RG.normal(0, .55); z = abs(RG.normal(.06, .16)) % (H*.75)+.025
-    if barn and RG.random() < .6: c = barn[-1][0]; th = math.atan2(c[1], c[0])+RG.normal(0, .08); z = float(np.clip(c[2]+RG.normal(0, .012), .02, H*.8))
-    barn.append((at(th, z), float(RG.uniform(.0028, .0072))))
-bands = [(bz-.055+RG.uniform(-.015, .015), RG.uniform(-.06, .06)), (zn+.005+RG.uniform(-.015, .02), RG.uniform(-.04, .04))]
+barn = []                                                           # old shells: small cones in groups
+for _ in range(int(round(G['salt']*9))):
+    th = G['saltdir']+RC.normal(0, .55); z = abs(RC.normal(.07, .14)) % (H*.6)+.035; big = RC.uniform(.0036, .0056)
+    for _ in range(int(RC.integers(5, 17))):
+        barn.append((at(th+RC.normal(0, .10), float(np.clip(z+RC.normal(0, .011), .02, H*.8))), float(big*RC.uniform(.45, 1.0))))
+water = [H*f+RC.uniform(-.015, .015) for f in (.20, .36, .25+.38*G['salt'])]         # where the water stood
+bands = [(min(HZ[0][1], HZ[1][1])-.026, RC.uniform(-.035, .035)), (zn+(H-.062-zn)*.42, RC.uniform(-.03, .03))]      # rope: under the handles, on the neck
+brush = [(RC.uniform(0, tau), tau*RC.uniform(.90, 1.10), RC.uniform(-.004, .004)) for _ in range(2)]
 def near(p, c, R):
     m = (np.abs(p[..., 0]-c[0]) < R) & (np.abs(p[..., 1]-c[1]) < R) & (np.abs(p[..., 2]-c[2]) < R)
     return np.nonzero(m) if m.any() else None
@@ -95,35 +101,42 @@ def surface(p, n, inner, maps):
         i = near(p, c, R*1.4)
         if i: q = p[i]-c; w = np.sqrt((q*q).sum(1))/R; d[i] -= dep*np.clip(1-w*w, 0, 1)**1.3*out[i]
     raw = np.zeros(z.shape, F)
-    for m, (c, R) in enumerate(chips):
+    for m, (c, R, dep) in enumerate(chips):
         i = near(p, c, R*1.7)
         if i:
-            q = (p[i]-c)*np.array([1, 1, 1.35], F); pi_ = p[i]; w = np.sqrt((q*q).sum(1))/R*(1+.34*noise(pi_, 70, 20+m)+.12*noise(pi_, 190, 40+m)); k = np.clip((1-w)*6, 0, 1)
-            d[i] -= k*(.35+.65*np.clip(1-w*w, 0, 1))*R*(.30-.18*ss(c[2], H-.04, H-.015))*(1+.3*noise(pi_, 120, 60+m)); raw[i] = np.maximum(raw[i], k)
-    crack = np.zeros(z.shape, F)
+            q = (p[i]-c)*np.array([1, 1, 1.35], F); pi_ = p[i]; w = np.sqrt((q*q).sum(1))/R*(1+.42*noise(pi_, 70, 20+m)+.16*noise(pi_, 190, 40+m)); k = np.clip((1-w)*14, 0, 1)
+            d[i] -= k*(.55+.45*np.clip(1-w*w, 0, 1))*R*dep*(1+.35*noise(pi_, 120, 60+m)); raw[i] = np.maximum(raw[i], k)
+    crack = np.zeros(z.shape, F); rad = np.hypot(p[..., 0], p[..., 1])
     for m, (ct, cz, L, slant) in enumerate(cracks):
-        s = (z-cz)/L+.5; x = adiff(th, ct+slant*(z-cz)*3)*np.hypot(p[..., 0], p[..., 1])+.005*noise(p, 45, 80+m)+.0018*noise(p, 160, 90+m)
-        k = np.clip(1-np.abs(x)/(.00095*np.clip(np.sin(pi*np.clip(s, 0, 1)), 0, 1)+1e-7), 0, 1)*((s > 0) & (s < 1))*out; crack = np.maximum(crack, k)
+        s = (z-cz)/L+.5; bend = .004*noise(p, 45, 80+m)+.0016*noise(p, 160, 90+m); x = adiff(th, ct+slant*(z-cz)*3)*rad+bend
+        k = np.clip(1-np.abs(x)/(.00055*np.clip(np.sin(pi*np.clip(s, 0, 1)), 0, 1)**.6+1e-7), 0, 1)*((s > 0) & (s < 1))*out; crack = np.maximum(crack, k)
+        for at_, side_, ln, sl in twigs[m]:
+            zb = cz+(at_-.5)*L; u = adiff(th, ct+slant*(zb-cz)*3)*rad*side_+(.004*noise(np.array([ct, 0, zb], F), 45, 80+m))*side_; t = u/ln
+            dz = z-zb-sl*u+.0014*noise(p, 210, 95+m)
+            k = np.clip(1-np.abs(dz)/(.00040*np.clip(1-t, 0, 1)+1e-7), 0, 1)*((t > 0) & (t < 1))*out; crack = np.maximum(crack, k*.8)
     d -= .0009*crack
-    # salt: a crust on the side that lay down, thicker low, with old shells
-    side = ss(np.cos(adiff(th, G['saltdir']))+.45*noise(p, 13, 9)+.25*noise(p, 41, 10), .25, .95)
-    tide = ss(-(z-H*(.25+.6*G['salt']))+.05*noise(p, 16, 11), -.04, .06)
-    salt = np.clip(side*(.35+.65*tide)*G['salt']*1.5, 0, 1)*out*(1-raw)
-    grain = noise(p, 230, 12); lumps = np.clip(noise(p, 75, 13)+noise(p, 140, 14)*.6+salt*1.3-1.05, 0, 1)
-    d += salt*(lumps*.0022+.0003*np.clip(noise(p, 310, 15), 0, 1))
-    shell_ = np.zeros(z.shape, F); hole = np.zeros(z.shape, F)
+    # salt: a thin grainy crust where the water stood, and in the furrows below it
+    side = ss(np.cos(adiff(th, G['saltdir']))+.45*noise(p, 13, 9)+.25*noise(p, 41, 10), -.05, .95)
+    wz = z+.010*noise(p, 22, 11)+.004*noise(p, 90, 96)
+    line = sum(np.exp(-(np.where(wz > h0, (wz-h0)/.007, (h0-wz)/.030))**2)*f for h0, f in zip(water, (1.0, .75, .9)))
+    under = ss(-(wz-water[2]), -.005, .015)*(np.clip(-ring*2.2, 0, 1)*.8+.12)
+    salt = np.clip((line+under)*(.25+.75*side)*G['salt']*1.55*np.clip(.75+.9*noise(p, 34, 97), 0, 1), 0, 1)*out*(1-raw)
+    grain = noise(p, 300, 12); lumps = np.clip(noise(p, 150, 14)+salt-.75, 0, 1)
+    d += salt*(lumps*.0008+.00025*np.clip(noise(p, 310, 15), 0, 1))
+    shell_ = np.zeros(z.shape, F); apex = np.zeros(z.shape, F)
     for m, (c, R) in enumerate(barn):
         i = near(p, c, R*1.3)
         if i:
-            q = p[i]-c; w = np.sqrt((q*q).sum(1))/R*(1+.22*noise(p[i], 280, 100)); cone = np.clip(1-np.abs(w-.52)/.48, 0, 1)
-            d[i] += (cone**.7*R*.34*(1+.18*np.sin(np.arctan2(q[:, 2], q[:, 0]+q[:, 1])*9+m)))*out[i]; shell_[i] = np.maximum(shell_[i], np.clip((1.05-w)*5, 0, 1)*out[i]); hole[i] = np.maximum(hole[i], np.clip((.34-w)*7, 0, 1)*out[i])
-    # rope: two bands rubbed pale, with the lay of the fibres
+            q = p[i]-c; w = np.sqrt((q*q).sum(1))/R*(1+.18*noise(p[i], 280, 100)); cone = np.clip((1-w)/.85, 0, 1)
+            ridge = 1+.16*np.sin(np.arctan2(q[:, 2], q[:, 0]+q[:, 1])*11+m)
+            d[i] = d[i]+np.maximum(cone*R*.62*ridge-.0*w, 0)*out[i]; shell_[i] = np.maximum(shell_[i], np.clip((1.0-w)*6, 0, 1)*out[i]); apex[i] = np.maximum(apex[i], cone*out[i])
+    # rope: rubbed smooth and bright, with the lay of the fibres
     rope = np.zeros(z.shape, F); fib = noise(np.stack([p[..., 0], p[..., 1], z*5+p[..., 0]*2], -1), 190, 16)
     for m, (hz, tilt) in enumerate(bands):
-        dz = z-hz-tilt*np.cos(th-CAM)-.004*noise(p, 25, 17+m)
-        w = np.exp(-(dz/.0085)**2)+.6*np.exp(-((dz-.019-.006*noise(p, 9, 19+m))/.005)**2)
-        rope = np.maximum(rope, np.clip(w*np.clip(.65+1.2*noise(p, 14, 23+m), 0, 1), 0, 1)*G['scuff']*out)
-    d -= .00085*rope
+        dz = z-hz-tilt*np.cos(th-CAM)-.002*noise(p, 25, 17+m)
+        w = np.exp(-(dz/.011)**4)+.6*np.exp(-((dz-.022-.004*noise(p, 9, 19+m))/.0045)**2)
+        rope = np.maximum(rope, np.clip(w*np.clip(.85+.7*noise(p, 14, 23+m), 0, 1), 0, 1)*(.45+.55*G['scuff'])*out)
+    d -= .0008*rope
     if not maps: return d
     base = np.array(G['color'], F); scan = triplanar(CC, p, n, F(.30)); fine = triplanar(CD, p, n, F(.16))
     col = (base*.72+base.mean()*.28+np.array([.012, .012, .01], F))*(1+(scan-1)*1.5)[..., None]
@@ -133,43 +146,51 @@ def surface(p, n, inner, maps):
     def mix(c, k): col[...] += (np.asarray(c, F)-col)*np.clip(k, 0, 1)[..., None]
     rough = .74+.07*noise(p, 40, 29)
     h = fine*.00007+.00006*noise(p, 420, 30)+.00011*noise(p, 150, 31)
-    grit = np.clip((noise(p, 330, 32)-.63)*5, 0, 1); mix((.50, .42, .32), grit*.6); h += grit*.00025
-    dark = np.clip((noise(p, 280, 33)-.68)*5, 0, 1); mix((.09, .06, .045), dark*.7); h -= dark*.0002
-    pit = np.clip((noise(p, 120, 34)-.62)*4, 0, 1)*(.4+G['age']); mix(col*.55, pit*.7); h -= pit*.0006
+    clump = ss(noise(p, 24, 98)+.5*noise(p, 70, 99), .10, .70); size = noise(p, 45, 101)
+    grit = np.clip((noise(p, 430, 32)-.66)*6, 0, 1)*(.3+.7*clump); mix((.55, .47, .36), grit*.5); h += grit*.0002
+    dark = np.maximum(np.clip((noise(p, 560, 33)-.66)*6, 0, 1), np.clip((noise(p, 300, 102)-.76+.08*size)*8, 0, 1))*clump; mix((.10, .065, .045), dark*.7); h -= dark*.00015
+    pit = np.clip((noise(p, 240, 34)-.70+.06*size)*6, 0, 1)*clump*(.4+G['age']); mix(col*.62, pit*.6); h -= pit*.0004
     # slip: a pale wash over the upper part, dipped by hand
     if G['slip'] > 0:
         sl = ss(z+.035*noise(p, 12, 35)+.018*noise(p, 40, 36), bz-.01, bz+.012)*out; mix((.66, .55, .38), sl*G['slip']*np.clip(.85+.5*noise(p, 30, 37)-G['age']*.35*(noise(p, 55, 38)+.6), 0, 1))
     if G['paint'] > 0:
         for m, hz in enumerate((zn-.012, bz+.045)):
-            k = ss(-np.abs(z-hz-.003*noise(p, 15, 39+m))+(.0065 if m else .0045), -.0012, .0012)*out; mix((.16, .045, .028), k*G['paint']*np.clip(.75+noise(p, 45, 41)-G['age']*.5*np.clip(noise(p, 80, 42)+.4, 0, 1), 0, 1))
+            th0, sweep, climb = brush[m]; a = (th-th0) % tau; hair = noise(np.stack([p[..., 0], p[..., 1], z*9], -1), 85, 103+m)
+            def stroke(a): return ss(a-.22*hair, 0, .30)*(1-ss(a+.45*hair, sweep-.75, sweep))*((a >= 0) & (a <= sweep))
+            cover = np.maximum(stroke(a), stroke(a+tau))
+            half = (.0062 if m else .0042)*np.clip(1+.55*noise(p, 19, 105+m)-.5*ss(a, sweep-1.4, sweep), .25, 1.6)
+            dz = np.abs(z-hz-climb*(a/tau-.5)*2-.0035*noise(p, 13, 39+m)-.0012*noise(p, 60, 106))
+            k = ss(half-dz, -.0008, .0010)*cover*out*np.clip(.80+.55*hair+.4*noise(p, 45, 41), 0, 1)
+            mix((.17, .048, .030), k*G['paint']*np.clip(1-G['age']*.55*np.clip(noise(p, 80, 42)+.4, 0, 1), 0, 1))
     # hands and age: grey film, ground dirt
     blot = ss(noise(p, 27, 65)+.5*noise(p, 95, 66), .25, 1.0); mix(col*np.array([.74, .70, .68], F), blot*(.35+.4*G['age']))
     bloom = ss(noise(p, 11, 67)+.6*noise(p, 48, 68)+.3*noise(p, 170, 69), .35, 1.1); mix(col*.6+np.array([.20, .17, .13], F), bloom*(.2+.5*G['age']))
     film = ss(noise(p, 17, 43)+.4*noise(p, 70, 44), -.2, .9)*G['age']; mix(col*.72+np.array([.05, .045, .035], F), film*.75)
     low = ss(-z+.035*noise(p, 30, 45), -.14, -.01)*out; mix((.12, .09, .062), low*(.35+.45*G['age']))
     gr = np.clip(-ring*2, 0, 1); mix((.17, .12, .08), gr*G['age']*.45*np.clip(.6+noise(p, 25, 46), 0, 1))
-    oil = np.zeros(z.shape, F)
-    for m, (ct, top, L, w) in enumerate(drips):
-        t = (top-z)/L; x = adiff(th, ct+.10*noise(p, 11, 110+m)*np.clip(t, 0, 1)+.035*noise(p, 38, 130+m))*np.hypot(p[..., 0], p[..., 1]); wz = w*np.clip(1-t, 0, 1)**.45*(1+.5*noise(p, 55, 150))
-        core = ss(-np.abs(x)+wz, -.002, .002)*((t > 0) & (t < 1)); bead = np.exp(-((t-.97)*L/(w*.8))**2)*ss(-np.abs(x)+w*.75, -.002, .002)
-        oil = np.maximum(oil, np.maximum(core*(.65+.35*np.clip(np.abs(x)/(wz+1e-6), 0, 1)), bead))
-    halo = ss(noise(p, 14, 47)+.3*noise(p, 50, 48), .05, .7)*ss(z, bz, H)*ss(G['oil'], .2, 1)
-    oil = np.clip(oil*(.65+G['oil']*.35)+halo*.4, 0, 1)*out
-    oil = oil*np.clip(.72+.9*noise(p, 24, 151)+.5*noise(p, 90, 152), .15, 1); mix(col*np.array([.44, .37, .26], F), oil*.9); rough = rough-oil*.40
-    mix(col*1.22+np.array([.06, .05, .035], F), rope*(.75+.3*fib)); rough = rough+rope*.1; h += rope*fib*.00045
+    oil = np.zeros(z.shape, F); drop = np.zeros(z.shape, F)
+    for m, (ct, top, L, w, drift, sway, ph) in enumerate(drips):
+        t = (top-z)/L; tc = np.clip(t, 0, 1); x = adiff(th, ct+drift*tc*tc+sway*np.sin(tc*4.5+ph)*tc+.05*noise(p, 30, 130+m)*tc)*np.hypot(p[..., 0], p[..., 1])
+        wz = w*np.clip(1+.75*noise(p, 42, 150+m), .35, 1.7)*(1-.35*tc)
+        core = ss(wz-np.abs(x), -.0005, .0007)*((t > 0) & (t < 1))
+        bead = ss(w*2.1-np.hypot(x, (t-1)*L*.65), -.0005, .0009)
+        oil = np.maximum(oil, np.maximum(core, bead)); drop = np.maximum(drop, bead)
+    oil = oil*out; halo = ss(noise(p, 14, 47)+.3*noise(p, 50, 48), .15, .8)*ss(z, H*.84, H*.95)*ss(G['oil'], .2, 1)*out
+    mix(col*np.array([.62, .52, .40], F), halo*.45); mix((.085, .040, .014), oil*np.clip(.72+.5*noise(p, 60, 140)+drop*.4, .35, .95)); rough = rough-oil*.40-halo*.12; h += drop*.0005+oil*.00012
+    mix(col*1.25+np.array([.24, .20, .15], F), rope*(.80+.25*fib)); rough = rough-rope*.24; h += rope*fib*.00035
     # pitch round the mouth
     pitch = ss(z+.006*noise(p, 60, 49)+.012*np.clip(noise(p, 22, 50), 0, 1), H-.019, H-.015) if G['seal'] < 2 else ss(z+.02*noise(p, 45, 49)-.012, H-.012, H-.008)*.8
     pitch = pitch*ss(-np.hypot(p[..., 0]-LEAN[0], p[..., 1]), -RL-.007, -RL-.002)*np.clip(.9+.5*noise(p, 45, 77), 0, 1)
     pitch = np.maximum(pitch, inner*ss(noise(p, 25, 51), -.1, .3)*.9); mix((.018, .014, .011), pitch*.96); rough = rough-pitch*.42; h += pitch*.0002*noise(p, 90, 52)
     mix((.045, .022, .012), crack*.9); h -= crack*.0011
-    core_ = col.copy(); core_[...] = (base*.5+np.array([.20, .16, .125], F)); core_ *= (1+.25*noise(p, 180, 53)+.15*noise(p, 500, 54))[..., None]
-    mid = ss(noise(p, 28, 55), .0, .5)[..., None]; core_ = core_*(1-mid*.25)
-    core_ *= (1-G['age']*.28); col += (core_-col)*raw[..., None]; rough = np.maximum(rough, raw*.9); h += raw*(.0006*noise(p, 130, 56)+.0004*noise(p, 380, 57))
-    wet = salt*np.clip(.25+.55*noise(p, 45, 58)+.5*noise(p, 150, 59)+lumps*.9, 0, 1); mix((.64, .60, .50), wet*.88)
-    edge = np.clip(1-np.abs(side*tide-.42)*7, 0, 1)*np.clip(noise(p, 100, 60)+.4, 0, 1)*G['salt']*out; mix((.76, .73, .64), edge*.75)
-    mix((.20, .21, .11), salt*ss(noise(p, 21, 61)+.4*noise(p, 120, 62), .35, .8)*ss(-z, -H*.42, -H*.12)*.75)
-    mix(np.array([.70, .66, .55], F)*(1+.18*noise(p, 400, 63))[..., None], shell_*.93); mix((.13, .10, .07), hole*.9)
-    rough = np.where(salt+shell_ > .25, np.maximum(rough, .82), rough); h += salt*(grain*.00025+.0002*noise(p, 520, 64))
+    core_ = col.copy(); core_[...] = (base*.42+np.array([.36, .27, .19], F)); core_ *= (1+.20*noise(p, 180, 53)+.14*noise(p, 500, 54))[..., None]
+    mid = ss(noise(p, 28, 55), .15, .6)[..., None]; core_ = core_*(1-mid*.16)
+    core_ *= (1-G['age']*.12); col += (core_-col)*raw[..., None]; rough = np.maximum(rough, raw*.92); h += raw*(.0007*noise(p, 130, 56)+.0005*noise(p, 380, 57))
+    wet = salt*np.clip(.55+.8*noise(p, 380, 58)+.5*noise(p, 130, 59)+lumps*.6, 0, 1); mix((.70, .66, .57), wet*.94)
+    mix((.20, .21, .11), salt*ss(noise(p, 21, 61)+.4*noise(p, 120, 62), .45, .9)*ss(-z, -H*.30, -H*.10)*.6)
+    mix(np.array([.68, .62, .50], F)*(1+.16*noise(p, 400, 63))[..., None]*(.82+.28*apex)[..., None], shell_*.94)
+    rough = np.where(salt+shell_ > .25, np.maximum(rough, .80), rough); h += salt*(grain*.00022+.0002*noise(p, 620, 64))
+    col *= F(1.07)
     return d, h, np.clip(col, 0, 1), np.clip(rough, .18, 1)
 def save(name, a): Image.fromarray((np.clip(a[::-1], 0, 1)*255+.5).astype(np.uint8)).save(f'{OUT}/tex/{name}.png', compress_level=1)
 # ---------------------------------------------------------------- maps of the wall, in strips
@@ -226,6 +247,12 @@ def handle_points(i, t, ang):
     new = np.where(gap > -.002, gap*(1-k)-.0012*k, gap); sc = (r_out(p[..., 2])+new)/np.maximum(rho, 1e-5); p[..., 0] *= sc; p[..., 1] *= sc
     z = p[..., 2]; ov = 1+G['crook']*.022*np.sin(2*np.arctan2(p[..., 1], p[..., 0])+OV+z*5); p[..., 0] = p[..., 0]*ov+LEAN[0]*(z/H)**2; p[..., 1] = p[..., 1]*ov+LEAN[1]*np.sin(pi*z/H)
     return p.astype(F), nrm.astype(F), dist, L
+def handle_chips():
+    for i in (0, 1):
+        for _ in range(int(round(1+G['damage']*3))):
+            t = float(RC.uniform(.16, .84)); ang = float(pi/2+RC.choice((-1, 1))*RC.uniform(.5, 1.5))
+            c = handle_points(i, np.array([t]), np.array([ang]))[0][0, 0]; chips.append((c, float(RC.uniform(.006, .011)*(.7+.5*G['damage'])), .36))
+handle_chips()
 STAMP = np.random.default_rng(int(G['seed'])+5)
 MARKS = [(STAMP.uniform(-.011, .011), STAMP.uniform(-.0055, .0055), STAMP.uniform(-1.2, 1.2), STAMP.uniform(.0025, .006)) for _ in range(9)]
 def stamp(i, t, ang, L):

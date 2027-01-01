@@ -16,7 +16,7 @@ for d in sorted(glob.glob(R+'/p-*')):
 json.dump(times, open(O+'/times.json', 'w'), indent=1)
 W, H = 306, 408; cols = 3; rows = []
 if final:
-    win = run['versions'][0]['n']; cells = [(f'{k[1]}', f) for k, f in sorted(have.items()) if k[0].startswith('shot') or k[0] == f'v{win}']
+    win = run['versions'][0]['n']; cells = [(f'{k[1]}', f) for k, f in sorted(have.items()) if k[0].startswith('shot')]
     cells += [(f'No {k[0][1:]} {k[1]}', f) for k, f in sorted(have.items()) if k[0].startswith('v') and k[0] != f'v{win}']
     cols = 5; W, H = 372, 496; n = max(1, len(cells)); S = Image.new('RGB', (cols*W, ((n+cols-1)//cols)*H), (40, 40, 40)); D = ImageDraw.Draw(S)
     for i, (label, f) in enumerate(cells):

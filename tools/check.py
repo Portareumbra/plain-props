@@ -41,10 +41,19 @@ files = seen
 if '--history' in a:
     C = git('rev-list', '--all').decode().split()
     if not C: bad.append(('history', 'no commits found', ''))
+    # every blob is fetched once, by one git process; look() still runs for every commit and path, in the same order
+    T = {c: [(m.split()[2].decode(), n.decode('utf8', 'replace')) for m, n in (l.split(b'\t', 1) for l in git('ls-tree', '-r', '-z', c).split(b'\0') if l)] for c in C}
+    ids = list(dict.fromkeys(i for c in C for i, n in T[c])); B = {}; q = 0
+    out = git('cat-file', '--batch', input=''.join(i+'\n' for i in ids).encode()) if ids else b''
+    for i in ids:
+        e = out.index(b'\n', q); head = out[q:e].split()
+        if len(head) != 3 or head[0].decode() != i or head[1] != b'blob': sys.exit('CHECK: git did not give a file of the history')
+        q = e+1+int(head[2]); B[i] = out[e+1:q]
+        if len(B[i]) != int(head[2]) or out[q:q+1] != b'\n': sys.exit('CHECK: git gave a file cut short')
+        q += 1
     for c in C:
         look('commit '+c[:8], git('cat-file', 'commit', c))
-        for l in git('ls-tree', '-r', '-z', c).split(b'\0'):
-            if l: meta, n = l.split(b'\t', 1); n = n.decode('utf8', 'replace'); look(f'{c[:8]}:{n}', git('cat-file', 'blob', meta.split()[2].decode()), n)
+        for i, n in T[c]: look(f'{c[:8]}:{n}', B[i], n)
     for t in git('for-each-ref', '--format=%(refname) %(objecttype)').decode().splitlines(): look('ref '+t, git('cat-file', '-p', t.split()[0]))
     print(f'CHECK: {len(C)} commits looked through')
 for b in bad: print('CHECK fault:', *b)
