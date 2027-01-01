@@ -1,7 +1,17 @@
-# Photographs, cropped and resized only. Source and licence:
+# Photographs and paintings, cropped and resized only. Source and licence:
 # photo.png: Athene noctua; licence CC0 1.0; www.inaturalist.org/observations/49453026; iNaturalist
 d221373ccd87bf69a85de50645fc9feeba8f8d7111afb4c1be4ba8c1d593ed4f  source/photo.png
 # face.png: Athene noctua; licence CC0 1.0; www.inaturalist.org/observations/109135249; iNaturalist
 021277fd1ebf8bf8c1f59e572d67571f78450a0d9ecc3ef4fdf90d56ed6bd528  source/face.png
 8317b5527e395a1f2ea89ac24bec91f8ce34adb098862331815a1e0e46b8008d  source/photo.png
 0553259805adaa2a5b1e3ec9dd9715bf4d6cec530a9ba7b86868972c9cb694e9  source/face.png
+# above.png: own painting on a plain ground, ground removed
+71133ca32ef11c1bd45ecc1a08c7ea5dc1a729e147d1e2ea4c515d873782fbe7  source/above.png
+# back.png: own painting on a plain ground, ground removed
+23c6ed6b9599856904030fdfde322aeba3b0d6f12fcc9c06abeb7377aff1a2ab  source/back.png
+# front.png: own painting on a plain ground, ground removed
+4c433452584a3c8d52c604208806a79441b00900c7df8cee1a0eceeb85699c3e  source/front.png
+# left.png: own painting on a plain ground, ground removed
+7b158ed9cc2f5a42575424358c801fe5a43b8cd1a09425eeba42bf4cf5cc9c72  source/left.png
+# right.png: own painting on a plain ground, ground removed
+fa4c0b67a7863790788d107a9eea1285395a5096b7bf73383d960643ff4d65c2  source/right.png

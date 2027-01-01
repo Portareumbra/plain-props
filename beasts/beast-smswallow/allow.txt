@@ -1,3 +1,11 @@
-# Photographs, cropped and resized only. Source and licence:
+# Photographs and paintings, cropped and resized only. Source and licence:
 # photo.png: Hirundo rustica; licence CC0 1.0; www.inaturalist.org/observations/6487004; iNaturalist
 51c608afa04cfa9a08a7bd56fc494382b8a9d2299b9be8ca6bcb595d39d0a038  source/photo.png
+# above.png: own painting on a plain ground, ground removed
+a39c865d66659bf72dd1904cef678d2768e974c55d9b4f90ceddd2fd6934183c  source/above.png
+# below.png: own painting on a plain ground, ground removed
+0f661d177d9eb969de0042eeb5da660e4040d862a04c06657acfb12f905d34c8  source/below.png
+# front.png: own painting on a plain ground, ground removed
+9b2614f2be2e4ee676a85d17bdd08002f27a0d9ff3a80afaac8ca3a76a2801a9  source/front.png
+# photo.png: the same photograph as above, mirrored
+ed5c9a1321196ed87c68b07d6a394ba6b1a3905c72221cb72227da2d59c4dd2b  source/photo.png

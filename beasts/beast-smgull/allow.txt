@@ -1,3 +1,9 @@
-# Photographs, cropped and resized only. Source and licence:
+# Photographs and paintings, cropped and resized only. Source and licence:
 # photo.png: Larus michahellis; licence CC0 1.0; www.inaturalist.org/observations/397740371; iNaturalist
 68d8e7230a9cd1c99b5683e7dabca46f536d6d998d1d0447fd3db2b4ae3c6ce0  source/photo.png
+# above.png: own painting on a plain ground, ground removed
+9c6988031be2e38f2181efc158161be726c0f352144c54259906066d56bb7050  source/above.png
+# below.png: own painting on a plain ground, ground removed
+7123d33dafdebc8fc5a3250ad994ae5cbd0817cab06a304fe12b9d5fec996187  source/below.png
+# front.png: own painting on a plain ground, ground removed
+d582b47d4ffa4352fec9ec60b8f34c645bd61d7385febd419735d90f9927abed  source/front.png

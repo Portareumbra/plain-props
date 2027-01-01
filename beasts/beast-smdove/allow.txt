@@ -1,3 +1,9 @@
-# Photographs, cropped and resized only. Source and licence:
+# Photographs and paintings, cropped and resized only. Source and licence:
 # photo.png: Columba livia; licence CC0 1.0; www.inaturalist.org/observations/109949243; iNaturalist
 e2ed5b397adf9ac2f7609543d0e0217a9aca1a93a4baa8a0851657c9eec84c97  source/photo.png
+# above.png: own painting on a plain ground, ground removed
+4fe2871cca5f8668fe334bbe3b50f41d104f7ae26e76142270f88f3cc6de2a0e  source/above.png
+# below.png: own painting on a plain ground, ground removed
+c9de8ed1225658e8ce628e5a4fda359f43f25497f8163512b9972af59598b6c6  source/below.png
+# front.png: own painting on a plain ground, ground removed
+c40f6bf64ab3a1613efc2dd7f920cc987931f02f992fd420e15b7034115ecf11  source/front.png

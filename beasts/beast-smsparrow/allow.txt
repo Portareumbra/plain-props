@@ -1,3 +1,9 @@
-# Photographs, cropped and resized only. Source and licence:
+# Photographs and paintings, cropped and resized only. Source and licence:
 # photo.png: Passer domesticus; licence CC0 1.0; www.inaturalist.org/observations/255108840; iNaturalist
 15f2a513fdc168dcd5116afee7c18e634a7cbcd6142adae39afa04e419a32afc  source/photo.png
+# above.png: own painting on a plain ground, ground removed
+2ed627b5b92856977ca04700ae433e01d1352b5175d667fc8fda917e556a7c71  source/above.png
+# below.png: own painting on a plain ground, ground removed
+14e82dc78284d9483401eaeb4e48bd04e7b6e3ac82169b0aeedd14bb4c36407c  source/below.png
+# front.png: own painting on a plain ground, ground removed
+df37d87df0ac224b0e8ec83b7c48f7f661c3b927445154c8c1162c38af203c76  source/front.png
