@@ -51,17 +51,17 @@ def lines(br, step):
     return A(out+[br[-1]])
 
 # ---------------------------------------------------------------- walls
-LIME = lin(236, 226, 204); BLUE = lin(38, 98, 152); MUD = lin(184, 146, 100); SOOT = lin(120, 105, 85)
+LIME = lin(238, 222, 189); BLUE = lin(38, 98, 152); MUD = lin(184, 146, 100); SOOT = lin(120, 105, 85)
 # mud brick shows: (wall, centre along, centre z, half along, half z)
 BARE = [('f', .02, 3.0, .16, 2.9), ('f', .0, 5.3, .34, .5), ('f', 7.08, 3.15, .42, .55), ('f', .65, .88, .22, .10), ('l', 5.78, 5.5, .26, .7), ('l', 5.78, 3.0, .16, 2.9),
         ('b', 7.05, 2.9, .40, .75), ('b', 6.55, 2.6, .55, .28), ('b', .04, 3.4, .14, 2.4), ('b', 2.75, .88, .18, .09), ('wf', 10.43, 1.1, .12, .35)]
 def bare_f(wall, s, z, P):
     f = np.full(len(s), -1.)
     for w, cs, cz, hs, hz in BARE:
-        if w == wall: f = np.maximum(f, 1-np.sqrt(((s-cs)/hs)**2+((z-cz)/hz)**2) + (fb(P, 6.5, 31, 4)-.5)*1.7)
+        if w == wall: f = np.maximum(f, 1-np.sqrt(((s-cs)/hs)**2+((z-cz)/hz)**2) + (fb(P, 5.0, 31, 4)-.5)*1.5)
     return f
 def wallcol(P, wall, s, z, n, top):
-    C = np.tile(LIME, (len(P), 1))*(.90+.17*fb(P, 1.3, 2, 4))[:, None]
+    C = np.tile(LIME, (len(P), 1))*(.93+.11*fb(P, 1.3, 2, 4))[:, None]
     C = C*(1-(ss(.52, .75, fb(P, 2.7, 9, 3))*.20)[:, None]*(1-A([.95, .90, .80])))
     Q = P*A([1, 1, .07]); eave = ss(1.5, .05, top-z); st = ss(.50, .72, fb(Q, 9, 41, 3))*eave*.42       # rain streaks below the eaves
     for w, a, b, z0, z1, k in OPEN:                                                                        # and below the sills
@@ -72,8 +72,8 @@ def wallcol(P, wall, s, z, n, top):
     edge = BAND+(vn(P, 14, 5)-.5)*.018
     bl = z < edge
     if bl.any():
-        wear = ss(.55, .74, fb(P, 5.5, 61, 4)+.20*ss(.62, .44, z)); pale = fb(P, 2.2, 63, 3)
-        B = BLUE*(.72+.65*pale)[:, None]; B = B*(1-wear[:, None]*.85)+LIME*.72*wear[:, None]*.85
+        wear = ss(.66, .82, fb(P, 7, 61, 4)+.17*ss(.60, .44, z))*.8; pale = fb(P, 2.2, 63, 3)
+        B = BLUE*(.80+.45*pale)[:, None]; B = B*(1-wear[:, None]*.85)+LIME*.72*wear[:, None]*.85
         C[bl] = B[bl]
     foot = ss(1.1, .44, z+.35*(fb(P, 3.5, 71, 3)-.5))*.35
     return C*(1-foot[:, None]*(1-A([.72, .60, .45])))
@@ -115,7 +115,8 @@ def wallface(wall, p0, p1, L0, L1, eave, gable=False, corner=(True, True), zfrom
     rel, MC = brick(P, u2, z2)
     inside = (f > 0) | near
     lip = ss(-.35, 0, f)*.004                      # the plaster swells a little before it breaks
-    dd = np.where(f > 0.02, d-.034+rel, d+lip)
+    dist = f/np.sqrt(g2); deep = ss(-.001, .016, dist+(vn(P, 60, 14)-.5)*.006)
+    dd = d+lip*(1-deep)+deep*(-.028+rel)
     r = .035
     for end, on in ((u2, corner[0]), (L-u2, corner[1])):
         if on: q = np.clip(r-end, 0, r); dd = dd-(r-np.sqrt(r*r-q*q*.96))
@@ -124,7 +125,7 @@ def wallface(wall, p0, p1, L0, L1, eave, gable=False, corner=(True, True), zfrom
     keep = np.ones(len(F), bool)
     for o in ops: keep &= ~((cs > o[1]) & (cs < o[2]) & (cz > o[3]) & (cz < o[4]))
     F = F[keep]
-    bare = (f[F] > .02).sum(1) >= 2
+    bare = dist[F].mean(1) > .004
     C = wallcol(P, wall, s, z, n, tp)
     MC = MC*(1-ss(1.4, .1, tp-z)[:, None]*.2)
     add(f'wall_{wall}__lime', P, F[~bare], C=C, tile=1.6)
@@ -163,7 +164,7 @@ def slab(name, o, a, b, c, na, nb, nc, col, tile=1., rough=.006, rad=.012, seed=
         return
     add(name, P, F, C=C, tile=tile, org=org)
 
-STONE = lin(206, 192, 164); WOOD = lin(205, 178, 148); OLD = lin(178, 150, 122)
+STONE = lin(220, 198, 160); WOOD = lin(170, 138, 106); OLD = lin(136, 108, 84)
 def socle():
     def run(wall, p0, p1, L0, L1):
         p0 = A(p0, float); p1 = A(p1, float); L = np.linalg.norm(p1-p0); t = (p1-p0)/L; n = A([t[1], -t[0]]); sg = (L1-L0)/L
@@ -280,10 +281,10 @@ def leaf(name, w, x0, x1, z0, z1, dep, hinge, nails, ring=False):
     nm = name.replace('__wood', '_nails__bronze')
     ORG[nm] = org
     if nails:
-        rows = np.arange(z0+.14, z1-.08, .195)
-        for fx in (.07, .5*bw-.0, bw-.07, bw+.07, 1.5*bw, 2*bw-.07):
+        rows = np.arange(z0+.14, z1-.08, .215)
+        for fx in (.08, bw-.06, bw+.06, 2*bw-.08):
             for zz in rows:
-                dome(nm, at(x0+fx+R.uniform(-.008, .008), dep-.0015, zz+R.uniform(-.008, .008)), n, .019, .016, BRONZE)
+                dome(nm, at(x0+fx+R.uniform(-.008, .008), dep-.0015, zz+R.uniform(-.008, .008)), n, .015, .012, BRONZE)
     if ring:
         c = at(x1-.17, dep-.012, z0+1.06); dome(nm, c-n*.012, n, .035, .02, BRONZE*.8); torus(nm, c+n*.006+A([0, 0, -.06]), t, (0, 0, 1), .058, .010, BRONZE*.6)
 def openings():
@@ -317,7 +318,7 @@ def openings():
 CLAY = lin(196, 98, 60)
 def claycol(P, k):
     tone = [(1, 1, 1), (1.10, 1.07, 1.0), (.82, .76, .74), (1.16, 1.18, 1.15), (.92, .98, 1.0), (1.0, .90, .84)][k % 6]
-    C = CLAY*A(tone)*(.82+.36*fb(P, 5, 91, 3))[:, None]
+    C = CLAY*A(tone)*R.uniform(.80, 1.18)*(.82+.36*fb(P, 5, 91, 3))[:, None]
     bleach = ss(.46, .70, fb(P, 1.4, 93, 3)); C = C*(1-bleach[:, None]*.35)+lin(214, 160, 122)*bleach[:, None]*.35
     lich = ss(.66, .73, fb(P, 11, 95, 4))*ss(.50, .65, fb(P, 1.9, 96)); return C*(1-lich[:, None]*.5)+lin(150, 140, 112)*lich[:, None]*.5
 def shell(name, M, o, u, v, prof, L, thick, nv, k, chip=.012, taper=0.):
@@ -346,7 +347,7 @@ def prof_pan(wd):
     h = wd/2; x = np.r_[-h, -h+.006, -h+.030, -h+.040, np.linspace(-h+.052, h-.052, 13), h-.040, h-.030, h-.006, h]
     z = np.r_[.030, .038, .036, .006, .0+.004*((x[4:17]/h)**2), .006, .036, .038, .030]
     return np.c_[x, z]
-def prof_cover(wd=.18, ht=.075):
+def prof_cover(wd=.17, ht=.100):
     x = np.linspace(-1, 1, 19); z = ht*(1-np.abs(x))**.8; z = np.where(np.abs(x) < .16, ht*(.86+.06*np.cos(x/.16*1.57)), z)
     return np.c_[x*wd/2, z+.004]
 PITCH = math.atan(SL)
@@ -362,7 +363,7 @@ def roof_part(tag, x0, x1, yc, half, ev, smoke=None):
             for j in range(nrow):                  # laid from the eave up; the upper tile lies on the lower
                 jit = R.uniform(-.006, .006, 3); o = top+x*(x0+pw*(i+.5)+jit[0])+v*(ex*j-.04+jit[1])+n*(.004+abs(jit[2])*.5)
                 tilt = R.uniform(-.012, .012); u = x*math.cos(tilt)+v*math.sin(tilt); vv = v*math.cos(tilt)-x*math.sin(tilt)
-                vv2 = vv+n*.055; vv2 /= np.linalg.norm(vv2); nn = n-vv*.055; nn /= np.linalg.norm(nn)
+                vv2 = vv+n*.075; vv2 /= np.linalg.norm(vv2); nn = n-vv*.075; nn /= np.linalg.norm(nn)
                 shell(f'roof_{tag}_{side}_pans__clay', nn, o, u, vv2, prof_pan(pw-.028), ex+.075, .028, 16, int(R.randint(6)), chip=.012)
         for i in range(ncol+1):
             for j in range(nrow):
@@ -376,19 +377,19 @@ def roof_part(tag, x0, x1, yc, half, ev, smoke=None):
             w = min(R.uniform(.20, .34), x1-.02-xx)
             slab(f'roof_{tag}_boards__wood', top+x*(xx+.003)+v*.02+n*-.062, v*(LS-.07), x*(w-.006), n*.035, 30, 4, 1, OLD*.55*R.uniform(.8, 1.2), rough=.002, rad=.005, uv_grain=True); xx += w
         for xr in np.arange(x0+.28, x1-.15, .50):
-            o = top+x*(xr-.055+R.uniform(-.02, .02))+v*(LS-.72)+n*-.19
-            slab(f'roof_{tag}_rafters__wood', o, v*(.65+R.uniform(-.02, .02)), x*.11, n*.125, 80, 10, 11, OLD*.6*R.uniform(.8, 1.2), rough=.006, rad=.014, seed=int(R.randint(999)), uv_grain=True)
+            o = top+x*(xr-.065+R.uniform(-.02, .02))+v*(LS-.72)+n*-.225
+            slab(f'roof_{tag}_rafters__wood', o, v*(.70+R.uniform(-.02, .02)), x*.13, n*.16, 80, 12, 14, OLD*.6*R.uniform(.8, 1.2), rough=.006, rad=.014, seed=int(R.randint(999)), uv_grain=True)
     nr = int((x1-x0)/.46); rl = (x1-x0)/nr                           # ridge tiles
     for i in range(nr):
         o = A([x0+rl*i-.01, yc, zr+.035+(i % 2)*.004+R.uniform(0, .004)])
-        pr = prof_cover(.30, .095); pr[:, 1] += .004
+        pr = prof_cover(.32, .13); pr[:, 1] += .004
         shell(f'roof_{tag}_ridge__clay', A([0, 0, 1.]), o, A([0, -1., 0]), A([1., 0, 0]), pr, rl+.045, .024, 18, int(R.randint(6)), taper=.07)
     slab(f'roof_{tag}_bed__mud', (x0+.03, yc-.075, zr-.045), (x1-x0-.06, 0, 0), (0, .15, 0), (0, 0, .085), int((x1-x0)/.04), 6, 3, MUD*.9, tile=.6, rough=.012, rad=.03)
     if smoke is not None:
-        v, n = slope_frame(-1, yc, zr); o = A([smoke, yc, zr])+v*.36+n*.16
+        v, n = slope_frame(-1, yc, zr); o = A([smoke, yc, zr])+v*.36+n*.22
         slab('roof_smoke_stone__stone', o+v*.17+A([-.08, 0, -.085]), (.16, 0, 0), v*.10, n*.08, 12, 8, 6, STONE*.6, tile=.7, rough=.014, rad=.03)
         up = v+n*.34; up /= np.linalg.norm(up); nn = n-v*.34; nn /= np.linalg.norm(nn)
-        shell('roof_smoke_tile__clay', nn, o-v*.08, A([.97, 0, 0])+up*.24, up-A([.24, 0, 0]), prof_cover(.22, .085), .52, .024, 22, 2)
+        shell('roof_smoke_tile__clay', nn, o-v*.08, A([.97, 0, 0])+up*.24, up-A([.24, 0, 0]), prof_cover(.30, .11), .60, .028, 22, 2)
 def roof():
     roof_part('main', -.20, W+.16, D/2, D/2, EV, smoke=5.85)
     roof_part('wing', W+.005, WX1+.17, (WY0+WY1)/2, (WY1-WY0)/2, WEV)
@@ -408,7 +409,7 @@ def maps(kind, n):
     a = pnoise(n, 3, 40, s, .9); b = pnoise(n, 40, 300, s+10, .6); c = pnoise(n, 300, n*.45, s+20, .3)
     if kind == 'lime':
         trow = pnoise(n, 5, 30, 31, 1.2); grain = np.maximum(c, 0); pit = ss(2.0, 3.0, pnoise(n, 120, 420, 33, .2)); crack = ss(.05, .0, np.abs(pnoise(n, 6, 60, 35, 1.3)))*ss(.4, 1.4, pnoise(n, 2, 9, 36))
-        h = .0012*trow+.00045*b+.00025*grain-.0018*pit-.0012*crack; col = .88+.035*a+.02*b+.018*c-.16*pit-.18*crack; rough = .9
+        h = .0008*trow+.00018*b+.00008*grain-.0012*pit-.0009*crack; col = .88+.035*a+.02*b+.018*c-.16*pit-.18*crack; rough = .9
     elif kind == 'mud':
         straw = ss(1.6, 2.4, pnoise(n, 60, 250, 41, .2)); h = .002*a+.0012*b+.0005*c+.001*straw; col = .82+.07*a+.06*b+.05*c+.12*straw; rough = .95
     elif kind == 'stone':
@@ -463,19 +464,21 @@ def build_blender(out, glb):
 # ---------------------------------------------------------------- pictures
 VIEWS = {  # camera, target, lens mm, open doors
  'front': ((5.2, -21, 3.2), (5.2, 0, 3.4), 60, False), 'q': ((-8.5, -16.5, 3.4), (4.6, 1.0, 3.2), 57, False), 'back': ((5.2, 26.8, 3.2), (5.2, D, 3.4), 60, False),
- 'roof': ((2.6, -2.6, 7.6), (4.4, 1.2, 6.3), 40, False), 'door': ((2.9, -1.75, 1.75), (1.65, .1, 1.35), 30, False),
- 'plaster': ((-.42, -.38, 1.12), (.12, .02, 1.0), 35, False), 'open': ((1.9, -2.0, 1.96), (2.4, 2.5, 1.35), 24, True)}
+ 'roof': ((2.6, -2.6, 7.6), (4.4, 1.2, 6.3), 40, False), 'door': ((2.55, -2.65, 1.62), (1.76, .1, 1.40), 37, False),
+ 'plaster': ((-.30, -.46, 1.22), (.10, .02, 1.05), 32, False), 'open': ((1.9, -2.0, 1.96), (2.4, 2.5, 1.35), 24, True)}
 def render(out, views):
     import bpy
     from mathutils import Vector as V
     sc = bpy.context.scene
     bpy.ops.mesh.primitive_plane_add(size=120, location=(0, 0, -.003)); f = bpy.context.object; m = bpy.data.materials.new('floor'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.46, .43, .39, 1); b.inputs['Roughness'].default_value = .95; f.data.materials.append(m)
     l = bpy.data.lights.new('s', 'SUN'); l.energy = 3.4; l.angle = .02; l.color = (1, .93, .82); sun = bpy.data.objects.new('s', l); sc.collection.objects.link(sun)
-    w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; g = w.node_tree.nodes['Background']; g.inputs[0].default_value = (.52, .62, .80, 1); g.inputs[1].default_value = .75
+    w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; g = w.node_tree.nodes['Background']; g.inputs[0].default_value = (.68, .68, .70, 1); g.inputs[1].default_value = .72
     r = sc.render; r.engine = 'CYCLES'; sc.cycles.samples = int(os.environ.get('PROPS_RAYS', 48)); sc.cycles.use_denoising = True; sc.view_settings.view_transform = 'Standard'; sc.view_settings.exposure = -.12
     r.resolution_x = 1600; r.resolution_y = 1200; r.image_settings.file_format = 'JPEG'; r.image_settings.quality = 92
     cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; cam.clip_start = .02
     for v in views:
+        if v == 'open':                          # a soft light in the room, for the picture only
+            al = bpy.data.lights.new('room', 'AREA'); al.energy = 30; al.size = 1.2; al.color = (1, .82, .62); ao = bpy.data.objects.new('room', al); sc.collection.objects.link(ao); ao.location = (3.6, 1.6, 2.6)
         p, t, lens, opened = VIEWS[v]; co.location = p; co.rotation_euler = (V(t)-V(p)).to_track_quat('-Z', 'Y').to_euler(); cam.lens = lens
         sun.rotation_euler = (math.radians(50), 0, math.radians(-38) if v != 'back' else math.radians(148))
         if v == 'plaster': sun.rotation_euler = (math.radians(58), 0, math.radians(8))
@@ -484,6 +487,7 @@ def render(out, views):
             if o.name.startswith('door_door_front_leaf'): o.rotation_euler = (0, 0, math.radians(100 if 'leafL' in o.name else -75) if opened else 0)
         r.filepath = f'{out}/{v}.jpg'; bpy.ops.render.render(write_still=True); log('picture', v)
 if __name__ == '__main__':
+    if '--' in sys.argv: sys.argv = sys.argv[:1]+sys.argv[sys.argv.index('--')+1:]
     piece = sys.argv[1]; build()
     if piece == 'dry':
         P = np.vstack([p[0] for v in OB.values() for p in v]); log('box', P.min(0).round(2), P.max(0).round(2), 'bad numbers', int((~np.isfinite(P)).sum()), 'objects', len(OB)); sys.exit(0)
