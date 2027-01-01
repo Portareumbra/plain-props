@@ -1,0 +1,2 @@
+# texture size, picture size, rays. A change here starts the run.
+8192 1600 96

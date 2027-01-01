@@ -1,0 +1,44 @@
+{
+ "licence": "CC0 1.0 (public domain) for every scan; Poly Haven and ambientCG",
+ "files": [
+  {
+   "to": "wood_planks/diff.jpg",
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/wood_planks/wood_planks_diff_4k.jpg",
+   "sha256": "fe10e7c311899ce8024b5f5f782b67fc41560143c4341e314536cd2833d877cd"
+  },
+  {
+   "to": "wood_planks/disp.png",
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/wood_planks/wood_planks_disp_4k.png",
+   "sha256": "3d1bb68fb900896512015c58d4dcdc8affd12fd5580e8c1559b26cb8f889f7dd"
+  },
+  {
+   "to": "rock_boulder_dry/diff.jpg",
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rock_boulder_dry/rock_boulder_dry_diff_4k.jpg",
+   "sha256": "2787cfdf899ea12442e67e337e32712d6e25f4a0763ab3df63fd9306a02e156f"
+  },
+  {
+   "to": "rock_boulder_dry/disp.png",
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/rock_boulder_dry/rock_boulder_dry_disp_4k.png",
+   "sha256": "f257d488e80d87d22e4e78b8dc3b9d003094a38f1dbc158eaa8c4285b8986c77"
+  },
+  {
+   "to": "rusty_metal_02/diff.jpg",
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_metal_02/rusty_metal_02_diff_2k.jpg",
+   "sha256": "4c887dd400ed8a5964377c65e20654262307d6888443eae85feb80cc6e72287a"
+  },
+  {
+   "to": "rusty_metal_02/disp.png",
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/rusty_metal_02/rusty_metal_02_disp_2k.png",
+   "sha256": "a0f551c9b91471d158e15edf16c8ffbfe96f51898fd51af81d538963274fd9de"
+  },
+  {
+   "to": "TreeEnd002/x.zip",
+   "url": "https://ambientcg.com/get?file=TreeEnd002_2K-JPG.zip",
+   "sha256": "fdaa58ccbb246f5a2af68bb03462c828969e8ac9e1adc648b941dd4a3bb8e888",
+   "unpack": [
+    "TreeEnd002_2K-JPG_Color.jpg",
+    "TreeEnd002_2K-JPG_Opacity.jpg"
+   ]
+  }
+ ]
+}
