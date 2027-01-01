@@ -51,40 +51,50 @@ def lines(br, step):
     return A(out+[br[-1]])
 
 # ---------------------------------------------------------------- walls
-LIME = lin(237, 225, 201); BLUE = lin(38, 98, 152); MUD = lin(184, 146, 100); SOOT = lin(120, 105, 85)
+LIME = lin(227, 218, 205); BLUE = lin(32, 84, 136); MUD = lin(184, 146, 100); SOOT = lin(120, 105, 85)
 # mud brick shows: (wall, centre along, centre z, half along, half z)
 BARE = [('f', .02, 3.0, .16, 2.9), ('f', .0, 5.3, .34, .5), ('f', 7.08, 3.15, .42, .55), ('f', .65, .88, .22, .10), ('l', 5.78, 5.5, .26, .7), ('l', .02, 2.9, .13, 2.8), ('l', 5.78, 3.0, .16, 2.9),
         ('b', 7.05, 2.9, .40, .75), ('b', 6.55, 2.6, .55, .28), ('b', .04, 3.4, .14, 2.4), ('b', 2.75, .88, .18, .09), ('wf', 10.43, 1.1, .12, .35)]
 def bare_f(wall, s, z, P):
     f = np.full(len(s), -1.)
     for w, cs, cz, hs, hz in BARE:
-        if w == wall: f = np.maximum(f, 1-np.sqrt(((s-cs)/hs)**2+((z-cz)/hz)**2) + (fb(P, 4.2, 31, 3)-.5)*1.15+(vn(P, 38, 32)-.5)*.16)
+        if w == wall: f = np.maximum(f, 1-np.sqrt(((s-cs)/hs)**2+((z-cz)/hz)**2) + (fb(P, 4.2, 31, 3)-.5)*1.15+(vn(P, 38, 32)-.5)*.16+(vn(P, 17, 33)-.5)*.26+(vn(P, 85, 34)-.5)*.09)
     return f
 def wallcol(P, wall, s, z, n, top):
     C = np.tile(LIME, (len(P), 1))*(.955+.075*fb(P, 1.3, 2, 4))[:, None]
-    C = C*(1-(ss(.56, .80, fb(P, 2.7, 9, 3))*.09)[:, None]*(1-A([.95, .90, .80])))
+    C = C*(1-(ss(.52, .78, fb(P, 2.7, 9, 3))*.55)[:, None]*(1-A([.88, .85, .80])))
+    C = C*(1-ss(.48, .70, fb(P, .85, 19, 4))[:, None]*(1-A([.87, .855, .835])))       # large soft stains
+    C = C*(1+(ss(.56, .74, fb(P, 1.6, 23, 3))*.05)[:, None])
+    C = C*(1-crack(P)[:, None]*(1-A([.66, .63, .58])))
     Q = P*A([1, 1, .07]); eave = ss(1.5, .05, top-z); st = ss(.50, .72, fb(Q, 9, 41, 3))*eave*.42       # rain streaks below the eaves
     for w, a, b, z0, z1, k in OPEN:                                                                        # and below the sills
         if w == wall and k.startswith('win'):
             under = ss(z0-1.2, z0-.06, z)*(z < z0-.05); ends = np.exp(-((s-a+.01)/.05)**2)+np.exp(-((s-b-.01)/.05)**2)+.25*ss(a-.05, a+.1, s)*ss(b+.05, b-.1, s)
             st = st+under*ends*.38*(.5+fb(Q, 14, 51, 2))
     C = C*(1-np.clip(st, 0, .6)[:, None]*(1-SOOT/LIME*.9))
-    edge = BAND+(vn(P, 6, 5)-.5)*.012
-    mix_ = ss(.009, -.009, z-edge)[:, None]
-    bl = z < edge+.01
+    # the painted band: a brushed, wandering upper edge, thin places where the plaster comes through
+    H = P*A([.16, .16, 1])                       # noise drawn out along the stroke
+    edge = BAND+(fb(P, 2.6, 5, 3)-.5)*.055+(vn(H, 70, 6)-.5)*.030
+    mix_ = ss(.012, -.012, z-edge)*(1-.6*ss(.035, 0, edge-z)*ss(.35, .70, vn(H, 120, 7)))
+    bl = z < edge+.013
     if bl.any():
-        wear = ss(.70, .84, fb(P, 11, 61, 4)+.17*ss(.60, .44, z))*.35; pale = fb(P, 2.2, 63, 3)
-        B = BLUE*(.86+.30*pale)[:, None]; B = B*(1-wear[:, None]*.85)+LIME*.72*wear[:, None]*.85
-        C[bl] = C[bl]*(1-mix_[bl])+B[bl]*mix_[bl]
-    foot = ss(1.1, .44, z+.35*(fb(P, 3.5, 71, 3)-.5))*.35
-    return C*(1-foot[:, None]*(1-A([.72, .60, .45])))
+        thin = ss(.52, .74, fb(P*A([.6, .6, 1.5]), 5.0, 61, 4))*.62+ss(.55, .80, fb(H, 38, 62, 3))*.28+ss(.60, .40, z+(fb(P, 7, 64)-.5)*.2)*ss(.45, .7, fb(P, 13, 65, 3))*.5
+        B = BLUE*(.70+.62*fb(P, 2.2, 63, 3))[:, None]*(.88+.24*vn(H, 45, 66))[:, None]
+        a = (mix_*(1-np.clip(thin, 0, .8)))[bl][:, None]
+        C[bl] = C[bl]*(1-a)+B[bl]*a
+    foot = ss(1.25, .42, z+.5*(fb(P, 3.0, 71, 3)-.5))*(.55+.4*fb(P, 9, 72, 3))
+    return C*(1-foot[:, None]*(1-A([.66, .61, .54])))
+def crack(P):
+    """0..1, thin wandering lines in a few places"""
+    Q = P+np.c_[fb(P, 7, 25), fb(P, 7, 26), fb(P, 7, 27)]*.16
+    return ss(.007, .001, np.abs(fb(Q*A([1.6, 1.6, .8]), .9, 28, 2)-.5))*ss(.52, .66, fb(P, 1.15, 29, 2))
 def brick(P, s, z):
     """mud bricks: relief (m) and colour"""
     row = np.floor(z/.095).astype(np.int64); sh = hsh(row, row*0, row*0, 3)*.4; col = np.floor((s+sh)/.38).astype(np.int64)
     fz = z/.095-row; fs = (s+sh)/.38-col; w = (vn(P, 22, 8)-.5)*.10
     joint = np.maximum(ss(.16, .04, np.minimum(fz, 1-fz)+w), ss(.035, .008, np.minimum(fs, 1-fs)+w*.3)); k = hsh(row, col, row*0, 9)
-    rel = -joint*.011+(k-.5)*.008+(fb(P, 30, 81, 3)-.5)*.007
-    C = MUD*(.72+.5*k)[:, None]*(.85+.3*fb(P, 12, 82, 3))[:, None]; C = C*(1-joint[:, None]*.45)+lin(196, 172, 134)*joint[:, None]*.45
+    rel = -joint*.018+(k-.5)*.008+(fb(P, 30, 81, 3)-.5)*.007
+    C = MUD*(.72+.5*k)[:, None]*(.85+.3*fb(P, 12, 82, 3))[:, None]; C = C*(1-joint[:, None]*.65)+lin(206, 188, 156)*joint[:, None]*.65
     return rel, C
 def zrows(extra, top):
     br = [0, SOC, BAND, top]+[v for v in extra if 0 < v < top]
@@ -109,13 +119,16 @@ def wallface(wall, p0, p1, L0, L1, eave, gable=False, corner=(True, True), zfrom
     def ev(u, z, s, tp):
         """plaster surface, brick surface, their colours, and f (>0: the lime is gone) at the points (u, z)"""
         P = pos(u, z, u*0); f = bare_f(wall, s, z, P)
-        d = (fb(P, 1.1, 11, 3)-.5)*.022+(fb(P, 7, 12, 3)-.5)*.007+(vn(P, 45, 13)-.5)*.0016
+        d = (fb(P, 1.1, 11, 3)-.5)*.022+(fb(P, 7, 12, 3)-.5)*.007+(vn(P, 45, 13)-.5)*.0016-crack(P)*.0022
         rel, MC = brick(P, u, z); r = .035
         cut = u*0
         for end, on in ((u, corner[0]), (L-u, corner[1])):
             if on: q = np.clip(r-end, 0, r); cut = cut+(r-np.sqrt(r*r-q*q*.96))
         lip = ss(-.35, 0, f)*.004                  # the plaster swells a little before it breaks
-        return pos(u, z, d+lip-cut), pos(u, z, d-.022+rel-cut), wallcol(P, wall, s, z, n, tp), MC*(1-ss(1.4, .1, tp-z)[:, None]*.2), f
+        deep = ss(.17, .24, f+(vn(P, 11, 35)-.5)*.55+(vn(P, 47, 36)-.5)*.14)[:, None]     # 0 the old under coat, 1 the bare brick
+        coat = LIME*A([.80, .72, .60])*(.72+.5*fb(P, 60, 37, 3))[:, None]
+        dm = d-cut+(-.016+(fb(P, 55, 38, 3)-.5)*.007)*(1-deep[:, 0])+(-.034+rel)*deep[:, 0]
+        return pos(u, z, d+lip-cut), pos(u, z, dm), wallcol(P, wall, s, z, n, tp), (coat*(1-deep)+MC*deep)*(1-ss(1.4, .1, tp-z)[:, None]*.2), f
     PL, PM, C, MC, f = ev(u, z, s, tp)
     F = quads(nu, nv); cu = u[F].mean(1); cz = z[F].mean(1); cs = L0+cu*sg
     keep = np.ones(len(F), bool)
@@ -150,7 +163,36 @@ def wallface(wall, p0, p1, L0, L1, eave, gable=False, corner=(True, True), zfrom
         add(f'wall_{wall}_edge__lime', PL2, lime, C=C2, tile=1.6)
         add(f'wall_{wall}_edgebrick__mud', PM2, mud, C=MC2, tile=.6)
         tri = [t for a, b in rim for t in ((b, a, a+N), (b, a+N, b+N))]
-        add(f'wall_{wall}_rim__lime', np.vstack([PL2, PM2]), tri, C=np.vstack([C2*.93, C2*A([.80, .74, .66])]), tile=.3)
+        add(f'wall_{wall}_rim__lime', np.vstack([PL2, PM2]), tri, C=np.vstack([C2*.95, C2*A([.74, .68, .60])]), tile=.3)
+    crumbs(wall, s, z, f, n, t, pos, ev, u, tp)
+def crumbs(wall, s, z, f, n, t, pos, ev, u, tp):
+    """small flakes of lime along the broken edge and straw in the mud"""
+    rs = np.random.RandomState(sum(map(ord, wall))+41); nn = np.r_[n, 0.]; tt = np.r_[t, 0.]; up = A([0, 0, 1.])
+    for kind, mask, count in (('flake', (f > -.07) & (f < .16), .055), ('straw', f > .30, .20)):
+        idx = np.nonzero(mask & (z > SOC+.03) & (z < tp-.03))[0]
+        if not len(idx): continue
+        idx = rs.choice(idx, int(len(idx)*count), replace=False)
+        PL, PM, CL, CM, _ = ev(u[idx], z[idx], s[idx], tp[idx]); V = []; F = []; C = []; base = 0
+        for i in range(len(idx)):
+            ang = rs.uniform(0, math.pi); a = tt*math.cos(ang)+up*math.sin(ang); b = up*math.cos(ang)-tt*math.sin(ang)
+            if kind == 'flake':
+                on = f[idx[i]] < 0; k = 6; r = rs.uniform(.006, .022)*(1 if rs.rand() > .12 else 1.8); th = rs.uniform(.003, .007)
+                c = (PL[i]+nn*.0012) if on else PM[i]+nn*th*.6; col = (CL[i]*rs.uniform(.86, 1.02))
+                ring = [c+a*math.cos(q)*r*rs.uniform(.5, 1.25)+b*math.sin(q)*r*rs.uniform(.4, .9) for q in np.arange(k)*2*math.pi/k]
+                top = [p+nn*th+(nn*rs.uniform(0, .004)) for p in ring]
+            else:
+                k = 4; L = rs.uniform(.012, .038); w = rs.uniform(.0008, .0018); c = PM[i]+nn*.0012
+                ring = [c-a*L-b*w, c+a*L-b*w, c+a*L+b*w, c-a*L+b*w]
+                top = [p+nn*.0018+a*rs.uniform(-.004, .004) for p in ring]; col = lin(222, 190, 120)*rs.uniform(.6, 1.1)
+            V += ring+top; C += [col]*(2*k)
+            for e in range(k): F.append((base+e, base+(e+1) % k, base+k+(e+1) % k, base+k+e))
+            for e in range(1, k-1, 2): F.append((base+k, base+k+e, base+k+e+1, base+k+min(e+2, k-1)))
+            base += 2*k
+        if not V: continue
+        V = A(V); F = A(F)
+        m = V[F]; nr = np.cross(m[:, 1]-m[:, 0], m[:, 2]-m[:, 0]); mid = V.reshape(len(idx), -1, 3).mean(1)[F[:, 0]//(2*k)]
+        flip = (nr*(m.mean(1)-mid)).sum(1) < 0; F[flip] = F[flip, ::-1]
+        add(f'wall_{wall}_{kind}__{"lime" if kind == "flake" else "mud"}', V, F, C=A(C), tile=.3)
 def slab(name, o, a, b, c, na, nb, nc, col, tile=1., rough=.006, rad=.012, seed=1, uv_grain=False, org=None, tint=None, wear=None):
     """a rounded, uneven block: corner o, edge vectors a b c, grid counts; returns nothing"""
     o = A(o, float); E = [A(a, float), A(b, float), A(c, float)]; N = [na, nb, nc]; L = [np.linalg.norm(e) for e in E]; e3 = [E[i]/L[i] for i in range(3)]
@@ -192,22 +234,31 @@ def socle():
         p0 = A(p0, float); p1 = A(p1, float); L = np.linalg.norm(p1-p0); t = (p1-p0)/L; n = A([t[1], -t[0]]); sg = (L1-L0)/L
         cut = [((o[1]-L0)/sg, (o[2]-L0)/sg) for o in OPEN if o[0] == wall and o[3] < SOC]
         cut = [(min(c)-.02, max(c)+.02) for c in cut]
-        z = 0.
-        for k, h in enumerate((.17, .14, .13)):
-            u = -.035+R.rand()*.05
-            while u < L+.02:
-                w = min(R.uniform(.16, .46), L+.035-u)
-                for a, b in cut:
-                    if u < a < u+w: w = a-u
-                    if a <= u < b: u = b
-                w = min(w, L+.035-u)
-                if w > .05:
-                    pr = R.uniform(.022, .048); hh = h-R.uniform(.006, .02)
-                    o = np.r_[p0+t*(u+.006)+n*(pr-.14), z+.004]
-                    slab(f'socle_{wall}__stone', o, np.r_[t*(w-.012), R.uniform(-.006, .006)], (0, 0, hh), np.r_[-n*.14, 0][::1]*-1 if False else np.r_[n*.14, 0], max(3, int(w/.016)), int(hh/.014), 5,
-                         STONE*R.uniform(.72, 1.12)*A([1, R.uniform(.96, 1.02), R.uniform(.9, 1.03)]), tile=.7, rough=.011, rad=.022, seed=int(R.randint(999)))
-                u += max(w, .02)
-            z += h
+        def stone(u, w, z, h):
+            for a, b in cut:
+                if u < b and u+w > a:
+                    if u < a: w = a-u
+                    else: w -= b-u; u = b
+            if w < .045 or h < .035: return
+            pr = R.uniform(.018, .055); gap = R.uniform(.007, .016); tip = R.uniform(-.016, .016); hh = h-gap
+            o = np.r_[p0+t*(u+gap/2)+n*(pr-.14), z+.004+max(0, -tip)]; sd = int(R.randint(999))
+            def bend(P, N, o=o, hh=hh, sd=sd):       # corners knocked about, edges not straight
+                q = np.c_[P @ np.r_[t, 0], P[:, 2]]; k = (fb(P, 9, sd, 2)-.5)*.034; m = (fb(P, 9, sd+5, 2)-.5)*.030
+                return P+np.c_[t[0]*k, t[1]*k, m*ss(.015, .06, P[:, 2])]
+            slab(f'socle_{wall}__stone', o, np.r_[t*(w-gap), tip], (0, 0, hh-abs(tip)*.5), np.r_[n*.14, 0], max(3, int(w/.014)), max(3, int(hh/.012)), 5,
+                 STONE*R.uniform(.66, 1.16)*A([1, R.uniform(.96, 1.02), R.uniform(.9, 1.05)]), tile=.7, rough=.013, rad=min(.028, hh*.35), seed=sd, wear=bend)
+        u = -.035+R.rand()*.03
+        while u < L+.03:
+            w = min(R.uniform(.17, .52), L+.035-u)
+            rows = R.choice([1, 2, 3, 4], p=[.10, .38, .38, .14]); hs = R.uniform(.5, 1.5, rows); hs *= SOC/hs.sum(); z = 0.
+            for h in hs:
+                x = 0.
+                while x < w-.02:
+                    ww = w-x if w-x < .20 else min(w-x, R.uniform(.07, .30))
+                    if w-x-ww < .06: ww = w-x
+                    stone(u+x, ww, z, h); x += ww
+                z += h
+            u += max(w, .05)
         # mortar behind the joints
         for a, b in zip([0]+[c[1] for c in cut], [c[0] for c in cut]+[L]):
             o = np.r_[p0+t*a+n*-.10, 0]; slab(f'socle_{wall}_mortar__lime', o, np.r_[t*(b-a), 0], (0, 0, SOC-.015), np.r_[n*.105, 0], int((b-a)/.05), 10, 3, lin(196, 180, 148), tile=1.6, rough=.004, rad=.01)
@@ -373,27 +424,31 @@ def prof_pan(wd):
 def prof_cover(wd=.17, ht=.100):
     x = np.linspace(-1, 1, 19); z = ht*(1-np.abs(x))**.8; z = np.where(np.abs(x) < .16, ht*(.86+.06*np.cos(x/.16*1.57)), z)
     return np.c_[x*wd/2, z+.004]
+def prof_arc(wd, ht, up=1):
+    """half round: up=1 a cover, up=-1 a channel"""
+    a = np.linspace(math.pi, 0, 19); z = np.sin(a)**.85*ht
+    return np.c_[np.cos(a)*wd/2, z+.004 if up > 0 else ht-z+.002]
 PITCH = math.atan(SL)
 def slope_frame(sd, y_ridge, z_ridge):
     """sd=-1 front slope, +1 back: down-slope vector and normal"""
     v = A([0, sd*math.cos(PITCH), -math.sin(PITCH)]); n = A([0, sd*math.sin(PITCH), math.cos(PITCH)]); return v, n
 def roof_part(tag, x0, x1, yc, half, ev, smoke=None):
-    zr = ev+SL*half+.10; ov = .34; LS = (half+ov)/math.cos(PITCH); ncol = int(round((x1-x0)/.47)); pw = (x1-x0)/ncol; nrow = int(round(LS/.47)); ex = LS/nrow; x = A([1., 0, 0])
+    zr = ev+SL*half+.10; ov = .34; LS = (half+ov)/math.cos(PITCH); ncol = int(round((x1-x0)/.257)); pw = (x1-x0)/ncol; nrow = int(round(LS/.39)); ex = LS/nrow; x = A([1., 0, 0])
     for sd in (-1, 1):
         v, n = slope_frame(sd, yc, zr); top = A([0, yc, zr])
         side = 'front' if sd < 0 else 'back'
         for i in range(ncol):
             for j in range(nrow):                  # laid from the eave up; the upper tile lies on the lower
-                jit = R.uniform(-.006, .006, 3); o = top+x*(x0+pw*(i+.5)+jit[0])+v*(ex*j-.04+jit[1])+n*(.004+abs(jit[2])*.5)
-                tilt = R.uniform(-.012, .012); u = x*math.cos(tilt)+v*math.sin(tilt); vv = v*math.cos(tilt)-x*math.sin(tilt)
-                vv2 = vv+n*.075; vv2 /= np.linalg.norm(vv2); nn = n-vv*.075; nn /= np.linalg.norm(nn)
-                shell(f'roof_{tag}_{side}_pans__clay', nn, o, u, vv2, prof_pan(pw-.028), ex+.075, .028, 16, int(R.randint(6)), chip=.012)
+                jit = R.uniform(-.005, .005, 3); o = top+x*(x0+pw*(i+.5)+jit[0])+v*(ex*j-.04+jit[1]*2)+n*(.002+abs(jit[2])*.5)
+                tilt = R.uniform(-.018, .018); u = x*math.cos(tilt)+v*math.sin(tilt); vv = v*math.cos(tilt)-x*math.sin(tilt)
+                vv2 = vv+n*.07; vv2 /= np.linalg.norm(vv2); nn = n-vv*.07; nn /= np.linalg.norm(nn)
+                shell(f'roof_{tag}_{side}_pans__clay', nn, o, u, vv2, prof_arc(pw*.80, .042, -1), ex+.07, .020, 14, int(R.randint(6)), chip=.007)
         for i in range(ncol+1):
             for j in range(nrow):
-                jit = R.uniform(-.007, .007, 3); o = top+x*(x0+pw*i+jit[0])+v*(ex*j-.035+jit[1]*2)+n*(.040+abs(jit[2])*.5)
-                tilt = R.uniform(-.016, .016); u = x*math.cos(tilt)+v*math.sin(tilt); vv = v*math.cos(tilt)-x*math.sin(tilt)
-                vv2 = vv+n*.05; vv2 /= np.linalg.norm(vv2); nn = n-vv*.05; nn /= np.linalg.norm(nn)
-                shell(f'roof_{tag}_{side}_covers__clay', nn, o, u, vv2, prof_cover(), ex+.06, .020, 16, int(R.randint(6)), chip=.010, taper=-.06)
+                jit = R.uniform(-.009, .009, 3); o = top+x*(x0+pw*i+jit[0])+v*(ex*j-.035+jit[1]*2.5)+n*(.034+abs(jit[2]))
+                tilt = R.uniform(-.035, .035); u = x*math.cos(tilt)+v*math.sin(tilt); vv = v*math.cos(tilt)-x*math.sin(tilt)
+                vv2 = vv+n*.065; vv2 /= np.linalg.norm(vv2); nn = n-vv*.065; nn /= np.linalg.norm(nn)
+                shell(f'roof_{tag}_{side}_covers__clay', nn, o, u, vv2, prof_arc(R.uniform(.152, .168), R.uniform(.076, .088)), ex+.065, .017, 14, int(R.randint(6)), chip=.008, taper=-.14)
         # boards under the tiles, rafter ends, the board along the eave
         xx = x0+.02
         while xx < x1-.03:
@@ -491,7 +546,8 @@ def build_blender(out, glb):
 VIEWS = {  # camera, target, lens mm, open doors
  'front': ((5.2, -21, 3.2), (5.2, 0, 3.4), 60, False), 'q': ((-8.5, -16.5, 3.4), (4.6, 1.0, 3.2), 57, False), 'back': ((5.2, 26.8, 3.2), (5.2, D, 3.4), 60, False),
  'roof': ((2.6, -2.6, 7.6), (4.4, 1.2, 6.3), 40, False), 'door': ((2.55, -2.65, 1.62), (1.76, .1, 1.40), 33, False),
- 'plaster': ((-.30, -.46, 1.22), (.10, .02, 1.05), 32, False), 'open': ((1.9, -2.0, 1.96), (2.4, 2.5, 1.35), 24, True)}
+ 'plaster': ((-.30, -.46, 1.22), (.10, .02, 1.05), 32, False),
+ 'mid': ((-1.1, -4.9, 1.75), (1.7, 0, 1.55), 35, False), 'eave': ((1.55, -.92, 5.70), (2.05, -.30, 5.90), 32, False), 'band': ((3.05, -.60, .82), (3.35, 0, .55), 32, False), 'open': ((1.9, -2.0, 1.96), (2.4, 2.5, 1.35), 24, True)}
 def render(out, views):
     import bpy
     from mathutils import Vector as V
