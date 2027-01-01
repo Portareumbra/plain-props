@@ -176,7 +176,7 @@ def surface(p, n, inner, maps):
         if not i: continue
         q = p[i]; zz = z[i]; t = (top-zz)/L; tc = np.clip(t, 0, 1); rr = np.hypot(q[:, 0], q[:, 1])
         x = adiff(th[i], ct+drift*tc*tc+.07*np.sin(tc*5+ph)*tc+.06*noise(q, 55, 130+m))*rr
-        wz = w*np.clip(1.15-.22*tc+.55*noise(q, 75, 150+m)+.25*noise(q, 210, 160+m)+.45*ss(t, .8, .97), .45, 1.6)
+        wz = w*np.clip(1.85-1.05*ss(tc, 0, .5)+.55*noise(q, 75, 150+m)+.25*noise(q, 210, 160+m)+.45*ss(t, .8, .97), .5, 2.3)
         run = (t > -.05) & (t < .975)
         prof_ = np.sqrt(np.clip(1-(x/wz)**2, 0, 1))*run*(1-ss(t, .93, .975))   # a rounded ridge
         by = (t-.965)*L; bead = np.sqrt(np.clip(1-(x/(w*1.25))**2-(by/np.where(by > 0, w*1.0, w*3.0))**2, 0, 1))
@@ -222,7 +222,7 @@ def surface(p, n, inner, maps):
     gr = np.clip(-ring*2, 0, 1); mix((.17, .12, .08), gr*G['age']*.27*np.clip(.6+noise(p, 25, 46), 0, 1))
     halo = ss(noise(p, 14, 47)+.3*noise(p, 50, 48), .15, .8)*ss(z, H*.84, H*.95)*ss(G['oil'], .2, 1)*out
     mix(col*np.array([.62, .52, .40], F), halo*.45)
-    mix((.060, .026, .008), np.clip(film_*1.5, 0, .9)); mix((.115, .052, .016), oil*.80); mix((.040, .021, .009), ss(relief, .30, .75)*oil*np.clip(.8+.4*noise(p, 90, 140)+drop, 0, .95)); rough = rough-oil*(.40+.10*noise(p, 60, 145))-film_*.30-halo*.12; h += relief*.0008+film_*.00012*noise(p, 400, 141)
+    mix((.060, .026, .008), np.clip(film_*1.5, 0, .9)); mix((.17, .075, .022), oil*.76); mix((.052, .027, .011), ss(relief, .42, .85)*oil*np.clip(.8+.4*noise(p, 90, 140)+drop, 0, .95)); rough = rough-oil*(.40+.10*noise(p, 60, 145))-film_*.30-halo*.12; h += relief*.0008+film_*.00012*noise(p, 400, 141)
     mix(col*1.10+np.array([.07, .06, .045], F), rope*np.clip(.30+.6*fib, 0, .6)); rough = rough-rope*.16; h += rope*fib*.00030
     # pitch round the mouth
     pitch = ss(z+.006*noise(p, 60, 49)+.012*np.clip(noise(p, 22, 50), 0, 1), H-.019, H-.015) if G['seal'] < 2 else ss(z+.02*noise(p, 45, 49)-.012, H-.012, H-.008)*.8
