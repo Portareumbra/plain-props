@@ -1,25 +1,6 @@
 {"first": [
-  {"n": "quick", "figure": "brass-robot", "stage": "quick", "glb": 1}
+  {"figure": "brass-robot", "stage": "quick", "glb": 1, "n": "again-a"}
 ],
 "then": [
-  {"n": "careful", "figure": "brass-robot", "stage": "careful", "glb": 1},
-  {"n": "turned", "figure": "brass-robot", "stage": "quick", "spin": "--straight --no-eyes --plates"},
-  {"n": "ordered", "figure": "brass-robot", "stage": "quick", "spin": "--straight --unturned --no-eyes --plates --ordered"},
-  {"n": "square", "figure": "brass-robot", "stage": "quick", "spin": "--straight --square --no-eyes --plates"},
-  {"n": "level", "figure": "brass-robot", "stage": "quick", "spin": "--straight --unturned --no-eyes --plates --level"},
-  {"n": "same-01", "figure": "brass-robot", "stage": "quick"},
-  {"n": "same-02", "figure": "brass-robot", "stage": "quick"},
-  {"n": "same-03", "figure": "brass-robot", "stage": "quick"},
-  {"n": "same-04", "figure": "brass-robot", "stage": "quick"},
-  {"n": "same-05", "figure": "brass-robot", "stage": "quick"},
-  {"n": "same-06", "figure": "brass-robot", "stage": "quick"},
-  {"n": "same-07", "figure": "brass-robot", "stage": "quick"},
-  {"n": "same-08", "figure": "brass-robot", "stage": "quick"},
-  {"n": "same-09", "figure": "brass-robot", "stage": "quick"},
-  {"n": "same-10", "figure": "brass-robot", "stage": "quick"},
-  {"n": "same-11", "figure": "brass-robot", "stage": "quick"},
-  {"n": "same-12", "figure": "brass-robot", "stage": "quick"},
-  {"n": "same-13", "figure": "brass-robot", "stage": "quick"},
-  {"n": "same-14", "figure": "brass-robot", "stage": "quick"},
-  {"n": "same-15", "figure": "brass-robot", "stage": "quick"}
+  {"figure": "brass-robot", "stage": "quick", "glb": 1, "n": "again-b", "spin": "--straight --square --no-eyes --plates"}
 ]}
