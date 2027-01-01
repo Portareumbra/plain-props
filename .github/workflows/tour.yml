@@ -1,0 +1,116 @@
+# One piece, many tries: tour/run.txt names the versions; one machine builds and draws each, one last job makes the contact sheet. Never runs for pull requests.
+# The token may only read, except in the job sheet: it writes the branch `tour-results`, one single commit.
+name: tour
+on:
+  push:
+    branches: [main]
+    paths: ['tour/run.txt']
+permissions: {contents: read}
+concurrency: {group: tour, cancel-in-progress: false}
+env: {PROPS_VENV: /tmp/pv, UV_PYTHON_INSTALL_DIR: /tmp/pv-python}
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs: {round: "${{ steps.p.outputs.round }}", win: "${{ steps.p.outputs.win }}", matrix: "${{ steps.p.outputs.matrix }}"}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - run: python3 tools/check.py
+      - id: p
+        run: |
+          python3 -c "
+          import json; r=json.load(open('tour/run.txt')); n=[int(v['n']) for v in r['versions']]; f=r['round']=='final'
+          print('round='+('final' if f else 'try')); print('win=%d' % n[0]); print('matrix='+json.dumps((n[1:] if f else n) or [0]))" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: {path: /tmp/scans, key: "scans-tour-${{ hashFiles('tour/sources.json') }}"}
+      - run: python3 tools/scans.py /tmp/scans tour/sources.json
+  version:
+    needs: plan
+    if: needs.plan.outputs.matrix != '[0]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: {n: "${{ fromJSON(needs.plan.outputs.matrix) }}"}
+    steps:
+      - run: date +%s > /tmp/start
+      - &co
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - &blender
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: {path: '/tmp/pv*', key: "blender-${{ runner.os }}-${{ hashFiles('setup/**') }}"}
+      - &scans
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: {path: /tmp/scans, key: "scans-tour-${{ hashFiles('tour/sources.json') }}"}
+      - &setup
+        run: python3 tools/scans.py /tmp/scans tour/sources.json && bash setup/install.sh && python3 -m venv /tmp/np && /tmp/np/bin/pip install -q numpy==2.4.6 pillow
+      - env: {N: '${{ matrix.n }}', KIND: '${{ needs.plan.outputs.round }}'}
+        run: |
+          views=whole,near; [ "$KIND" != final ] || { views=whole,near; export GLB=1; }
+          bash tour/job.sh build "$N" $views
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: 'p-v${{ matrix.n }}', path: /tmp/up, retention-days: 1, compression-level: 0}
+  winner:
+    needs: plan
+    if: needs.plan.outputs.round == 'final'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - run: date +%s > /tmp/start
+      - *co
+      - *blender
+      - *scans
+      - *setup
+      - env: {N: '${{ needs.plan.outputs.win }}'}
+        run: |
+          GLB=1 bash tour/job.sh build "$N" whole
+          mkdir /tmp/model; cp -r /tmp/out/piece.glb /tmp/out/mesh.npz /tmp/out/genes.json /tmp/model/
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: 'p-v${{ needs.plan.outputs.win }}', path: /tmp/up, retention-days: 1, compression-level: 0}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: model, path: /tmp/model, retention-days: 1, compression-level: 0}
+  shot:
+    needs: [plan, winner]
+    if: needs.plan.outputs.round == 'final'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix: {view: [whole, near, turned, back, mouth, handle, stamp, foot, belly]}
+    steps:
+      - run: date +%s > /tmp/start
+      - *co
+      - *blender
+      - *scans
+      - *setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {name: model, path: /tmp/out}
+      - env: {N: '${{ needs.plan.outputs.win }}', VIEW: '${{ matrix.view }}'}
+        run: GLB=1 bash tour/job.sh shot "$N" "$VIEW"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: 'p-shot-${{ matrix.view }}', path: /tmp/up, retention-days: 1, compression-level: 0}
+  sheet:
+    needs: [plan, version, winner, shot]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: {contents: write}
+    steps:
+      - *co
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {pattern: 'p-*', path: /tmp/res}
+      - run: python3 -m venv /tmp/np && /tmp/np/bin/pip install -q pillow && /tmp/np/bin/python tour/sheet.py /tmp/res /tmp/pub && echo "$GITHUB_SHA" > /tmp/pub/sha.txt
+      - name: The branch `tour-results`, one fresh commit
+        if: github.ref == 'refs/heads/main'
+        env: {GH_TOKEN: '${{ github.token }}', RUN: '${{ github.run_id }}'}
+        run: |
+          set -eu; cd /tmp/pub; export GIT_DIR="$(mktemp -d)" GIT_WORK_TREE=/tmp/pub
+          git init -q; git config user.name plain-props; git config user.email 0+plain-props@users.noreply.github.com
+          git add -A; git commit -q -m "Tries of run $RUN"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"; echo "::add-mask::$auth"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" push -q --force "https://github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/tour-results

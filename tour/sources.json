@@ -1,0 +1,24 @@
+{
+ "licence": "CC0 1.0 (public domain) for every scan; Poly Haven and ambientCG",
+ "files": [
+  {
+   "to": "Clay005/x.zip",
+   "url": "https://ambientcg.com/get?file=Clay005_2K-JPG.zip",
+   "sha256": "722355473b7ab1fe6e0182c6061c79c5ecf2c246a3c8510d9bafa6567e674e0e",
+   "unpack": [
+    "Clay005_2K-JPG_Color.jpg",
+    "Clay005_2K-JPG_Displacement.jpg"
+   ]
+  },
+  {
+   "to": "rock_boulder_dry/diff.jpg",
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rock_boulder_dry/rock_boulder_dry_diff_4k.jpg",
+   "sha256": "2787cfdf899ea12442e67e337e32712d6e25f4a0763ab3df63fd9306a02e156f"
+  },
+  {
+   "to": "rock_boulder_dry/disp.png",
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/rock_boulder_dry/rock_boulder_dry_disp_4k.png",
+   "sha256": "f257d488e80d87d22e4e78b8dc3b9d003094a38f1dbc158eaa8c4285b8986c77"
+  }
+ ]
+}
