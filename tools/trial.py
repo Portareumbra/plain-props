@@ -4,6 +4,7 @@ import sys, os, math, json, subprocess, runpy
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if sys.argv[1].startswith('bread_'): sys.exit(subprocess.call(['bash', 'setup/run.sh', 'fine/loaf.py', sys.argv[1], sys.argv[2]], cwd=R))
 if sys.argv[1].startswith('knead_'): sys.exit(subprocess.call(['bash', 'setup/run.sh', 'fine/trough.py', sys.argv[1], sys.argv[2]], cwd=R)) # a piece with its own maker
+if sys.argv[1].startswith('house_'): sys.exit(subprocess.call(['bash', 'setup/run.sh', 'fine/house.py', sys.argv[1], sys.argv[2]], cwd=R)) # a piece with its own maker
 def line(piece): return next(l.split() for l in open(os.path.join(R, 'fine', 'trial.txt')) if l.split()[:1] == [piece.partition('_')[0]])
 def inside(what, piece, out):
     import bpy
