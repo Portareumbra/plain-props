@@ -1,4 +1,4 @@
-pieces: house_pic_q house_pic_front house_pic_back house_pic_roof house_pic_door house_pic_plaster house_pic_open house_pic_mid house_pic_eave house_pic_band
+pieces: mortar_mill
 crate 0 c:32,28,0.8,0,0.8 d:62,20,1,0.4,0.62
 bucket 0 c:-20,24,0.5,0,0.62 d:-35,12,0.40,0.05,0.42
 stool 0.44 c:20,42,0.55,0.35,1 d:30,8,0.62,0.1,0.62
@@ -47,6 +47,7 @@ loaf 0 c:20,50,0.6,0.3,1 d:30,15,0.8,0.1,0.5
 amphora 0 c:30,25,0.8,0.1,0.8 d:10,15,0.5,0,0.3
 lamp 0 c:30,45,0.85,0.4,0.9 d:-60,30,0.1,0.4,0.8
 mortar 0 c:30,40,0.5,0.3,0.45 d:15,15,0.3,0,0.3
+mortar_mill 0.909 c:25,42,0.51,0.35,0.92 d:8,12,0.5,0,0.80 e:-40,35,0.43,0.2,0.75 f:30,30,0.93,0.4,0.9
 shovel 0 c:10,55,0.8,0.5,1 d:20,45,0.45,0.5,1
 fork 0 c:10,55,0.75,0.5,1 d:20,45,0.2,0.5,1
 yoke 0 c:0,55,0.5,0.2,1 d:30,45,0.1,0.5,1

@@ -33,14 +33,14 @@ def look(a, uv):
     h, w = a.shape; x = (uv[:, 0] % 1)*w-.5; y = (uv[:, 1] % 1)*h-.5; i = np.floor(x).astype(int); j = np.floor(y).astype(int); s = (x-i).astype(np.float32); t = (y-j).astype(np.float32); g = lambda j, i: a[j % h, i % w]
     return (g(j, i)*(1-s)+g(j, i+1)*s)*(1-t)+(g(j+1, i)*(1-s)+g(j+1, i+1)*s)*t
 
-# ---- age: the same piece new, used or old. `<piece>_new` and `<piece>_old` as a name
+# ---- age: <piece>_new, <piece>_old
 AGES = {'new': dict(ch=(.45, .22, .10, .35, .35, .35, .30), deep=.35, tone=1.14, grey=-.10, dents=.4, rough=.6, seed=101, foot=.35), 'used': dict(ch=(1,)*7, deep=1.0, tone=1.0, grey=0.0, dents=1.0, rough=1.0, seed=0, foot=1.0), 'old': dict(ch=(.9, 1.5, 1.7, 1.0, 1.35, 1.4, 1.3), deep=1.45, tone=.90, grey=.20, dents=1.7, rough=1.35, seed=202, foot=1.3)}
 AGE = dict(AGES['used'], name='used')
-# looks: other proportions or the other plank scan, as `<piece>_<look>_<age>`
-LOOKS = {'tall': (.93, .93, 1.22), 'wide': (1.24, 1.10, 1.0), 'low': (1.12, 1.12, .80), 'small': (.76, .76, .76), 'long': (1.35, 1.0, 1.0), 'dark': (1.0, 1.0, 1.0)}
+# looks: <piece>_<look>_<age>
+LOOKS = {'tall': (.93, .93, 1.22), 'wide': (1.24, 1.10, 1.0), 'low': (1.12, 1.12, .80), 'small': (.76, .76, .76), 'long': (1.35, 1.0, 1.0), 'dark': (1.0, 1.0, 1.0), 'mill': (1.0, 1.0, 1.0), 'beam': (1.0, 1.0, 1.0), 'anvil': (1.0, 1.0, 1.0)}
 def load(name):
     """the piece as a dictionary; its age is set for everything that is made afterwards"""
-    base, *words = name.split('_'); age = next((w for w in words if w in AGES), 'used'); looks = [w for w in words if w not in AGES]; AGE.update(AGES[age], name=age, scale=np.ones(3), wood=None)
+    base, *words = name.split('_'); age = next((w for w in words if w in AGES), 'used'); looks = [w for w in words if w not in AGES]; AGE.update(AGES[age], name=age, scale=np.ones(3), wood=None, looks=looks)
     for w in looks: AGE['scale'] = AGE['scale']*LOOKS[w]; AGE['seed'] += sum(map(ord, w))
     if 'dark' in looks: AGE.update(wood='weathered_brown_planks', tone=AGE['tone']*.82)
     p = runpy.run_path(os.path.join(R, 'fine', base+'.py')); p['FOOT'] *= AGE['foot']*AGE['scale'][2]; p['WOOD'] = AGE['wood'] if AGE['wood'] and p['WOOD'] == 'wood_planks' else p['WOOD']; AGE['paint'] = p.get('PAINT'); return p
