@@ -1,0 +1,4 @@
+DENS hammer_anvil 1620 pixels a metre at 2048 [0.566, 0.537, 0.58]
+GATE PASS hammer_anvil: 15200 triangles, 0.566 x 0.537 x 0.580 m, 1 parts
+HIGH 1522278 triangles, 22 parts, 1620 pixels a metre, 14 s
+SAVED 15 s

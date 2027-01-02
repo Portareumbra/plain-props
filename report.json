@@ -1,0 +1,35 @@
+{
+ "name": "hammer_anvil",
+ "result": "PASS",
+ "faults": [],
+ "triangles": 15200,
+ "size_m": [
+  0.5655,
+  0.5375,
+  0.5795
+ ],
+ "megabytes": 0.42,
+ "parts": {
+  "hammer_anvil": {
+   "triangles": 15200,
+   "size_m": [
+    0.5655,
+    0.5375,
+    0.5795
+   ],
+   "lowest_z": -0.0,
+   "pieces": 22,
+   "open_edges": 0,
+   "edges_over_two_faces": 0,
+   "inside_out": 0,
+   "floating": 0,
+   "materials": [
+    "M_hammer_anvil"
+   ]
+  }
+ },
+ "blender": "5.2.6 LTS",
+ "notes": [
+  "sheet.jpg, upper row: front, right, eye height; lower row: back, left, above"
+ ]
+}
