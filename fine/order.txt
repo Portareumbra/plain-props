@@ -1,3 +1,3 @@
 # which pieces, size of the maps and of the finest geometry in metres; a push that changes this file starts the machines, one for each piece
-pieces: onion apple pomegranate fig pear quince garlic turnip egg melon cheese sack onion_new apple_new pomegranate_new fig_new pear_new quince_new garlic_new turnip_new egg_new melon_new cheese_new sack_new onion_small_old apple_small_old pomegranate_small_old fig_small_old pear_small_old quince_small_old turnip_small_old melon_small_old cheese_small_old sack_small_old garlic_small_old sack_low sack_tall sack_wide_old cheese_wide cheese_low_new
+pieces: mortar_mill
 --px 2048 --step 0.0010
