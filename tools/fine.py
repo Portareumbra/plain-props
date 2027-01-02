@@ -184,7 +184,7 @@ class Part:
         if s.mat == 'stone': suv = p[:, :2]/STONEW
         suv = suv.astype(np.float32); cav = np.zeros(n, np.float32); stain = np.zeros(n, np.float32); bk = np.zeros((n, 3), np.float32)
         if high and s.bark is not None and sec == 'side':        # one joint at the back, no mirror; it has come off in places
-            th = np.arctan2(p[:, 2], p[:, 1]); bk[:, 0] = .11+th*s.size[1]/BARKW+s.seed*.137 % .5; bk[:, 1] = p[:, 0]/BARKW+s.seed*.291 % 1; bk[:, 2] = s.bark(th, p[:, 0]/s.size[0]+.5)*np.clip((noise(p, (4, 13, 13), sd+50)+.35*noise(p, (18, 40, 40), sd+51)+.34)*14, 0, 1)
+            th = np.arctan2(p[:, 2], p[:, 1]); bk[:, 0] = .11+th*s.size[1]/BARKW+s.seed*.137 % .5; bk[:, 1] = p[:, 0]/BARKW+s.seed*.291 % 1; bk[:, 2] = s.bark(th, p[:, 0]/s.size[0]+.5)*np.clip((noise(p, (4, 13, 13), sd+50)+.35*noise(p, (18, 40, 40), sd+51)+AGE.get('barkoff', .34))*14, 0, 1)
         if high and s.mat in ('side', 'plank'):
             flat = np.clip(1-edge*1.6, 0, 1); wood = sec == 'side' or s.mat == 'plank'; D = .0009*s.rough*noise(p, (3, 11, 11), sd+5)+.00035*noise(p, (9, 40, 40), sd+6)
             D += flat*(np.clip(look(scan(s.wood, 'disp.png'), suv), -4, 2.5)*.00022 if wood else np.clip(look(scan('TreeEnd004', 'TreeEnd004_2K-JPG_Displacement.jpg'), suv), -3, 3)*.00025)

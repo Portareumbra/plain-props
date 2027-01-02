@@ -51,7 +51,7 @@ def shade(v):
     up = g.n('ShaderNodeSeparateXYZ'); g.l(geo.outputs['Normal'], up.inputs[0]); up = up.outputs[2]
     lich = g.m('MULTIPLY', g.ramp(g.noise(17, 8, None, .75), .575, .61), g.ramp(g.noise(2.2, 3), .42, .60)); c, r = K(g.m('MULTIPLY', lich, g.ramp(up, -.1, .5, .35, 1)), g.mix(g.ramp(g.noise(160, 3), .4, .6), (.40, .42, .33), (.62, .62, .52)), .92, .85)
     c, r = K(g.m('MULTIPLY', g.ramp(g.noise(29, 6, None, .7), .66, .68), g.ramp(g.noise(3.4, 2), .52, .62)), (.55, .28, .045), .9, .75)
-    c, r = K(bleach, (.78, .71, .56) if 'mill' in AGE.get('looks', ()) else g.hsv(c, .6, 1.35), .93, .9)  # the hand mill: flour; c, r = K(polish, g.hsv(c, 1.1, 1.12), .42, .85); c, r = K(dark, g.mix(1.0, c, (.46, .45, .42), 'MULTIPLY'), .6, .85)
+    c, r = K(bleach, (.90, .86, .74) if 'mill' in AGE.get('looks', ()) else g.hsv(c, .6, 1.35), .93, .9)  # the hand mill: flour; c, r = K(polish, g.hsv(c, 1.1, 1.12), .42, .85); c, r = K(dark, g.mix(1.0, c, (.46, .45, .42), 'MULTIPLY'), .6, .85)
     worn = g.m('MULTIPLY', g.ramp(edge, .25, .9), g.ramp(fine, .36, .6, .3, 1)); c, r = K(worn, g.hsv(c, .8, 1.3), .8, .55)
     c, r = K(g.m('MULTIPLY', g.ramp(ao.outputs['AO'], .95, .35), g.ramp(blot, .25, .62, .55, 1)), (.085, .065, .042), .95, .85); c, r = K(cav, (.11, .09, .065), .95, .7)
     c, r = K(g.m('MULTIPLY', grime, g.ramp(fine, .25, .6, .6, 1)), g.mix(g.ramp(blot, .4, .6), (.085, .062, .040), (.20, .155, .10)), .95, .9)
