@@ -1,0 +1,35 @@
+{
+ "name": "mortar_mill",
+ "result": "PASS",
+ "faults": [],
+ "triangles": 32424,
+ "size_m": [
+  1.6241,
+  0.523,
+  0.9077
+ ],
+ "megabytes": 2.89,
+ "parts": {
+  "mortar_mill": {
+   "triangles": 32424,
+   "size_m": [
+    1.6241,
+    0.523,
+    0.9077
+   ],
+   "lowest_z": -0.0025,
+   "pieces": 10,
+   "open_edges": 0,
+   "edges_over_two_faces": 0,
+   "inside_out": 0,
+   "floating": 0,
+   "materials": [
+    "M_mortar_mill"
+   ]
+  }
+ },
+ "blender": "5.2.6 LTS",
+ "notes": [
+  "sheet.jpg, upper row: front, right, eye height; lower row: back, left, above"
+ ]
+}

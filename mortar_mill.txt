@@ -1,0 +1,1 @@
+GATE PASS mortar_mill: 32424 triangles, 1.624 x 0.523 x 0.908 m, 1 parts
