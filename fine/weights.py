@@ -4,7 +4,7 @@ from fine import AGE, Part, Rope, Life, at, noise, settle, turns, POLISH, GRIME,
 from shapes import Bench, Lathe, Strands, soft, weave, braid, handle, up
 WOOD, FOOT, CLAY, CAGE = 'wood_planks', 0, True, .006
 BEAM = 'beam' in AGE.get('looks', ())          # weights_beam = the balance itself
-if BEAM: FOOT, CAGE, AGE['metal'] = .04, .008, ((.30, .165, .055), (.050, .078, .052), (.46, .29, .11), (.56, .37, .14))
+if BEAM: FOOT, CAGE, AGE['metal'] = .04, .012, ((.30, .165, .055), (.050, .078, .052), (.46, .29, .11), (.56, .37, .14))
 def parts():
     if BEAM: return beam()
     l = Life(126); l.add(GRIME, lambda w, n: .5*np.clip(noise(w, 25, 2)*1.8, 0, 1)).add(DARK, lambda w, n: .4*np.clip(noise(w, 14, 3)*1.6, 0, 1))
@@ -33,7 +33,8 @@ def beam():
     t = np.linspace(0, 2*math.pi, 26); B.iron(list(np.stack([t*0, -.066+.017*np.sin(t), .893+.027*np.cos(t)], 1)), (1, 0, 0), .006, .006, segs=40)
     tip = .045                                                                            # the left dish hangs a little lower: something lies on it
     y = -.066; L = .33
-    B.pole((-L, y, H-tip), (0, y, H), .0085, .017, .001, 0, around=18, segs=16, tone=(.82, .06), edge=.002); B.pole((0, y, H), (L, y, H+tip), .017, .0085, .001, 0, around=18, segs=16, tone=(.82, .06), edge=.002)
+    B.pole((-L, y, H-tip), (L, y, H+tip), .0115, .0115, .001, 0, around=18, segs=30, tone=(.82, .06), edge=.002)          # one beam, its middle bound in metal
+    m = np.linspace(-.030, .030, 5); B.iron(list(np.stack([m, m*0+y, H+m*tip/L], 1)), (0, 0, 1), .027, .027, segs=8, edge=.006)
     B.iron([(0, y, H-.012), (0, y, H+.030)], (1, 0, 0), .011, .011, segs=5)
     for s in (-1, 1):
         a = np.linspace(0, 1.65*math.pi, 30); rr = .024*(1-a/(2.6*math.pi)); e = np.array((s*L, y, H+s*tip))        # the ends curl like water
@@ -41,11 +42,11 @@ def beam():
         end = e+np.array((0, 0, -.046)); z = e[2]-.60; R = .125
         O = soft([(.034, 0), (.070, .004), (.102, .014), (.120, .027), (R+.003, .034)], 3)
         off = np.array((e[0], y, z))
-        P.append(Lathe(O, .0042, .0058, 1410+s, (1, .8), l, mat='iron', segs=(16, 12), around=56, ridges=.00008, pitch=.006, form=lambda p, off=off, s=s: p+off+np.stack([p[:, 0]*0, p[:, 0]*0, -.0035*np.exp(-(((p[:, 0]-.10*s)**2+(p[:, 1]+.05)**2)/.025**2))*(p[:, 2] > .02)], 1)))
+        P.append(Lathe(O, .0042, .0044, 1410+s, (1, .8), l, mat='iron', segs=(16, 12), around=56, ridges=.00008, pitch=.006, form=lambda p, off=off, s=s: p+off+np.stack([p[:, 0]*0, p[:, 0]*0, -.0035*np.exp(-(((p[:, 0]-.10*s)**2+(p[:, 1]+.05)**2)/.025**2))*(p[:, 2] > .02)], 1)))
         knot = e+np.array((0, 0, -.075))
         P.append(Rope(np.array([e+(0, 0, -.040), knot]), .0040, 1420+s, .75))
         for k in range(3):
             a = math.pi/2+2*math.pi*k/3; foot = off+np.array((math.cos(a)*(R-.001), math.sin(a)*(R-.001), .033))
-            P.append(Rope(np.array([knot, (knot+foot)/2+(0, 0, -.002), foot]), .0028, 1430+k+3*s, .8))
+            P.append(Rope(np.array([knot+(math.cos(a)*.0022, math.sin(a)*.0022, .002*k), (knot+foot)/2+(0, 0, -.002), foot]), .0028, 1430+k+3*s, .8))
     P.append(Part('cyl', (.030, .031), at((0, 0, 1.), (1, 0, 0), (0, 1., 0), (-L-.01, y-.01, H-tip-.60+.021)), 1440, mat='iron', life=l, around=22, edge=.004, cracks=0))      # a weight left in the low dish
     return P+B.P
