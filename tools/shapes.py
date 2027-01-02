@@ -90,7 +90,7 @@ class Lathe:
                 if (np.cross(w[f[:, 2]]-w[f[:, 0]], w[f[:, 3]]-w[f[:, 1]])*N3[f].mean(1)).sum() < 0: f = f[:, ::-1]
                 if z in ('foot', 'floor'): r = max(P[:, 0]); uv = np.stack([b0[:, 0]*(1 if z == 'floor' else -1)+r, b0[:, 1]+r], 1); sz = (2*r, 2*r)
                 else: g = 1 if z == 'out' else -1; W = (tu[-1]-tu[0])*rm; uv = np.stack([np.broadcast_to((tu-tu[0])*rm if g > 0 else W-(tu-tu[0])*rm, G.shape[:2]).ravel(), np.broadcast_to(t[:, None] if g > 0 else t[:, None], G.shape[:2]).ravel()], 1); sz = (W, ln)
-                loc = b0+np.array([s.seed*.731 % 7, s.seed*.377 % 5, s.seed*.173 % 3]); cv = C[:, 6] if not s.void else np.ones(len(b0)); V.append(w); F.append(f+n); U.append(uv); X.append(uv); S.append(np.concatenate([np.stack([cv*0, cv, st], 1), C[:, :6], loc, loc*0], 1).astype(np.float32)); M.append(np.full(len(f), {'clay': 5, 'straw': 4}[s.mat])); K.append(np.round(b0*2e5).astype(np.int64)); isl.append(({'out': 'side', 'in': 'sideb', 'foot': 'sidebf', 'floor': 'sidebg'}[z]+str(i), n, n+len(b0), sz)); n += len(b0)
+                loc = b0+np.array([s.seed*.731 % 7, s.seed*.377 % 5, s.seed*.173 % 3]); cv = C[:, 6] if not s.void else np.ones(len(b0)); V.append(w); F.append(f+n); U.append(uv); X.append(uv); S.append(np.concatenate([np.stack([cv*0, cv, st], 1), C[:, :6], loc, loc*0], 1).astype(np.float32)); M.append(np.full(len(f), {'clay': 5, 'straw': 4, 'iron': 2}[s.mat])); K.append(np.round(b0*2e5).astype(np.int64)); isl.append(({'out': 'side', 'in': 'sideb', 'foot': 'sidebf', 'floor': 'sidebg'}[z]+str(i), n, n+len(b0), sz)); n += len(b0)
         return make(name, *[np.concatenate(q) for q in (V, F, U, X, S, M, K)], s.tone), isl
 RAW_ = 3
 class Strands:
