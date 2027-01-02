@@ -24,33 +24,30 @@ def parts():
     return B.P
 
 def anvil():
-    """a squat forged anvil block set into an oak stump with its bark, held by a band of two twisted irons; scale flakes round the foot"""
+    """a squat forged anvil block set into an oak stump with its bark, held by a band of two twisted irons; scorched wood round the block"""
     R = np.random.default_rng(151); u = lambda a, b: float(R.uniform(a, b)); H, r = .46, .195; top = H+.118; L = Life(151)
     L.ground(.06, .9)
     face = lambda w, n: (w[:, 2] > top-.012)*np.clip(n[:, 2]*2-.8, 0, 1)
     L.add(POLISH, lambda w, n: face(w, n)*np.clip(1.1-np.hypot(w[:, 0]/.11, w[:, 1]/.065)**2*.75+.25*noise(w, 60, 1), 0, 1))
     for _ in range(38): L.knock((u(-.09, .09), u(-.05, .05), top), u(.004, .012), u(.0005, .0017))
-    for _ in range(14): L.knock((u(-.125, .125), float(R.choice([-1, 1]))*.072, top), u(.007, .016), u(.002, .006))
+    for _ in range(14): L.knock((u(-.125, .125), float(R.choice([-1, 1]))*.072, top), u(.007, .016), u(.0012, .0030))
     L.add(DARK, lambda w, n: .95*np.clip(1.25-np.hypot(w[:, 0]/.19, w[:, 1]/.15)+.45*noise(w, 22, 2), 0, 1)*(w[:, 2] > H-.07)*(w[:, 2] < H+.012))       # scorched wood round the block
     L.add(DARK, lambda w, n: .65*np.clip(noise(w, 11, 3)*1.8-.1, 0, 1)*(w[:, 2] < H-.05))
     L.add(WEAR, lambda w, n: .7*np.clip(noise(w, 35, 4)*2-.9, 0, 1)*(w[:, 2] > H-.012)*(w[:, 2] < H+.01))
     for a, l in ((.5, .24), (2.4, .15), (4.5, .30)):                                                                        # the stump splits from the top
         d = np.array([math.cos(a), math.sin(a), 0]); L.split(d*r*1.04+(0, 0, H-.004), d*r*1.04+(.006, .004, H-l), .0038, .022, d); L.split(d*r*1.05+(0, 0, H), d*r*.62+(0, 0, H), .0028, .012, (0, 0, 1))
     for _ in range(26): a = u(0, 6.3); m = np.array([math.cos(a), math.sin(a), 0])*u(.13, .17)+(0, 0, H); d = np.array([math.cos(a+u(-.8, .8)), math.sin(a+u(-.8, .8)), 0]); L.scratch(m-d*.018, m+d*.018, u(.001, .002), u(.002, .005), (0, 0, 1))
-    side = lambda th, t: np.clip((.985-t)*60, 0, 1)*np.clip(1.6-3.0*np.exp(-((th+1.5)/.34)**2-((t-.35)/.24)**2), 0, 1)
+    side = lambda th, t: np.clip((.985-t)*60, 0, 1)*np.clip(1.6-2.4*np.exp(-((th+1.5)/.22)**2-((t-.30)/.17)**2), 0, 1)
     P = [Part('cyl', (H, r), at((0, 0, 1), (1, 0, 0), (0, 1, 0), (0, 0, H/2)), 1510, wood=WOOD, tone=(.80, .28), life=L, bark=side, shape=lambda th, t: 1+.035*np.cos(2*th+.9)+.028*np.cos(3*th+1)+.012*np.cos(7*th)+.17*np.clip(1-t*3.2, 0, 1)**2*(.75+.5*np.cos(4*th+2)), edge=.008, around=48, segs=9, rings=5, dents=14, rough=1.3)]
     def block(p):
         o = p.copy(); z = p[:, 2]/.165+.5; waist = 1-.20*np.exp(-((z-.34)/.22)**2); o[:, 0] *= waist; o[:, 1] *= waist
-        o[:, 2] += .005*np.clip(1-(p[:, 0]/.145)**2, 0, 1)*np.clip(1-(p[:, 1]/.08)**2, 0, 1)*(p[:, 2] > .05)                    # a crowned face
+        o[:, 2] += .0025*np.clip(1-(p[:, 0]/.145)**2, 0, 1)*np.clip(1-(p[:, 1]/.08)**2, 0, 1)*(p[:, 2] > .05)                    # a crowned face
         return o
     P.append(Part('box', (.285, .158, .165), at((1, 0, 0), (0, 1, 0), (0, 0, 1), (0, 0, top-.086)), 1511, mat='iron', tone=(1, .35), life=L, form=block, edge=.0065, segs=22, cross=12, cracks=0, dents=0))
     P[-1].lines = {2: np.linspace(-.072, .072, 13)}
     B = Bench(151, L)
     for k in (0, 1):                                                                                                        # two irons laid round each other
-        a = np.linspace(.15, .15+2*math.pi*1.02, 220); tw = a*17+k*math.pi; rr = r*(1+.035*np.cos(2*a+.9)+.028*np.cos(3*a+1)+.012*np.cos(7*a))+.0065+.0050*np.cos(tw)
+        a = np.linspace(3.9, 3.9+2*math.pi*1.002, 220); tw = a*17+k*math.pi; rr = r*(1+.035*np.cos(2*a+.9)+.028*np.cos(3*a+1)+.012*np.cos(7*a))+.0065+.0050*np.cos(tw)
         B.iron(list(np.stack([rr*np.cos(a), rr*np.sin(a), H-.085+.0065*np.sin(tw)], 1)), (0, 0, 1), .0095, .0095, segs=150, edge=.0030, tone=(1, .45))
     P += B.P
-    for i in range(18):
-        a = u(0, 6.3); d = u(r+.035, r+.13); k = u(0, 3.1); s = (u(.006, .018), u(.004, .011), u(.002, .0036)); x = (math.cos(k), math.sin(k), 0)
-        q = Part('box', s, at(x, (-x[1], x[0], 0), (0, 0, 1), (d*math.cos(a), d*math.sin(a), s[2]*.5)), 1520+i, mat='iron', tone=(1, u(.0, .6)), edge=.0007, cracks=0, dents=0, segs=1, life=None); P.append(settle(q))
     return P
